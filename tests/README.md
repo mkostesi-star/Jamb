@@ -33,7 +33,12 @@ it also saves a picture of each page.
 `push.mjs` checks the notifications Edge Function: the locked message opens on the receiving side (Node's own crypto,
 and the reference library http_ece when it is installed), the VAPID signature, the words, and what is reported back.
 
+`table.js` checks the table (v12): a ready-made set of rules in one tap, the waiting room card the host can change and
+guests see, the timer line keeping its length, looking at another player's sheet until your own turn, portraits at
+the seats.
+
     node sql.js            # about 10 seconds
+    node table.js          # about 20 seconds
     node cloud.js          # about 2 minutes
     node friends.js        # about 2 minutes
     node --experimental-strip-types --no-warnings push.mjs   # a second

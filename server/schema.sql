@@ -1191,6 +1191,53 @@ exception when others then
   raise warning 'minute timer not set: %', sqlerrm;   -- everything else still goes in; the last line below says so
 end $$;
 
+-- ---------------------------------------------------------------- errors the game ran into on players' phones
+-- When something in the game breaks, or two phones cannot reach each other, the phone sends what failed and where
+-- (trimmed), the game's version, the phone type and its random device code (only to cap how many one phone sends).
+-- No name, no account. Kept 60 days; at most 50 a day from one device and 2000 a day in all. Shown on the Numbers page.
+create table if not exists yamb.errors (
+  id          bigserial primary key,
+  at          timestamptz not null default now(),
+  kind        text not null default 'error' check (kind in ('error', 'net')),
+  msg         text not null check (char_length(msg) <= 300),
+  src         text not null default '' check (char_length(src) <= 300),
+  ver         text not null default '' check (char_length(ver) <= 20),
+  dev         text not null default '' check (char_length(dev) <= 80),
+  device      text not null default '' check (char_length(device) <= 40)
+);
+create index if not exists errors_at on yamb.errors (at desc);
+revoke all on yamb.errors from public, anon, authenticated;
+
+create or replace function public.log_error(p jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d text := left(coalesce(p ->> 'device', ''), 40);
+begin
+  if (select count(*) from yamb.errors e where e.at > now() - interval '1 day') >= 2000 then return; end if;
+  if (select count(*) from yamb.errors e where e.device = d and e.at > now() - interval '1 day') >= 50 then return; end if;
+  delete from yamb.errors where at < now() - interval '60 days';
+  insert into yamb.errors (kind, msg, src, ver, dev, device)
+  values (case when p ->> 'kind' = 'net' then 'net' else 'error' end, left(coalesce(nullif(p ->> 'msg', ''), '?'), 300),
+          left(coalesce(p ->> 'src', ''), 300), left(coalesce(p ->> 'ver', ''), 20), left(coalesce(p ->> 'dev', ''), 80), d);
+end $$;
+
+-- the Numbers page: the newest errors, with how often the same one came (owner only)
+create or replace function public.errors_list(p_limit integer) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null or not exists (select 1 from yamb.admins x where x.user_id = me) then raise exception 'YC_ADMIN'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('last', g.last, 'first', g.first, 'n', g.n, 'phones', g.phones, 'kind', g.kind, 'msg', g.msg, 'src', g.src, 'ver', g.ver, 'dev', g.dev) order by g.last desc)
+    from (select max(e.at) as last, min(e.at) as first, count(*) as n, count(distinct e.device) as phones, e.kind, e.msg,
+                 (array_agg(e.src order by e.at desc))[1] as src, (array_agg(e.ver order by e.at desc))[1] as ver, (array_agg(e.dev order by e.at desc))[1] as dev
+          from yamb.errors e where e.at > now() - interval '60 days' group by e.kind, e.msg
+          order by max(e.at) desc limit least(greatest(coalesce(p_limit, 100), 1), 300)) g), '[]'::jsonb);
+end $$;
+
+revoke all on function public.log_error(jsonb), public.errors_list(integer) from public, anon, authenticated;
+grant execute on function public.log_error(jsonb) to anon, authenticated;
+grant execute on function public.errors_list(integer) to authenticated;
+
 -- to give a tester Plus (their account id is on the Numbers page or in Authentication → Users):
 --   insert into yamb.plus_gifts (user_id, why) values ('<account id>', 'tester') on conflict do nothing;
 

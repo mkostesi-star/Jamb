@@ -16,12 +16,12 @@
 <meta property="og:title" content="Yamb Café · Jamb online, the classic dice game">
 <meta property="og:description" content="The same dice for everyone each day, duels with friends, friends' tables and house rules. Free, in the browser.">
 <meta property="og:url" content="https://yambcafe.com/">
-<meta property="og:image" content="https://yambcafe.com/icons/v10/og-1200x630.jpg">
+<meta property="og:image" content="https://yambcafe.com/icons/v10/og2-1200x630.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Yamb Café: a small café front with a teal sign">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Yamb Café", "alternateName": ["Yamb", "Jamb"], "url": "https://yambcafe.com/", "description": "Yamb (Jamb), the classic dice game: a Daily Yamb with the same dice for everyone, duels with friends, friends' tables, house rules and a real-dice score sheet.", "applicationCategory": "GameApplication", "operatingSystem": "Any (in the browser)", "inLanguage": ["en", "hr", "sr", "bs", "sl", "de"], "image": "https://yambcafe.com/icons/v10/og-1200x630.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Ivan Kostešić"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Yamb Café", "alternateName": ["Yamb", "Jamb"], "url": "https://yambcafe.com/", "description": "Yamb (Jamb), the classic dice game: a Daily Yamb with the same dice for everyone, duels with friends, friends' tables, house rules and a real-dice score sheet.", "applicationCategory": "GameApplication", "operatingSystem": "Any (in the browser)", "inLanguage": ["en", "hr", "sr", "bs", "sl", "de"], "image": "https://yambcafe.com/icons/v10/og2-1200x630.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Ivan Kostešić"}}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico?v=11" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/v10/favicon-32.png">
@@ -1113,6 +1113,55 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
 .nthours{margin:8px 0 4px}
 .ntwarn{margin:8px 0;padding:10px 12px;border-radius:6px;background:rgba(194,90,60,.1);color:var(--terra-ink,#A84A2F);font-size:15px}
 .slip.ntios{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line)}
+/* v12: house rules with one-tap sets, and own rules folded underneath */
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.preset{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line-strong);background:transparent;color:var(--text);font:500 13px var(--f-ui)}
+.preset b{font:700 17px var(--f-serif)}
+.preset span{color:var(--muted)}
+.preset i{font:400 16px var(--f-hand);color:var(--muted)}
+.preset[aria-pressed="true"]{background:var(--text);color:var(--slip);border-color:var(--text)}
+.preset[aria-pressed="true"] span,.preset[aria-pressed="true"] i{color:rgba(251,246,236,.75)}
+.ownhead{display:flex;justify-content:space-between;align-items:center;width:100%;margin:18px 0 4px;padding:12px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--text);font:700 16px var(--f-ui);text-align:left}
+.ownhead span{font:400 24px var(--f-ui);line-height:1;color:var(--muted)}
+.savebar{position:sticky;bottom:0;z-index:2;margin:14px -4px 0;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(251,246,236,0),var(--slip) 30%)}
+.savebar .btnRed{margin:0}
+.savebar:not(.on) .btnRed{opacity:.45}
+/* v12: reactions are small gouache drawings on cream paper (no cut-out outlines) */
+.emopop button{background:#F4E9CB;box-shadow:inset 0 0 0 1px rgba(120,84,40,.18)}
+.emopop .es{width:62px;height:62px;border-radius:8px}
+.emo .es{width:84px;height:84px;margin-bottom:-6px;border-radius:14px;filter:none;box-shadow:0 10px 18px -6px rgba(0,0,0,.6),0 0 0 1px rgba(120,84,40,.25)}
+/* v12: the table. The players sit as seats along the top (an arc, as around a table): portrait, name, score.
+   The one playing is ringed in gold; the seat whose sheet is shown has a light plate and a tail pointing down. */
+.gtop .chips.table{justify-content:center;gap:2px;align-items:flex-start;overflow:visible;padding-inline:0}
+.chips.table .chip.seat{flex:0 1 74px;min-width:0;min-height:0;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;padding:3px 2px 4px;margin:0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--cream);transform:translateY(var(--dy,0px));position:relative;transition:background .2s}
+.chips.table .chip.seat .sring{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px rgba(246,238,220,.32),0 4px 8px -3px rgba(0,0,0,.5);transition:box-shadow .25s}
+.chips.table .chip.seat .sface{width:44px;height:44px;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;background:var(--coaster)}
+.chips.table .chip.seat .sface.ptr b{color:var(--pc);font-size:19px}
+.chips.table .chip.seat .sface.bot .face{--fi:0px}
+.chips.table .chip.seat .sface.bot .mono{font:800 15px var(--f-serif);color:var(--text)}
+.chips.table .chip.seat .cn{max-width:100%;font:700 12.5px/1.15 var(--f-ui);letter-spacing:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips.table .chip.seat .cs{font:800 18px/1 var(--f-serif);color:var(--pc)}
+.chips.table .chip.seat.cur .sring{box-shadow:0 0 0 3px var(--gold),0 0 16px 2px rgba(232,190,90,.55)}
+@media (prefers-reduced-motion:no-preference){.chips.table .chip.seat.cur .sring{animation:seatGlow 1.8s ease-in-out infinite}}
+@keyframes seatGlow{50%{box-shadow:0 0 0 3px var(--gold),0 0 22px 5px rgba(232,190,90,.35)}}
+.chips.table .chip.seat.view{background:rgba(246,238,220,.13)}
+.chips.table .chip.seat.view::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:rgba(246,238,220,.13)}
+.chips.table .chip.seat.win .cs{text-decoration:underline wavy var(--gold) 2px;text-underline-offset:4px}
+.chips.table.n5 .chip.seat .sring,.chips.table.n5 .chip.seat .sface,.chips.table.n6 .chip.seat .sring,.chips.table.n6 .chip.seat .sface{width:38px;height:38px}
+.chips.table.n5 .chip.seat .cn,.chips.table.n6 .chip.seat .cn{font-size:11.5px}
+.chips.table.n5 .chip.seat .cs,.chips.table.n6 .chip.seat .cs{font-size:16px}
+/* speech comes from the seat, over the top of the sheet, for a moment */
+.bubbleRow.over{position:relative;height:0;margin:0;z-index:25;display:block}
+.bubbleRow.over .bubble{position:absolute;top:6px;left:0;max-width:min(300px,calc(100% - 8px));border-radius:16px;font-size:19px;box-shadow:0 4px 0 #D9CBAE,0 10px 18px -8px rgba(0,0,0,.55)}
+.bubbleRow.over .bubble::before{content:"";position:absolute;top:-7px;left:var(--tail,24px);margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#FBF8F1}
+/* looking at someone else's sheet */
+.peekbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;padding:6px 6px 6px 14px;border-radius:12px;background:rgba(246,238,220,.12);color:var(--cream);font:600 14px var(--f-ui)}
+.peekbar .sbtn{background:var(--cream);color:var(--text);flex:none}
+/* the waiting room card, in place of the empty sheet */
+.lobbycard{margin:4px 0 8px;padding:6px 16px 12px;border-radius:14px;background:var(--slip);color:var(--text);box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
+.lobbycard h3{margin:12px 0 6px}
+.lobbycard .lval{margin:0;font:700 17px var(--f-ui)}
+.lobbycard .fine{margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -1142,15 +1191,15 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
-<script src="engine.js?v=1191"></script>
-<script src="ai.js?v=1191"></script>
-<script src="i18n.js?v=1191"></script>
-<script src="audio.js?v=1191"></script>
-<script src="music.js?v=1191"></script>
-<script src="fx.js?v=1191"></script>
-<script src="scan.js?v=1191"></script>
-<script src="vendor/supabase.js?v=1191" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1191"></script>
-<script src="app.js?v=1191"></script>
+<script src="engine.js?v=1200"></script>
+<script src="ai.js?v=1200"></script>
+<script src="i18n.js?v=1200"></script>
+<script src="audio.js?v=1200"></script>
+<script src="music.js?v=1200"></script>
+<script src="fx.js?v=1200"></script>
+<script src="scan.js?v=1200"></script>
+<script src="vendor/supabase.js?v=1200" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1200"></script>
+<script src="app.js?v=1200"></script>
 </body>
 </html>

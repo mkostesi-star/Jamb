@@ -156,12 +156,22 @@ async function feedback(){
     box.innerHTML=`<h2>Feedback (${L.length})</h2>`+(L.length?`<div class="wrap"><table class="fbt"><tr><th>When</th><th>From</th><th>Kind</th><th>Stars</th><th>Message</th><th>Version · device</th></tr>${L.map(x=>`<tr><td>${when(x.at)}</td><td>${x.signed?esc(x.name||'(no name)')+(x.tester?' · tester':''):'signed out'}</td><td>${KIND[x.kind]||x.kind}</td><td>${x.stars?'★'.repeat(x.stars):''}</td><td style="white-space:pre-wrap;min-width:16em">${esc(x.body)}</td><td>${esc([x.version,x.lang,x.device,x.screen].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table></div>`:'<p class="msg">Nothing yet.</p>');
   }catch(e){box.innerHTML='<h2>Feedback</h2><p class="msg">Could not load: '+esc(String(e&&e.message||e))+'</p>';}
 }
+async function errors(){
+  let box=document.getElementById('errs');
+  if(!box){box=document.createElement('div');box.id='errs';const fb=document.getElementById('fb');if(fb)fb.after(box);else out.prepend(box);}
+  box.innerHTML='<h2>Errors on phones</h2><p class="msg">Loading…</p>';
+  try{
+    const L=await C.rpc('errors_list',{p_limit:100});
+    const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toTimeString().slice(0,5);};
+    box.innerHTML=`<h2>Errors on phones (${L.length})</h2><p class="msg">The same error from several phones is one line. "net" means two phones could not reach each other.</p>`+(L.length?`<div class="wrap"><table class="fbt"><tr><th>Last</th><th>Times · phones</th><th>Kind</th><th>What</th><th>Where</th><th>Version · device</th></tr>${L.map(x=>`<tr><td>${when(x.last)}</td><td>${x.n} · ${x.phones}</td><td>${esc(x.kind)}</td><td style="white-space:pre-wrap;min-width:14em">${esc(x.msg)}</td><td style="white-space:pre-wrap;font-size:12px;max-width:22em;word-break:break-all">${esc(x.src)}</td><td>${esc([x.ver,x.dev].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table></div>`:'<p class="msg">None so far.</p>');
+  }catch(e){box.innerHTML='<h2>Errors on phones</h2><p class="msg">Could not load: '+esc(String(e&&e.message||e))+(/PGRST202|Could not find/.test(String(e&&e.message||e))?' (run the latest server/schema.sql)':'')+'</p>';}
+}
 async function load(){
   if(!C||!C.available()){msg('The account library did not load. Check the connection and reload.');return;}
   if(!C.user){msg('Sign in to the game first, then open this page again. <a href="../">Go to the game</a>');return;}
   msg('Loading…');
   const to=new Date(),from=new Date(Date.now()-(span-1)*864e5);
-  try{render(await C.rpc('numbers',{p_from:day(from),p_to:day(to)}));feedback();}
+  try{render(await C.rpc('numbers',{p_from:day(from),p_to:day(to)}));await feedback();errors();}
   catch(e){
     const m=String(e&&e.message||e);
     if(/YC_ADMIN/.test(m))msg('This page is only for the café\'s owner.');

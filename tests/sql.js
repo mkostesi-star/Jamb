@@ -391,6 +391,24 @@ function professorMoves(seed){
   r=await S.admin('select (select count(*) from yamb.push_subs where user_id=$1)::int as p, (select count(*) from yamb.duels where owner=$1)::int as d',[cha]);
   ok(r.rows[0].p===0&&r.rows[0].d===0,'deleting the account takes duels and notifications with it');
   }
+  // ---- 14. errors from players' phones
+  {
+  await S.as(null,'select public.log_error($1::jsonb)',[JSON.stringify({kind:'error',msg:'x is undefined',src:'/app.js:10:5',ver:'v12.0',dev:'Android · Chrome',device:'devA'})]);
+  await S.as(null,'select public.log_error($1::jsonb)',[JSON.stringify({kind:'error',msg:'x is undefined',src:'/app.js:10:5',ver:'v12.0',dev:'iPhone · Safari',device:'devB'})]);
+  await S.as(null,'select public.log_error($1::jsonb)',[JSON.stringify({kind:'net',msg:'guest could not reach the host in 12 s',device:'devA'})]);
+  await S.as(null,'select public.log_error($1::jsonb)',[JSON.stringify({kind:'evil',msg:'y'.repeat(900),device:'devC'})]);
+  let r=await S.admin(`select kind, char_length(msg) as n from yamb.errors where device = 'devC'`);
+  ok(r.rows[0].kind==='error'&&r.rows[0].n===300,'an unknown kind becomes error, a long message is trimmed');
+  for(let k=0;k<60;k++)await S.as(null,'select public.log_error($1::jsonb)',[JSON.stringify({msg:'spam '+k,device:'devS'})]);
+  r=await S.admin(`select count(*)::int as n from yamb.errors where device = 'devS'`);ok(r.rows[0].n===50,'one phone sends at most 50 a day');
+  await denied('players cannot read the errors',null,'select * from yamb.errors');
+  const adm=await S.addUser('erradm@example.com','Adm');
+  let failed=false;try{await S.as(adm,'select public.errors_list(50)');}catch(e){failed=/YC_ADMIN/.test(e.message);}ok(failed,'the list is for the owner only');
+  await S.admin('insert into yamb.admins (user_id) values ($1)',[adm]);
+  r=await S.as(adm,'select public.errors_list(100) as l');const l=r.rows[0].l,u=l.find(x=>x.msg==='x is undefined');
+  ok(u&&u.n===2&&u.phones===2&&u.ver==='v12.0','the same error from two phones is one line ('+(u&&u.n)+' times, '+(u&&u.phones)+' phones)');
+  ok(l.some(x=>x.kind==='net'),'connection failures are listed too');
+  }
   // ---- 11. feedback from players, read only on the Numbers page
   {
   const fail=async(uid,sql,params,re)=>{let e=null;try{await S.as(uid,sql,params);}catch(x){e=x.message;}return !!(e&&re.test(e));};

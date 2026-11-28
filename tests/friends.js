@@ -259,6 +259,13 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await a.click('[data-act=ntduels]');await a.waitForFunction(()=>!window.__jamb.prefs.notif,null,{timeout:15000});
     ps=await sql(`select count(*)::int as n from yamb.push_subs where user_id = (select id from auth.users where email='ana@example.com')`);
     ok(ps[0].n===0&&await a.evaluate(()=>window.__unsub===1),'both off: the browser unsubscribed and the database forgot the device');
+    // ---- 11. errors on a phone reach the Numbers page
+    await a.evaluate(()=>{window.dispatchEvent(new ErrorEvent('error',{message:'boom in the test',filename:location.origin+'/app.js?v=1',lineno:12,colno:3}));
+      window.dispatchEvent(new ErrorEvent('error',{message:'from an extension',filename:'chrome-extension://abc/x.js',lineno:1}));});
+    await a.waitForTimeout(1500);
+    const er=await sql(`select msg, src, ver, dev from yamb.errors order by id`);
+    ok(er.some(x=>x.msg==='boom in the test'&&/app\.js/.test(x.src)&&/^v/.test(x.ver)),'an error on a phone is recorded with where, the version and the phone type');
+    ok(!er.some(x=>/extension/.test(x.msg)),'errors from browser extensions are left out');
     ok(T.errs.length===0,'no errors on any device'+(T.errs.length?': '+T.errs.slice(0,4).join(' | '):''));
   }catch(e){bad++;console.log('  FAIL  stopped: '+(e&&e.message||e).split('\n')[0]+' '+(((e&&e.stack)||'').match(/friends\.js:\d+/)||[''])[0]);for(const x of T.errs.slice(0,6))console.log('        '+x);}
   await T.close();await browser.close();cs.close();srv.close();
