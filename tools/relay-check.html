@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Yamb Café · provjera veze</title>
+<style>
+  body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;padding:24px;background:#f6f1e7;color:#2b2a27}
+  h1{font-size:20px;margin:0 0 4px}
+  p{margin:0 0 14px;color:#5b574f}
+  ol{padding-left:22px;margin:0 0 16px}
+  li{margin:6px 0}
+  .ok{color:#2f7a3d;font-weight:600}.bad{color:#a83a2e;font-weight:600}.wait{color:#8a7a52}
+  #sum{font-size:18px;font-weight:700;margin-top:10px}
+  small{color:#8a857a}
+</style>
+</head>
+<body>
+<h1>Provjera veze za igru na više mobitela</h1>
+<p>Ova stranica dvaput se spoji na naš poslužitelj i pošalje poruku sama sebi, kao dva mobitela u igri. Traje nekoliko sekundi.</p>
+<ol id="steps"></ol>
+<div id="sum" class="wait">Provjeravam…</div>
+<p><small id="ua"></small></p>
+<script src="../vendor/supabase.js"></script>
+<script>
+(function(){
+  let URL='https://ovyoybgtoaahkrcylrkw.supabase.co',KEY='sb_publishable_KGd1nYui7gP1uP4-RQPcyw_49D9no_F';
+  const q=new URLSearchParams(location.search);if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&q.get('relay')){URL=q.get('relay');KEY='test-key';}   /* only for checking this page on a computer */
+  const ol=document.getElementById('steps'),sum=document.getElementById('sum');
+  document.getElementById('ua').textContent=navigator.userAgent;
+  const step=(txt)=>{const li=document.createElement('li');li.innerHTML='<span class="wait">…</span> '+txt;ol.appendChild(li);return (ok,extra)=>{li.firstChild.className=ok?'ok':'bad';li.firstChild.textContent=ok?'✓':'✗';if(extra)li.append(' · '+extra);};};
+  const fail=(why)=>{sum.className='bad';sum.textContent='Ne radi: '+why+'. Pošalji snimku zaslona.';};
+  if(!window.supabase||typeof window.supabase.createClient!=='function'){fail('program se nije učitao');return;}
+  const mk=(tag)=>window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'yamb-check-'+tag},realtime:{heartbeatIntervalMs:15000,params:{eventsPerSecond:20}}});
+  const topic='yamb-check-'+Math.random().toString(36).slice(2,8);
+  const A=mk('a'),B=mk('b');
+  /* listeners go on before the channel is joined, as in the game */
+  let seenG,gotMsg;const seen=new Promise(r=>{seenG=r;}),got=new Promise(r=>{gotMsg=r;});
+  const join=(sb,key)=>new Promise((res,rej)=>{
+    const ch=sb.channel(topic,{config:{broadcast:{self:false,ack:false},presence:{key}}});
+    if(key==='h')ch.on('presence',{event:'sync'},()=>{if(ch.presenceState().g)seenG();});
+    if(key==='g')ch.on('broadcast',{event:'m'},m=>{if(m&&m.payload&&m.payload.d==='kocke')gotMsg();});
+    const t=setTimeout(()=>rej('nema odgovora u 10 s'),10000);
+    ch.subscribe((st,err)=>{if(st==='SUBSCRIBED'){clearTimeout(t);res(ch);}else if(st!=='CLOSED'){clearTimeout(t);rej(st+(err&&err.message?' ('+err.message+')':''));}});
+  });
+  (async()=>{
+    let s=step('Prvi „mobitel” ulazi u igru'),t0=Date.now(),a,b;
+    try{a=await join(A,'h');s(true,(Date.now()-t0)+' ms');}catch(e){s(false,String(e));fail('prvi ulaz');return;}
+    s=step('Drugi „mobitel” ulazi u istu igru');t0=Date.now();
+    try{b=await join(B,'g');s(true,(Date.now()-t0)+' ms');}catch(e){s(false,String(e));fail('drugi ulaz');return;}
+    s=step('Vide jedan drugoga za stolom');
+    try{await a.track({v:2});await b.track({v:2});}catch(e){}
+    const ok1=await Promise.race([seen.then(()=>true),new Promise(r=>setTimeout(()=>r(false),8000))]);
+    s(ok1);if(!ok1){fail('ne vide se');return;}
+    s=step('Potez stiže s jednog na drugi');t0=Date.now();
+    let ok2=false;
+    for(let i=0;i<3&&!ok2;i++){a.send({type:'broadcast',event:'m',payload:{f:'h',to:'*',d:'kocke'}});ok2=await Promise.race([got.then(()=>true),new Promise(r=>setTimeout(()=>r(false),3000))]);}
+    s(ok2,ok2?(Date.now()-t0)+' ms':'');
+    if(!ok2){fail('poruka ne stiže');return;}
+    sum.className='ok';sum.textContent='Radi. Ovaj mobitel može igrati na novi način.';
+    try{A.removeAllChannels();B.removeAllChannels();}catch(e){}
+  })();
+})();
+</script>
+</body>
+</html>
