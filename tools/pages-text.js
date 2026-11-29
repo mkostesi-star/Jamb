@@ -2,7 +2,7 @@
 // {{game}}, {{privacy}}, {{terms}} and {{rules}} become links to those pages in the same language.
 module.exports={
 privacy:{
-en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about you, where, and why.',date:'Yamb Café · updated 28 November 2026',back:'Back to the game',body:`
+en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about you, where, and why.',date:'Yamb Café · updated 29 November 2026',back:'Back to the game',body:`
 <p>Yamb Café is a dice game made by Ivan Kostešić, Croatia. This page says what the game keeps about you, where, and why. For questions or requests, write to <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>.</p>
 
 <div class="short">
@@ -41,7 +41,7 @@ en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about
 <p>Notifications are off until you switch them on, on each device separately. When you do, we keep, with your account: the address your browser gives for messages and its two keys, the game's language, your time zone, the hour you picked for the Daily Yamb reminder, and whether you want duel results. The messages go through your browser's own push service (Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox, Microsoft for Edge), which sees only the address and a locked message it cannot read. Switch notifications off, or delete your account, and we delete all of this; if you block them in your phone's settings, we delete it the next time a message cannot be delivered.</p>
 
 <h2>Games on several devices</h2>
-<p>Devices in a game connect to each other directly, and the moves pass between them. To find each other they use the free PeerJS server (peerjs.com), which sees the devices' internet addresses while they connect, but not the game.</p>
+<p>The moves of a game on several devices pass through our server at Supabase in Frankfurt, which hands each one to the other devices in that game. Nothing of it is stored there: when the game ends, nothing of it is left on the server. The devices in the game see the names the players typed and their portraits.</p>
 
 <h2>Visitor numbers</h2>
 <p>To know how many people play and which parts they use, the website counts visits and a few things done in the game:</p>
@@ -58,8 +58,7 @@ en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about
 <h2>Services the website uses</h2>
 <ul>
 <li><strong>Cloudflare</strong> hosts the website and answers for the yambcafe.com address. Like any web host, it sees your internet address when you open a page.</li>
-<li><strong>jsDelivr</strong> provides a small program for games on several devices, and sees your internet address when it sends that file. The lettering comes from our own site.</li>
-<li><strong>Supabase</strong> stores accounts, scores and the visitor counts, on servers in Frankfurt, Germany. The game also asks it for the day's high scores, signed in or not, so it sees your internet address.</li>
+<li><strong>Supabase</strong> stores accounts, scores and the visitor counts, on servers in Frankfurt, Germany, and passes on the moves of games on several devices. The game also asks it for the day's high scores, signed in or not, so it sees your internet address.</li>
 <li><strong>Google</strong> handles the sign-in itself, under <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a>.</li>
 </ul>
 
@@ -78,7 +77,7 @@ en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about
 <h2>Changes</h2>
 <p>If anything here changes, we update this page and the date at the top. The <a href="{{terms}}">terms and refunds</a> are on their own page.</p>`},
 
-hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva o tebi, gdje i zašto.',date:'Yamb Café · ažurirano 28. studenoga 2026.',back:'Natrag u igru',body:`
+hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva o tebi, gdje i zašto.',date:'Yamb Café · ažurirano 29. studenoga 2026.',back:'Natrag u igru',body:`
 <p>Yamb Café je igra s kockama koju je napravio Ivan Kostešić, Hrvatska. Ova stranica govori što igra čuva o tebi, gdje i zašto. Za pitanja i zahtjeve piši na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>.</p>
 
 <div class="short">
@@ -117,7 +116,7 @@ hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva
 <p>Obavijesti su isključene dok ih ne uključiš, na svakom uređaju posebno. Kad ih uključiš, uz tvoj račun čuvamo: adresu koju tvoj preglednik daje za poruke i njezina dva ključa, jezik igre, tvoju vremensku zonu, sat koji si odabrao za podsjetnik Dnevnog Jamba i želiš li rezultate dvoboja. Poruke idu preko servisa za obavijesti tvog preglednika (Google za Chrome i Android, Apple za Safari i iPhone, Mozilla za Firefox, Microsoft za Edge), koji vidi samo adresu i zaključanu poruku koju ne može pročitati. Isključiš li obavijesti ili obrišeš račun, sve to brišemo; blokiraš li ih u postavkama mobitela, brišemo ih kad sljedeća poruka ne može stići.</p>
 
 <h2>Igre na više uređaja</h2>
-<p>Uređaji u igri povezuju se izravno, a potezi idu između njih. Da se pronađu, koriste besplatni poslužitelj PeerJS (peerjs.com), koji vidi internetske adrese uređaja dok se povezuju, ali ne i igru.</p>
+<p>Potezi igre na više uređaja idu preko našeg poslužitelja kod Supabasea u Frankfurtu, koji svaki potez predaje ostalim uređajima u toj igri. Tamo se ništa ne sprema: kad igra završi, na poslužitelju od nje ne ostaje ništa. Uređaji u igri vide imena koja su igrači upisali i njihove portrete.</p>
 
 <h2>Broj posjetitelja</h2>
 <p>Da znamo koliko ljudi igra i koje dijelove koriste, stranica broji posjete i nekoliko radnji u igri:</p>
@@ -134,8 +133,7 @@ hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva
 <h2>Usluge koje stranica koristi</h2>
 <ul>
 <li><strong>Cloudflare</strong> poslužuje stranicu i adresu yambcafe.com. Kao svaki web poslužitelj, vidi tvoju internetsku adresu kad otvoriš stranicu.</li>
-<li><strong>jsDelivr</strong> daje mali program za igre na više uređaja i vidi tvoju internetsku adresu kad šalje tu datoteku. Slova dolaze s naše stranice.</li>
-<li><strong>Supabase</strong> čuva račune, rezultate i broj posjetitelja na poslužiteljima u Frankfurtu, u Njemačkoj. Igra ga pita i za dnevnu ljestvicu, bio ti prijavljen ili ne, pa vidi tvoju internetsku adresu.</li>
+<li><strong>Supabase</strong> čuva račune, rezultate i broj posjetitelja na poslužiteljima u Frankfurtu, u Njemačkoj, i prenosi poteze igara na više uređaja. Igra ga pita i za dnevnu ljestvicu, bio ti prijavljen ili ne, pa vidi tvoju internetsku adresu.</li>
 <li><strong>Google</strong> obavlja samu prijavu, prema <a href="https://policies.google.com/privacy?hl=hr" rel="noopener">Googleovim pravilima o privatnosti</a>.</li>
 </ul>
 

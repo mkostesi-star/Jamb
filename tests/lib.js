@@ -1,4 +1,4 @@
-// Shared helpers for the several-phones tests: a local web server, a local PeerJS server,
+// Shared helpers for the several-phones tests: a local web server, a local stand-in for Supabase Realtime,
 // and "phones" (browser pages with a phone-sized screen) that host, join and play.
 const http=require('http'),fs=require('fs'),path=require('path');
 let playwright;try{playwright=require('playwright');}catch(e){playwright=require('/opt/npm-tools/node_modules/playwright');}
@@ -6,11 +6,6 @@ const {chromium,devices}=playwright;
 const ROOT=path.join(__dirname,'..');
 const WEB=+process.env.WEB_PORT||8771,PEERPORT=+process.env.PEER_PORT||9011;
 const TYPES={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json','.json':'application/json'};
-// Wraps PeerJS so every message takes window.JAMB_NET_DELAY ms to leave the phone (in order), like a real network.
-const LAG=`;(function(){var P=window.Peer;if(!P)return;function patch(c){if(!c||c.__lag)return c;c.__lag=1;var s=c.send;c.send=function(d){var ms=window.JAMB_NET_DELAY||0;if(window.JAMB_NET_DROP)return;if(!ms)return s.call(c,d);var snap=JSON.parse(JSON.stringify(d));setTimeout(function(){try{s.call(c,snap);}catch(e){}},ms);};return c;}
-var oc=P.prototype.connect;P.prototype.connect=function(){return patch(oc.apply(this,arguments));};
-var oe=P.prototype.emit;P.prototype.emit=function(ev,a){if(ev==='connection')patch(a);return oe.apply(this,arguments);};})();`;
-
 async function servers(){
   const web=http.createServer((req,res)=>{
     let p=decodeURIComponent(req.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';
@@ -19,13 +14,12 @@ async function servers(){
     res.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream','cache-control':'no-store'});fs.createReadStream(f).pipe(res);
   });
   await new Promise(r=>web.listen(WEB,'127.0.0.1',r));
-  const express=require('express'),{ExpressPeerServer}=require('peer');
-  const app=express(),ps=http.createServer(app);
-  app.use('/myapp',ExpressPeerServer(ps,{path:'/'}));
-  await new Promise(r=>ps.listen(PEERPORT,'127.0.0.1',r));
-  return {close(){web.close();ps.close();}};
+  const relay=await require('./relay-server.js').start(PEERPORT);
+  RELAY=relay;
+  return {relay,close(){web.close();relay.close();}};
 }
 const URL0=`http://localhost:${WEB}/`;
+let RELAY=null;   // the stand-in server, so a test can count messages or cut a phone off
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 class Table{
@@ -35,15 +29,13 @@ class Table{
     const ctx=await this.b.newContext({...devices['Pixel 7'],...(o.viewport?{viewport:o.viewport}:{}),locale:o.locale||'en-US',serviceWorkers:'block'});this.ctxs.push(ctx);
     await ctx.route(/fonts\.g/,r=>r.abort());
     await ctx.route(/audio\/(music|.*\.mp3)/,r=>r.abort());
-    const lib=fs.readFileSync(path.join(__dirname,'node_modules/peerjs/dist/peerjs.min.js'),'utf8')+LAG;
-    await ctx.route(/jsdelivr.*peerjs/,r=>r.fulfill({body:lib,contentType:'application/javascript'}));
-    await ctx.addInitScript(a=>{window.JAMB_PEER_OPTS={host:'127.0.0.1',port:a.port,path:'/myapp',secure:false,config:{iceServers:[]}};window.JAMB_NET_DELAY=a.lag;
+    await ctx.addInitScript(a=>{window.JAMB_RELAY={url:'http://127.0.0.1:'+a.port,key:'test-key'};window.JAMB_NET_DELAY=a.lag;
       window.JAMB_CLOUD=a.cloud;          // accounts are off in these tests unless a stand-in server is given (see cloud.js)
       if(a.skew){const D=Date.now.bind(Date);Date.now=()=>D()+a.skew;}},{port:PEERPORT,lag:o.lag||0,skew:o.skew||0,cloud:o.cloud||{url:''}});
     const pg=await ctx.newPage();pg.tag=tag;
     pg.on('pageerror',e=>this.errs.push(tag+' PAGEERR '+e.message));
     pg.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|WebSocket|ERR_|net::/.test(m.text()))this.errs.push(tag+' '+m.text().slice(0,200));});
-    await pg.goto(URL0);await pg.waitForFunction(()=>!!window.__jamb&&typeof window.Peer==='function');
+    await pg.goto(URL0);await pg.waitForFunction(()=>!!window.__jamb&&!!window.supabase&&typeof window.supabase.createClient==='function');
     return pg;
   }
   async close(){for(const c of this.ctxs){try{await c.close();}catch(e){}}}
@@ -126,4 +118,4 @@ async function playUntil(pages,stop,max){
   throw new Error('playUntil ran out of turns');
 }
 async function freeze(pg,on){const s=await pg.context().newCDPSession(pg);await s.send('Page.setWebLifecycleState',{state:on?'frozen':'active'});await s.detach();}
-module.exports={servers,Table,chromium,host,join,table,S,agree,myTurn,roll,hold,write,turn,playUntil,sleep,settle,freeze,URL0,key};
+module.exports={relay:()=>RELAY,servers,Table,chromium,host,join,table,S,agree,myTurn,roll,hold,write,turn,playUntil,sleep,settle,freeze,URL0,key};

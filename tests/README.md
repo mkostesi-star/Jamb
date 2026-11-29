@@ -11,8 +11,9 @@ Automated checks that run the real game in headless browsers ("phones").
     node ai-bench.js --check   # release check: review agrees with the Professor, characters keep their order
     node ai-bench.js --who profesor --rules quick,family,full --games 300
 
-`online.js` starts its own web server and its own PeerJS server, so nothing touches the live game.
-Every case ends by checking that all phones show exactly the same game.
+`online.js` starts its own web server and a small stand-in for Supabase Realtime (`relay-server.js`: channels, broadcast
+and presence, the way supabase-js speaks them), so nothing touches the live game. Every case ends by checking that
+all phones show exactly the same game. The stand-in also counts messages, since Supabase counts them against the plan.
 
 `ai-bench.js` lets each computer player play whole games alone. The dice are seeded and every turn has its own dice,
 so two versions of `ai.js` meet the same luck and can be compared game by game (`--ai path/to/other/ai.js`).

@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.0';
+const VERSION='v12.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -204,14 +204,14 @@ function sendEmote(id){
   ui.emoOpen=false;ui.emoCool=now+EMO_GAP;
   showEmote(mySeat(),id);
   const m={t:'emote',cid:prefs.cid,e:id};
-  if(online.host)openConns().forEach(c=>sendTo(c,m));else sendTo(net.conn,m);
+  if(online.host)sendAll(m);else sendTo(net.conn,m);
   renderTray();setTimeout(()=>{if(screen==='game')renderTray();},EMO_GAP+50);
 }
 function onEmote(d,fromConn){
   if(!G||G.mode!=='online'||typeof d.cid!=='string'||!EMOTES.includes(d.e)||d.cid===prefs.cid)return;
   const seat=G.players.findIndex(p=>p.cid===d.cid);if(seat<0)return;
   if(!emoAllowed(d.cid,Date.now()))return;
-  if(online&&online.host)openConns().forEach(c=>{if(c!==fromConn)sendTo(c,{t:'emote',cid:d.cid,e:d.e});});
+  if(online&&online.host)sendAll({t:'emote',cid:d.cid,e:d.e},fromConn);
   showEmote(seat,d.e);
 }
 
@@ -476,7 +476,7 @@ function say(i,ev,vars,fromNet){
   const p=G&&G.players[i];if(!p||p.kind!=='cpu')return;
   /* in a game on several phones the computers live on the host's phone; it tells the others what they say,
      and each phone picks the words in its own language */
-  if(G.mode==='online'&&!fromNet){if(!(online&&online.host))return;const m={t:'say',i,ev,vars:vars||null};openConns().forEach(c=>sendTo(c,m));}
+  if(G.mode==='online'&&!fromNet){if(!(online&&online.host))return;const m={t:'say',i,ev,vars:vars||null};sendAll(m);}
   const lines=tl('ch.'+p.char+'.'+ev);if(!lines.length)return;
   let s=lines[Math.floor(Math.random()*lines.length)];
   for(const k in (vars||{}))s=s.split('{'+k+'}').join(k==='row'?rowName(vars[k]):vars[k]);
@@ -1812,13 +1812,26 @@ function tableRoll(n){
   saveGame();render();
 }
 
-/* ---------- online: two to six phones (PeerJS). The host's phone relays every move to the others. ---------- */
+/* ---------- online: two to six phones. Every phone joins the game's channel on our own server (Supabase Realtime in
+   Frankfurt) and every message goes through it, so there is no direct line between two phones that a network or
+   a phone can block. The host's phone is still the referee. Who is at the table comes from the channel's
+   presence list; the messages are addressed: to the host ('h'), to one guest, or to everyone ('*'). ---------- */
 let online=null;
 const MAX_PLAYERS=6;
-const net={peer:null,conn:null,conns:[],state:'idle',retryT:0,away:null,skip:new Set()};
+const net={ch:null,conn:null,conns:[],state:'idle',retryT:0,away:null,skip:new Set(),me:'',joined:false,hostHere:false,downAt:0,kc:{},lastPing:0,lastCur:-1,curSince:0};
 const PV=2;   /* how the phones talk to each other; phones on another version are asked to reopen the game */
-const PEER_PREFIX='jamb4two-game-',CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const hasPeer=()=>typeof window.Peer==='function';
+const RELAY_TOPIC='yamb-game-',CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const RELAY=Object.assign({url:'https://ovyoybgtoaahkrcylrkw.supabase.co',key:'sb_publishable_KGd1nYui7gP1uP4-RQPcyw_49D9no_F'},window.JAMB_RELAY||{});
+let relaySb=null;
+const PAGE_TAG=Math.random().toString(36).slice(2,6);
+const hasPeer=()=>!!(RELAY.url&&window.supabase&&typeof window.supabase.createClient==='function');
+function relayClient(){
+  if(!relaySb&&hasPeer()){
+    try{relaySb=window.supabase.createClient(RELAY.url,RELAY.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'yamb-relay'},realtime:{heartbeatIntervalMs:15000,params:{eventsPerSecond:20}}});}
+    catch(e){relaySb=null;reportError('net','relay client: '+String(e&&e.message||e).slice(0,160),'');}
+  }
+  return relaySb;
+}
 const onlineReady=()=>G&&G.mode==='online'&&!!online&&typeof G.code==='string'&&G.code===online.code&&validG(G);
 function loadOnline(){
   const o=jget(OKEY,null);
@@ -1830,18 +1843,30 @@ function saveOnline(){if(online)store.set(OKEY,JSON.stringify({code:online.code,
 function clearOnline(){store.del(OKEY);}
 function makeCode(){let s='';const b=new Uint8Array(5);try{crypto.getRandomValues(b);}catch(e){for(let i=0;i<5;i++)b[i]=Math.random()*256;}b.forEach(x=>{s+=CODE_CHARS[x%CODE_CHARS.length];});return s;}
 const cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-const hostId=code=>PEER_PREFIX+code.toLowerCase();
 const shareUrl=()=>online?baseUrl()+'?game='+online.code:baseUrl();
 const openConns=()=>net.conns.filter(c=>c.open);
 function setNet(s){net.state=s;if(screen==='game'&&G&&G.mode==='online')render();if(ui.modal&&ui.modal.kind==='online')renderModal();}
 function retryLater(fn,ms){clearTimeout(net.retryT);net.retryT=setTimeout(fn,ms||3000);}
+/* Messages leave in order. JAMB_NET_DELAY and JAMB_NET_DROP are only set by the automated tests (a slow or a cut network). */
+let relayAt=0;
+function relaySend(to,d,but){
+  const ch=net.ch;if(!ch||!net.joined||window.JAMB_NET_DROP)return;
+  const p={f:net.me,to,d:JSON.parse(JSON.stringify(d))};if(but)p.x=but;
+  const ms=window.JAMB_NET_DELAY||0;
+  const go=()=>{if(net.ch===ch)try{ch.send({type:'broadcast',event:'m',payload:p}).catch(()=>{});}catch(e){}};
+  if(!ms){go();return;}
+  const at=Math.max(Date.now()+ms,relayAt);relayAt=at;setTimeout(go,at-Date.now());   /* each one late by the same delay, still in order */
+}
 function destroyPeer(){
   clearTimeout(net.retryT);
   const all=net.conns.concat(net.conn?[net.conn]:[]);net.conns=[];net.conn=null;
-  all.forEach(c=>{try{c.close();}catch(e){}});
-  if(net.peer){const p=net.peer;net.peer=null;try{p.destroy();}catch(e){}}
+  all.forEach(c=>{c.open=false;});
+  const ch=net.ch;net.ch=null;net.joined=false;net.hostHere=false;
+  if(ch&&relaySb){try{relaySb.removeChannel(ch);}catch(e){}}
 }
 function sendTo(c,m){if(c&&c.open){try{c.send(m);}catch(e){}}}
+/* One message to every guest (but one): a single send that the channel hands to each phone. */
+function sendAll(m,but){if(online&&online.host&&openConns().some(c=>c!==but))relaySend('*',m,but&&but.key);}
 /* A game on its way to another phone. "now" lets the receiver turn the turn clock into its own time,
    so phones with wrong clocks still count down together. */
 const wire=x=>Object.assign({t:'state',pv:PV,now:Date.now(),G},x||{});
@@ -1849,62 +1874,104 @@ function fixClock(g,sent){if(g&&g.deadline&&typeof sent==='number')g.deadline+=D
 function sendState(){
   if(!onlineReady())return;
   const m=wire();
-  if(online.host)openConns().forEach(c=>sendTo(c,m));
+  if(online.host)sendAll(m);
   else sendTo(net.conn,m);
 }
-function peerOpts(){return Object.assign({debug:0},window.JAMB_PEER_OPTS||{});}
-function ensurePeer(id,onOpen){
-  if(net.peer&&!net.peer.destroyed&&net.peer.open&&(!id||net.peer.id===id)){onOpen();return;}
-  destroyPeer();
-  let peer;try{peer=id?new window.Peer(id,peerOpts()):new window.Peer(peerOpts());}catch(e){setNet('unsupported');return;}
-  net.peer=peer;
-  peer.on('open',()=>{if(net.peer===peer)onOpen();});
-  peer.on('connection',conn=>{if(net.peer===peer&&online&&online.host)adoptGuest(conn);else{try{conn.close();}catch(e){}}});
-  peer.on('disconnected',()=>{if(net.peer!==peer||peer.destroyed)return;setTimeout(()=>{if(net.peer===peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect();}catch(e){}}},1500);});
-  peer.on('error',err=>{
-    if(net.peer!==peer||!online)return;
-    const ty=err&&err.type;
-    if(ty!=='peer-unavailable'&&ty!=='unavailable-id')reportError('net','peer '+(ty||'?')+': '+String(err&&err.message||'').slice(0,160),(online.host?'host ':'guest ')+net.state);
-    if(ty==='browser-incompatible'){setNet('unsupported');return;}
-    if(ty==='peer-unavailable'){if(!online.host){setNet('hostAway');retryLater(connectGuest,4000);}return;}
-    if(ty==='unavailable-id'||peer.destroyed){setNet('opening');retryLater(online.host?startHost:connectGuest,3000);return;}
-    retryLater(()=>{if(net.peer===peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect();}catch(e){}}if(online&&!online.host&&!(net.conn&&net.conn.open))connectGuest();},3000);
-  });
+/* A small stand-in for a connection, so the game code above can stay the same: open, send, close, _cid, _seen. */
+function fakeConn(key,onClose){
+  const c={key,open:true,_seen:Date.now(),send(m){relaySend(key,m);},close(){if(!c.open)return;c.open=false;onClose(c);}};
+  return c;
+}
+function guestConn(key){
+  let c=net.conns.find(x=>x.key===key);
+  if(c&&c.open)return c;
+  if(c)net.conns=net.conns.filter(x=>x!==c);
+  if(openConns().length>=12)return null;
+  c=fakeConn(key,cc=>{net.conns=net.conns.filter(x=>x!==cc);if(online&&online.host&&net.joined)setNet(hostState());});
+  if(net.kc[key])c._cid=net.kc[key];   /* the same phone seen again: who it is stays known */
+  net.conns.push(c);
+  return c;
 }
 const hostState=()=>openConns().length?'connected':'waiting';
-function startHost(){if(!online||!online.host)return;if(!hasPeer()){setNet('off');return;}setNet('opening');ensurePeer(hostId(online.code),()=>setNet(hostState()));}
-function connectGuest(){
-  if(!online||online.host)return;if(!hasPeer()){setNet('off');return;}
-  clearTimeout(net.retryT);if(net.conn&&net.conn.open)return;
-  if(net.state!=='hostAway'&&net.state!=='full')setNet('opening');
-  ensurePeer(null,()=>{
-    if(!online||online.host||(net.conn&&net.conn.open))return;
-    if(net.conn){const c=net.conn;net.conn=null;try{c.close();}catch(e){}}
-    let conn;try{conn=net.peer.connect(hostId(online.code),{reliable:true});}catch(e){retryLater(connectGuest,3000);return;}
-    if(!conn){retryLater(connectGuest,3000);return;}
-    adoptHost(conn);
-    setTimeout(()=>{if(net.conn===conn&&!conn.open){net.conn=null;try{conn.close();}catch(e){}reportError('net','guest could not reach the host in 12 s','ice '+(conn.peerConnection&&conn.peerConnection.iceConnectionState||'?'));retryLater(connectGuest,2000);}},12000);
+function relayJoin(){
+  if(!online)return;
+  if(!hasPeer()){setNet('off');return;}
+  if(net.ch){const s=net.ch.state;if(s==='joined'||s==='joining')return;destroyPeer();}
+  const sb=relayClient();if(!sb){setNet('off');return;}
+  const host=online.host;
+  net.me=host?'h':'g'+String(prefs.cid||'x').replace(/[^A-Za-z0-9]/g,'').slice(0,20)+'.'+PAGE_TAG;
+  net.joined=false;net.hostHere=false;
+  if(!host){
+    if(net.state!=='full'&&net.state!=='version')setNet('opening');
+    net.conn=fakeConn('h',c=>{if(net.conn===c&&online&&!online.host&&net.state!=='full'&&net.state!=='version')setNet(net.joined?'hostAway':'opening');});
+    net.conn.open=false;
+  }else setNet('opening');
+  let ch;
+  try{ch=sb.channel(RELAY_TOPIC+online.code.toLowerCase(),{config:{broadcast:{self:false,ack:false},presence:{key:net.me}}});}
+  catch(e){reportError('net','relay channel: '+String(e&&e.message||e).slice(0,160),host?'host':'guest');retryLater(relayJoin,4000);return;}
+  net.ch=ch;
+  ch.on('broadcast',{event:'m'},msg=>{if(net.ch===ch)onRelay(msg&&msg.payload);});
+  ch.on('presence',{event:'sync'},()=>{if(net.ch===ch)onPresence(ch.presenceState());});
+  ch.subscribe((st,err)=>{
+    if(net.ch!==ch)return;
+    if(st==='SUBSCRIBED'){
+      net.joined=true;net.downAt=0;clearTimeout(net.retryT);
+      ch.track({v:PV}).catch(()=>{});
+      if(online&&online.host)setNet(hostState());
+      else if(!net.hostHere&&net.state!=='full'&&net.state!=='version')setNet('hostAway');
+      onPresence(ch.presenceState());
+      return;
+    }
+    /* the line to the server broke: the client library tries again by itself; we show it and keep watch */
+    net.joined=false;if(!net.downAt)net.downAt=Date.now();
+    if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')reportError('net','relay '+st.toLowerCase()+': '+String(err&&err.message||'').slice(0,120),(online&&online.host?'host ':'guest ')+net.state);
+    if(online&&online.host){net.conns.slice().forEach(c=>c.close());setNet('opening');}
+    else{net.hostHere=false;if(net.conn)net.conn.open=false;if(net.state!=='full'&&net.state!=='version')setNet('opening');}
+    if(st==='CLOSED')retryLater(relayJoin,2000);
   });
 }
-function adoptGuest(conn){
-  net.conns.push(conn);conn._seen=Date.now();
-  conn.on('open',()=>{conn._seen=Date.now();setNet(hostState());});
-  conn.on('data',d=>{conn._seen=Date.now();onHostData(conn,d);});
-  conn.on('close',()=>{net.conns=net.conns.filter(c=>c!==conn);if(online&&online.host)setNet(hostState());});
-  conn.on('iceStateChanged',s=>{if(s==='failed')reportError('net','connection to a guest failed (ice)','host');if(s==='failed'||s==='closed'){try{conn.close();}catch(e){}}});
-  conn.on('error',e=>reportError('net','host link: '+String(e&&(e.type||e.message)||e).slice(0,160),'host'));
+function onPresence(st){
+  if(!online||!net.joined)return;
+  const keys=Object.keys(st||{});
+  if(online.host){
+    const now=Date.now();
+    keys.filter(k=>k!=='h').forEach(k=>{const c=guestConn(k);if(c)c._seen=now;});
+    net.conns.slice().forEach(c=>{if(!keys.includes(c.key))c.close();});
+    setNet(hostState());
+    return;
+  }
+  const here=keys.includes('h');
+  if(here&&!net.hostHere){
+    net.hostHere=true;
+    if(net.conn){net.conn.open=true;net.conn._seen=Date.now();}
+    clearTimeout(net.retryT);setNet('connected');
+    sendTo(net.conn,{t:'hello',pv:PV,now:Date.now(),cid:prefs.cid,name:myName()||null,pic:publicPortrait()||null,G:onlineReady()?G:null});
+  }else if(!here&&net.hostHere){
+    net.hostHere=false;
+    if(net.conn)net.conn.close();
+  }else if(!here&&net.state==='opening')setNet('hostAway');
 }
-function adoptHost(conn){
-  if(net.conn&&net.conn!==conn){const o=net.conn;net.conn=null;try{o.close();}catch(e){}}
-  net.conn=conn;
-  const opened=()=>{if(net.conn!==conn)return;clearTimeout(net.retryT);conn._seen=Date.now();setNet('connected');sendTo(conn,{t:'hello',pv:PV,now:Date.now(),cid:prefs.cid,name:myName()||null,pic:publicPortrait()||null,G:onlineReady()?G:null});};
-  conn.on('open',opened);
-  conn.on('data',d=>{if(net.conn===conn){conn._seen=Date.now();onGuestData(d);}});
-  conn.on('close',()=>{if(net.conn!==conn)return;net.conn=null;if(online&&!online.host&&net.state!=='full'){setNet('opening');retryLater(connectGuest,1500);}});
-  conn.on('iceStateChanged',s=>{if(s==='failed')reportError('net','connection to the host failed (ice)','guest');if(net.conn===conn&&(s==='failed'||s==='closed')){try{conn.close();}catch(e){}}});
-  conn.on('error',e=>reportError('net','guest link: '+String(e&&(e.type||e.message)||e).slice(0,160),'guest'));
-  if(conn.open)opened();
+function onRelay(p){
+  if(!p||typeof p!=='object'||!online||typeof p.f!=='string'||p.f===net.me)return;
+  if(p.to!=='*'&&p.to!==net.me)return;
+  if(p.x&&p.x===net.me)return;
+  if(online.host){
+    if(p.f==='h'||p.to!=='h')return;
+    const c=guestConn(p.f);if(!c)return;
+    c._seen=Date.now();onHostData(c,p.d);if(c._cid)net.kc[p.f]=c._cid;
+    return;
+  }
+  if(p.f!=='h')return;
+  if(net.conn){
+    net.conn._seen=Date.now();
+    if(!net.conn.open){net.conn.open=true;net.hostHere=true;if(net.state!=='full'&&net.state!=='version')setNet('connected');}
+  }
+  onGuestData(p.d);
 }
+function startHost(){if(!online||!online.host)return;relayJoin();}
+function connectGuest(){if(!online||online.host)return;if(net.conn&&net.conn.open&&net.ch&&net.joined)return;relayJoin();}
+/* A test or a broken network: drop the line to the server at once (the tests use it to cut a phone off). */
+net.kill=()=>{const keep=online;destroyPeer();if(keep&&!keep.host){net.conn=fakeConn('h',()=>{});net.conn.open=false;}setNet('opening');};
 const sameGame=x=>validG(x)&&x.code===online.code;
 /* The host's phone is the referee. Phones play their own moves at once and send the result; the host takes it only
    if it was built on the game the host has now (hostSubmit), then tells everyone. Anything else is answered with the
@@ -2013,9 +2080,24 @@ function applyRemote(x){
   if(!ui.rolling&&!bot.live)maybeBot();
 }
 setInterval(()=>{
-  const now=Date.now(),all=online&&online.host?openConns():(net.conn&&net.conn.open?[net.conn]:[]);
-  const ping=online&&!online.host&&onlineReady()&&G.pos?{t:'ping',pos:G.pos.id,rev:G.rev||0}:{t:'ping'};   /* a guest says what it is showing */
-  all.forEach(c=>{sendTo(c,ping);if(c._seen&&now-c._seen>16000){try{c.close();}catch(e){}}});
+  if(!online||!G||G.mode!=='online')return;
+  const now=Date.now();
+  /* Every message costs on the server, so a guest says it is there every 5 s only on its own turn, and every 15 s
+     otherwise. The host lets go of the phone whose turn it is after 16 s of silence (it gets those 16 s from the moment
+     its turn starts), of the others after 45 s. A phone that closes the game properly is seen leaving at once. */
+  if(online.host){
+    if(onlineReady()&&G.current!==net.lastCur){net.lastCur=G.current;net.curSince=now;}
+    openConns().forEach(c=>{
+      const seat=onlineReady()?G.players.findIndex(p=>p.cid&&p.cid===c._cid):-1,cur=seat>=0&&seat===G.current&&G.status==='playing'&&!G.over;
+      const since=Math.max(c._seen||0,cur?(net.curSince||0):0);
+      if(since&&now-since>(cur?16000:45000))c.close();
+    });
+  }
+  else if(net.conn&&net.conn.open&&now-net.lastPing>=(onlineReady()&&G.status==='playing'&&!G.over&&G.current===mySeat()?4500:14500)){
+    net.lastPing=now;
+    sendTo(net.conn,onlineReady()&&G.pos?{t:'ping',pos:G.pos.id,rev:G.rev||0}:{t:'ping'});   /* a guest says what it is showing */
+  }
+  if(net.downAt&&now-net.downAt>20000&&document.visibilityState==='visible'){net.downAt=now;if(net.ch){const ch=net.ch;net.ch=null;net.joined=false;try{relaySb.removeChannel(ch);}catch(e){}}relayJoin();}
 },5000);
 function hostGame(){
   if(!hasPeer()){toast(t('onNoLib'),true);return;}
@@ -2056,7 +2138,7 @@ function statusText(){
   switch(net.state){
     case 'connected':return online.host?t('connectedN',{n:openConns().length}):t('connected',{name:onlineReady()?name(0):t('player',{n:1})});
     case 'waiting':return online.host?t('waitingPhones'):t('waitingPhone');
-    case 'hostAway':return t('hostAway',{name:onlineReady()?name(0):t('player',{n:1})});
+    case 'hostAway':return onlineReady()?t('hostAway',{name:name(0)}):t('hostLook');   /* never reached the game yet: say what to check */
     case 'full':return t('tableFull');
     case 'version':return t('verMismatch');
     case 'unsupported':case 'off':return t('notConnected');
@@ -2313,9 +2395,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
 window.addEventListener('appinstalled',()=>{if(window.JambCloud)window.JambCloud.event('install');});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible'||!G||G.mode!=='online'||!online||!hasPeer())return;
-  if(!online.host){if(!(net.conn&&net.conn.open))connectGuest();}
-  else if(!net.peer||net.peer.destroyed)startHost();
-  else if(net.peer.disconnected){try{net.peer.reconnect();}catch(e){}}
+  if(!net.ch||!net.joined)relayJoin();     /* back from the background: the line to the server may be gone */
 });
 window.addEventListener('resize',()=>{const tr=$('tray');if(tr&&!tr.hidden)document.documentElement.style.setProperty('--tray-h',tr.offsetHeight+'px');});
 

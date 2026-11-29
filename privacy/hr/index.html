@@ -61,7 +61,7 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 <body>
 <main class="card">
 <div class="top"><img src="../../icons/v10/icon-192.png" alt=""><h1>Privatnost</h1></div>
-<p class="date">Yamb Café · ažurirano 28. studenoga 2026.</p>
+<p class="date">Yamb Café · ažurirano 29. studenoga 2026.</p>
 
 <p>Yamb Café je igra s kockama koju je napravio Ivan Kostešić, Hrvatska. Ova stranica govori što igra čuva o tebi, gdje i zašto. Za pitanja i zahtjeve piši na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>.</p>
 
@@ -101,7 +101,7 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 <p>Obavijesti su isključene dok ih ne uključiš, na svakom uređaju posebno. Kad ih uključiš, uz tvoj račun čuvamo: adresu koju tvoj preglednik daje za poruke i njezina dva ključa, jezik igre, tvoju vremensku zonu, sat koji si odabrao za podsjetnik Dnevnog Jamba i želiš li rezultate dvoboja. Poruke idu preko servisa za obavijesti tvog preglednika (Google za Chrome i Android, Apple za Safari i iPhone, Mozilla za Firefox, Microsoft za Edge), koji vidi samo adresu i zaključanu poruku koju ne može pročitati. Isključiš li obavijesti ili obrišeš račun, sve to brišemo; blokiraš li ih u postavkama mobitela, brišemo ih kad sljedeća poruka ne može stići.</p>
 
 <h2>Igre na više uređaja</h2>
-<p>Uređaji u igri povezuju se izravno, a potezi idu između njih. Da se pronađu, koriste besplatni poslužitelj PeerJS (peerjs.com), koji vidi internetske adrese uređaja dok se povezuju, ali ne i igru.</p>
+<p>Potezi igre na više uređaja idu preko našeg poslužitelja kod Supabasea u Frankfurtu, koji svaki potez predaje ostalim uređajima u toj igri. Tamo se ništa ne sprema: kad igra završi, na poslužitelju od nje ne ostaje ništa. Uređaji u igri vide imena koja su igrači upisali i njihove portrete.</p>
 
 <h2>Broj posjetitelja</h2>
 <p>Da znamo koliko ljudi igra i koje dijelove koriste, stranica broji posjete i nekoliko radnji u igri:</p>
@@ -118,8 +118,7 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 <h2>Usluge koje stranica koristi</h2>
 <ul>
 <li><strong>Cloudflare</strong> poslužuje stranicu i adresu yambcafe.com. Kao svaki web poslužitelj, vidi tvoju internetsku adresu kad otvoriš stranicu.</li>
-<li><strong>jsDelivr</strong> daje mali program za igre na više uređaja i vidi tvoju internetsku adresu kad šalje tu datoteku. Slova dolaze s naše stranice.</li>
-<li><strong>Supabase</strong> čuva račune, rezultate i broj posjetitelja na poslužiteljima u Frankfurtu, u Njemačkoj. Igra ga pita i za dnevnu ljestvicu, bio ti prijavljen ili ne, pa vidi tvoju internetsku adresu.</li>
+<li><strong>Supabase</strong> čuva račune, rezultate i broj posjetitelja na poslužiteljima u Frankfurtu, u Njemačkoj, i prenosi poteze igara na više uređaja. Igra ga pita i za dnevnu ljestvicu, bio ti prijavljen ili ne, pa vidi tvoju internetsku adresu.</li>
 <li><strong>Google</strong> obavlja samu prijavu, prema <a href="https://policies.google.com/privacy?hl=hr" rel="noopener">Googleovim pravilima o privatnosti</a>.</li>
 </ul>
 

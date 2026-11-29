@@ -1,7 +1,7 @@
 {
   "name": "yamb-cafe-tests",
   "private": true,
-  "description": "Automated checks for Yamb Café: games on several devices, how well the computer plays, and the database script.",
+  "description": "Automated checks for Yamb Caf\u00e9: games on several devices, how well the computer plays, and the database script.",
   "scripts": {
     "online": "node online.js",
     "ai": "node ai-bench.js",
@@ -9,9 +9,7 @@
     "cloud": "node cloud.js"
   },
   "dependencies": {
-    "express": "^4.19.2",
-    "peer": "^1.0.2",
-    "peerjs": "1.5.5"
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.16",

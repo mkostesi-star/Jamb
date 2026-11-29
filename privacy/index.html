@@ -61,7 +61,7 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 <body>
 <main class="card">
 <div class="top"><img src="../icons/v10/icon-192.png" alt=""><h1>Privacy</h1></div>
-<p class="date">Yamb Café · updated 28 November 2026</p>
+<p class="date">Yamb Café · updated 29 November 2026</p>
 
 <p>Yamb Café is a dice game made by Ivan Kostešić, Croatia. This page says what the game keeps about you, where, and why. For questions or requests, write to <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>.</p>
 
@@ -101,7 +101,7 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 <p>Notifications are off until you switch them on, on each device separately. When you do, we keep, with your account: the address your browser gives for messages and its two keys, the game's language, your time zone, the hour you picked for the Daily Yamb reminder, and whether you want duel results. The messages go through your browser's own push service (Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox, Microsoft for Edge), which sees only the address and a locked message it cannot read. Switch notifications off, or delete your account, and we delete all of this; if you block them in your phone's settings, we delete it the next time a message cannot be delivered.</p>
 
 <h2>Games on several devices</h2>
-<p>Devices in a game connect to each other directly, and the moves pass between them. To find each other they use the free PeerJS server (peerjs.com), which sees the devices' internet addresses while they connect, but not the game.</p>
+<p>The moves of a game on several devices pass through our server at Supabase in Frankfurt, which hands each one to the other devices in that game. Nothing of it is stored there: when the game ends, nothing of it is left on the server. The devices in the game see the names the players typed and their portraits.</p>
 
 <h2>Visitor numbers</h2>
 <p>To know how many people play and which parts they use, the website counts visits and a few things done in the game:</p>
@@ -118,8 +118,7 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 <h2>Services the website uses</h2>
 <ul>
 <li><strong>Cloudflare</strong> hosts the website and answers for the yambcafe.com address. Like any web host, it sees your internet address when you open a page.</li>
-<li><strong>jsDelivr</strong> provides a small program for games on several devices, and sees your internet address when it sends that file. The lettering comes from our own site.</li>
-<li><strong>Supabase</strong> stores accounts, scores and the visitor counts, on servers in Frankfurt, Germany. The game also asks it for the day's high scores, signed in or not, so it sees your internet address.</li>
+<li><strong>Supabase</strong> stores accounts, scores and the visitor counts, on servers in Frankfurt, Germany, and passes on the moves of games on several devices. The game also asks it for the day's high scores, signed in or not, so it sees your internet address.</li>
 <li><strong>Google</strong> handles the sign-in itself, under <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a>.</li>
 </ul>
 
