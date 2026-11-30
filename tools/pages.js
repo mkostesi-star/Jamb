@@ -64,7 +64,7 @@ ${alt}
 <meta property="og:url" content="${url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Yamb Café">
-<meta property="og:image" content="${SITE}/icons/v10/og2-1200x630.jpg">
+<meta property="og:image" content="${SITE}/icons/v10/og3-1200x630.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
