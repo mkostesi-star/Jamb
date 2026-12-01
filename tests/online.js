@@ -125,6 +125,52 @@ test('a phone goes silent on its own turn (no goodbye reaches the server): the h
   await a.context().setOffline(false);await a.evaluate(()=>{window.JAMB_NET_DROP=false;document.dispatchEvent(new Event('visibilitychange'));});
   await linked(a);const s2=await agree(pages,40000);assert(s2.cur===2&&s2.filled==='1/1/0','after return: cur '+s2.cur+' '+s2.filled);
 });
+test('the server drops every phone at once (seen on 1 Dec: "transport failure" on three phones): the game comes back by itself',async T=>{
+  const {pages}=await L.table(T,['Ivan','Ana','Marko']);
+  const [h,a,m]=pages;
+  await turn(h,1);await agree(pages);
+  L.relay().kick();                                   // no signal from the phones: their lines just die
+  await sleep(300);
+  await turn(a,1);                                    // Ana plays while the lines are down or coming back
+  for(const p of pages)await linked(p);
+  const s=await agree(pages,30000);assert(s.filled==='1/1/0'&&s.cur===2,'after the drop: '+s.filled+' cur '+s.cur);
+  await turn(m,1);const s2=await agree(pages);assert(s2.filled==='1/1/1','after the next turn: '+s2.filled);
+});
+test('back from another app after a while: a line that looks open is replaced, even on a slow server',async T=>{
+  const {pages}=await L.table(T,['Ivan','Ana']);
+  const [h,a]=pages;
+  await turn(h,1);await agree(pages);
+  L.relay().cfg.holdLeave=3000;                       // the server is slow to answer the old channel's goodbye
+  const away=pg=>pg.evaluate(()=>{const n=window.__jamb.net;n.hidAt=Date.now()-60000;document.dispatchEvent(new Event('visibilitychange'));});
+  await away(a);await sleep(200);await away(h);
+  for(const p of pages)await linked(p);
+  L.relay().cfg.holdLeave=0;
+  await turn(a,1);const s=await agree(pages,15000);assert(s.filled==='1/1'&&s.cur===0,'after coming back: '+s.filled+' cur '+s.cur);
+  await turn(h,1);await agree(pages);
+});
+test('back from another app on a line that died quietly (iPhone, Android): caught up within seconds, not half a minute',async T=>{
+  const {pages}=await L.table(T,['Ivan','Ana','Marko']);
+  const [h,a,m]=pages;
+  await turn(h,1);await agree(pages);
+  await m.evaluate(()=>{window.__jamb.net.hidAt=Date.now();});
+  L.relay().mute(await m.evaluate(()=>window.__jamb.net.me));   // the phone is in another app: its line looks open, nothing gets through
+  await turn(a,1);await agree([h,a]);
+  await sleep(1500);
+  const t0=Date.now();
+  await m.evaluate(()=>{window.__jamb.net.hidAt=Date.now()-60000;document.dispatchEvent(new Event('visibilitychange'));});
+  const s=await agree(pages,8000);assert(s.filled==='1/1/0'&&s.cur===2,'not caught up: '+s.filled+' cur '+s.cur);
+  console.log('      caught up in '+((Date.now()-t0)/1000).toFixed(1)+' s');
+  await turn(m,1);await agree(pages);
+});
+test('the host is cut off, plays on, and the guests catch up without asking',async T=>{
+  const {pages}=await L.table(T,['Ivan','Ana','Marko'],{bots:0});
+  const [h,a,m]=pages;
+  await cut(h);
+  await roll(h);await write(h);                       // the host's own move while its line is down
+  await mend(h);await linked(h);
+  const s=await agree(pages,15000);assert(s.filled==='1/0/0'&&s.cur===1,'guests did not catch up: '+s.filled+' cur '+s.cur);
+  await turn(a,1);await agree(pages);
+});
 test('turn timer: a connected player who waits too long is moved on',async T=>{
   const {pages}=await L.table(T,['Ivan','Ana'],{sec:5});
   const [h,a]=pages;
@@ -304,6 +350,26 @@ test('soak: three phones and a computer, slow network, random taps, drops and pa
   const s=await agree(pages,20000);
   const f=filled(s);console.log('      soak: '+acts+' taps, boxes filled '+s.filled+', seed '+(+process.env.SEED||20261110));assert(sum(f)>=8,'hardly anything was played: '+s.filled+' after '+acts+' taps');   // 8 to 12 boxes in 70 s of drops and pauses, on one computer
   assert(Math.max(...f)-Math.min(...f)<=1,'turn order broke: '+s.filled);
+});
+test('numbers: a game on three phones counts one start and one finish, a rematch one more start',async T=>{
+  const spy=pg=>pg.evaluate(()=>{window.__ev=[];window.JambCloud.event=(e,m)=>window.__ev.push(e+':'+(m||'-'));window.JambCloud.stats=()=>{};});
+  const h=await T.phone('Ivan');await spy(h);
+  const code=await L.host(h,'Ivan');
+  const a=await T.phone('Ana'),m=await T.phone('Marko');
+  await L.join(a,code,'Ana');await spy(a);await L.join(m,code,'Marko');await spy(m);
+  await a.reload();await a.waitForFunction(()=>!!window.__jamb&&window.__jamb.net.state==='connected',null,{timeout:20000});await spy(a);   // a phone that comes back
+  await h.waitForFunction(()=>window.__jamb.G.players.length===3,null,{timeout:20000});
+  let ev=await Promise.all([h,a,m].map(p=>p.evaluate(()=>window.__ev)));
+  assert(ev.every(x=>!x.some(e=>e.startsWith('start'))),'counted before the game started: '+JSON.stringify(ev));
+  await h.evaluate(()=>{const G=window.__jamb.G;G.players.forEach(p=>{for(const c of Object.keys(p.sheet))for(const r of Object.keys(p.sheet[c]))p.sheet[c][r]=0;p.sheet.free.jamb=null;});});
+  await h.click('.bigbtn[data-act=startonline]');
+  const pages=[h,a,m];
+  for(const p of pages)await p.waitForFunction(()=>window.__jamb.G.status==='playing',null,{timeout:15000});
+  await playUntil(pages,s=>s.over);await agree(pages);await sleep(500);
+  ev=await Promise.all(pages.map(p=>p.evaluate(()=>window.__ev)));
+  assert(JSON.stringify(ev[0])==='["start:online","finish:online"]'&&!ev[1].length&&!ev[2].length,'counts: '+JSON.stringify(ev));
+  await h.waitForSelector('[data-act=rematch]',{timeout:8000});await h.click('[data-act=rematch]');await sleep(800);
+  ev=await h.evaluate(()=>window.__ev);assert(ev.filter(e=>e==='start:online').length===2,'rematch: '+JSON.stringify(ev));
 });
 test('lobby: add, swap and remove computers; a guest sees them',async T=>{
   const {pages,host}=await L.table(T,['Ivan','Ana'],{bots:2,start:false});

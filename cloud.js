@@ -51,8 +51,15 @@ function boot(){
 /* Visitor numbers (see the privacy page): only on yambcafe.com, no cookies, nothing kept on the device. The database
    turns each call into a count for the day; it never learns who this is. Works without the library, and failures are ignored. */
 const COUNT=CFG.count!=null?!!CFG.count:/(^|\.)yambcafe\.com$/.test(String(root.location&&root.location.hostname||''));
+/* Not counted: robots (search engines that run the page, site checkers, headless browsers; the database checks the
+   same again), and the admin's own devices (marked when the Numbers page opens on them, or the admin signs in). */
+const BOT=/(bot[\/;)-]|robot|crawl|spider|slurp|headless|lighthouse|pagespeed|inspectiontool|preview|facebookexternalhit|embedly|phantomjs|puppeteer|playwright|selenium|pingdom|uptime|semrush|ahrefs|petalsearch|bytespider)/i;
+const isBot=()=>{try{return !!root.navigator.webdriver||BOT.test(String(root.navigator.userAgent||''));}catch(e){return false;}};
+const NOCOUNT='yamb-nocount';
+const notMe=()=>{try{return !root.localStorage.getItem(NOCOUNT);}catch(e){return true;}};
 function post(fn,body){
   if(!COUNT||!CFG.url||!CFG.key||typeof root.fetch!=='function')return;
+  if(CFG.count==null&&(isBot()||!notMe()))return;
   try{root.fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:true,headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{});}catch(e){}
 }
 /* phone, tablet or desktop: from touch and the shorter side of the screen, nothing more exact */
@@ -69,6 +76,9 @@ const API={
   /* something done: start or finish (with the mode), install, signin, plus_view, plus_buy, tip_buy */
   event(ev,mode){post('count_event',{p_ev:ev,p_mode:mode||'-'});},
   boot,
+  /* this device belongs to the admin: its visits and games are left out of the numbers from now on */
+  markMine(){try{root.localStorage.setItem(NOCOUNT,'1');}catch(e){}},
+  get mine(){return !notMe();},
   /* a sign-in is stored on this device, even if it could not be checked just now (no connection) */
   remembered(){try{return !!root.localStorage.getItem('yamb-auth');}catch(e){return false;}},
   get ready(){return ready;},

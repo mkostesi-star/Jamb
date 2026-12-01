@@ -172,8 +172,10 @@ function professorMoves(seed){
   ok(err7&&/YC_ADMIN/.test(err7),'a player who is not the admin cannot open the Numbers page');
   await S.admin(`insert into yamb.admins (user_id) values ($1)`,[ivo]);
   const wkAgo=(n)=>new Date(Date.now()-n*7*864e5).toISOString();
+  const zoe=await S.addUser('zoe@example.com','Zoe');
   await S.admin(`insert into public.results (user_id, game_id, mode, rules, score, finished_at) values
-    ($1,'wk-001','cpu','e30',500,$3),($1,'wk-002','cpu','e30',500,$4),($2,'wk-003','cpu','e30',500,$3)`,[ivo,mia,wkAgo(2),wkAgo(1)]);
+    ($1,'wk-001','cpu','e30',500,$3),($1,'wk-002','cpu','e30',500,$4),($2,'wk-003','cpu','e30',500,$3),
+    ($5,'wk-004','cpu','e30',500,$3),($5,'wk-005','cpu','e30',500,$4)`,[zoe,mia,wkAgo(2),wkAgo(1),ivo]);   // ivo is the admin: his own games stay out
   r=await S.as(ivo,`select public.numbers(current_date - 30, current_date) as n`);
   const NB=r.rows[0].n,d0=NB.days[NB.days.length-1];
   ok(d0&&d0.people===3&&d0.views===6&&d0.app===1,'the Numbers page shows a day: '+JSON.stringify(d0));
@@ -185,6 +187,24 @@ function professorMoves(seed){
   const after=await S.admin(`select (select count(*) from yamb.day_key)::int as keys, (select count(*) from yamb.seen where day < current_date)::int as old,
                                     (select people from yamb.visits where day = (now() at time zone 'utc')::date and page='game' and src='google.com')::int as p`);
   ok(after.rows[0].keys===1&&after.rows[0].old===0&&after.rows[0].p===2,'a new day: yesterday\'s key and codes are gone, and the same visitor counts again');
+  // robots are not counted; the admin's device learns it is the admin's
+  const before=await S.admin(`select (select coalesce(sum(views),0) from yamb.visits)::int as v, (select coalesce(sum(n),0) from yamb.events)::int as e, (select coalesce(sum(n),0) from yamb.stats)::int as s`);
+  for(const ua of ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)','Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 (compatible; Googlebot/2.1)',
+                   'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0 Safari/537.36','Mozilla/5.0 (compatible; AhrefsBot/7.0)']){
+    await hdr('9.9.9.9',ua);
+    await S.as(null,'select public.count_visit($1, $2, $3, $4)',['game','direct','en',false]);
+    await S.as(null,'select public.count_event($1, $2)',['start','cpu']);
+    await S.as(null,'select public.count_stats($1::jsonb)',[JSON.stringify([['players','2',1]])]);
+  }
+  let aft=await S.admin(`select (select coalesce(sum(views),0) from yamb.visits)::int as v, (select coalesce(sum(n),0) from yamb.events)::int as e, (select coalesce(sum(n),0) from yamb.stats)::int as s`);
+  ok(JSON.stringify(aft.rows[0])===JSON.stringify(before.rows[0]),'search engines and headless browsers are not counted');
+  await hdr('9.9.9.9','Mozilla/5.0 (Linux; Android 14; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36');
+  await S.as(null,'select public.count_visit($1, $2, $3, $4)',['game','direct','en',false]);
+  aft=await S.admin(`select (select coalesce(sum(views),0) from yamb.visits)::int as v`);
+  ok(aft.rows[0].v===before.rows[0].v+1,'a real phone is counted, even one whose name has "bot" in it');
+  r=await S.as(ivo,'select public.am_admin() as a');ok(r.rows[0].a===true,'the admin\'s game learns it is the admin\'s');
+  r=await S.as(mia,'select public.am_admin() as a');ok(r.rows[0].a===false,'another player is not');
+  await denied('a visitor cannot ask',null,'select public.am_admin()');
   await S.admin(`select set_config('request.headers', '', false)`);
 
   // ---- 8. Plus: only the payment function (secret key) records orders; refunds take it away; gifts for testers
@@ -216,6 +236,13 @@ function professorMoves(seed){
   r=await S.as(pia,'select public.my_plus() as p');ok(r.rows[0].p.plus===true&&r.rows[0].p.gift===true,'a tester given Plus has it');
   let e8=null;try{await S.as(null,'select public.my_plus()');}catch(x){e8=x.message;}ok(e8&&/permission denied|YC_SIGNIN/.test(e8),'a visitor cannot ask about Plus');
 
+  // the Numbers page counts real Plus buyers only: the live shop, no refunds, not the admin's own test purchase
+  await svc('select public.yamb_order($1::jsonb, $2)',[order({customer:{external_id:tom}}),'live']);
+  await svc('select public.yamb_order($1::jsonb, $2)',[order({customer:{external_id:ivo}}),'live']);
+  await svc('select public.yamb_order($1::jsonb, $2)',[order({status:'refunded',refunded_amount:399}),'live']);
+  r=await S.as(ivo,`select public.numbers(current_date - 30, current_date) as n`);
+  const pl=(r.rows[0].n.plus||[]).reduce((q,x)=>q+x.n,0);
+  ok(pl===2,'Plus buyers on the Numbers page: Tom and Lea, each once; no refunds, no sandbox, not the admin ('+pl+')');
   // ---- 9. Plus parts: Plus portraits, the wall and the mark on the high scores, only for owners who choose it
   r=await S.as(tom,'select public.save_profile($1, $2) as p',['Tom','p04']);ok(r.rows[0].p.avatar==='p04','a Plus owner may take a Plus portrait');
   const noa=await S.addUser('noa@example.com','Noa');

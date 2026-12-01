@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.1';
+const VERSION='v12.2';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -519,7 +519,7 @@ function finishGame(){
   cancelBot();
   if(G.mode==='online'&&(stats.recIds||[]).includes(G.id))return;   /* already counted on this phone */
   const st=standings(G),me=mySeat();
-  if(C){C.event('finish',G.mode);finishStats(G);}
+  if(C&&(G.mode!=='online'||(online&&online.host))){C.event('finish',G.mode);finishStats(G);}   /* several phones: counted once, by the host */
   stats.played=(stats.played||0)+1;
   if(G.mode==='cpu'&&!prefs.guideDone){prefs.guideDone=true;savePrefs();ui.guideEnd=true;}
   if(me>=0){const ms=E.total(G.rules,G.players[me].sheet);if(ms>(stats.best||0))stats.best=ms;if(st[0].i===me&&G.players.length>1&&st[0].score>st[1].score)stats.wins=(stats.wins||0)+1;}
@@ -832,8 +832,17 @@ function showScreen(s){
 }
 /* visitor numbers: what was chosen for this game (once per game, by the device that runs it) and what was used in it */
 function rulesTag(g){if(g.mode==='daily'||g.mode==='dailyp')return 'daily';for(const p of ['classic','quick','family','six','full'])if(E.sameRules(g.rules,E.presetRules(p)))return p;return 'custom';}
+/* A start counts once for each game, even if it is opened again later without a move made (kept on the device).
+   A game on several phones counts once, on the host's phone, when it really starts with everyone at the table:
+   not a waiting room nobody came to, not each phone that joins, not a phone that comes back to it. */
+function countStart(g){
+  if(!g||!g.id)return;
+  stats.startIds=stats.startIds||[];
+  if(stats.startIds.includes(g.id))return;
+  stats.startIds.push(g.id);while(stats.startIds.length>40)stats.startIds.shift();saveStats();
+  if(C){C.event('start',g.mode);startStats(g);}
+}
 function startStats(g){
-  if(g.mode==='online'&&!(online&&online.host))return;
   const it=[['rules',rulesTag(g),1],['players',String(g.players.length),1]];
   g.players.forEach(p=>{if(p.kind==='cpu'&&p.char)it.push(['opp',p.char,1]);});
   C.stats(it);
@@ -849,7 +858,7 @@ function finishStats(g){
 function openGame(g){
   cancelBot();
   if(G&&G.mode==='online'&&g.mode!=='online'){destroyPeer();online=null;}
-  if(!g.over&&!(g.log&&g.log.length)&&!(ui.counted||(ui.counted=new Set())).has(g.id)){ui.counted.add(g.id);if(C){C.event('start',g.mode);startStats(g);}}
+  if(g.mode!=='online'&&!g.over&&!(g.log&&g.log.length))countStart(g);
   G=g;ui.sel=null;ui.tip=null;ui.tipText='';ui.botPick=null;ui.just=null;ui.view=null;ui.peek=null;ui.pick=-1;ui.bubble=null;
   ui.rollNext=null;ui.holdTurn=null;ui.forcing=false;ui.awayShown=false;net.away=null;if(g.mode!=='online')net.skip.clear();
   if(G.mode==='pp'&&timerSec(G)&&!G.paused&&!G.over)startClock(G);
@@ -885,7 +894,7 @@ function rematch(){
     if(!G.over)return;
     const g=makeGame('online',G.rules,plist,{code:G.code,status:'playing',rev:G.rev||0,pos:G.pos,timer:G.timer||null});g.starter=st;g.current=st;startClock(g);
     cancelBot();for(const k of Object.keys(G))delete G[k];Object.assign(G,g);   /* same game object, so the other phones' moves keep landing in it */
-    ui.view=st;ui.sel=null;ui.just=null;saveGame();closeModal();render();maybeBot();return;
+    ui.view=st;ui.sel=null;ui.just=null;saveGame();closeModal();render();if(online&&online.host)countStart(G);maybeBot();return;
   }
   const g=makeGame(G.mode,G.rules,plist,{timer:G.timer||null});g.starter=st;g.current=st;g.view=st;startClock(g);
   openGame(g);
@@ -1846,6 +1855,7 @@ const cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,
 const shareUrl=()=>online?baseUrl()+'?game='+online.code:baseUrl();
 const openConns=()=>net.conns.filter(c=>c.open);
 function setNet(s){net.state=s;if(screen==='game'&&G&&G.mode==='online')render();if(ui.modal&&ui.modal.kind==='online')renderModal();}
+const bgLately=()=>document.visibilityState==='hidden'||(net.bgAt&&Date.now()-net.bgAt<5000);   /* for the error list: was the phone just in the background? */
 function retryLater(fn,ms){clearTimeout(net.retryT);net.retryT=setTimeout(fn,ms||3000);}
 /* Messages leave in order. JAMB_NET_DELAY and JAMB_NET_DROP are only set by the automated tests (a slow or a cut network). */
 let relayAt=0;
@@ -1861,8 +1871,14 @@ function destroyPeer(){
   clearTimeout(net.retryT);
   const all=net.conns.concat(net.conn?[net.conn]:[]);net.conns=[];net.conn=null;
   all.forEach(c=>{c.open=false;});
-  const ch=net.ch;net.ch=null;net.joined=false;net.hostHere=false;
-  if(ch&&relaySb){try{relaySb.removeChannel(ch);}catch(e){}}
+  const ch=net.ch,sb=relaySb;net.ch=null;net.joined=false;net.hostHere=false;
+  /* The client keeps a channel in its list until the server answers the leave, and asking it for the same game in
+     that moment hands back the old channel, which then never joins (seen as "Connecting…" that hangs after a drop).
+     So the old client is dropped as a whole: it says goodbye on its old line and closes it, and the next join gets a
+     new client with its own line and its own channel. */
+  relaySb=null;
+  if(sb){const bye=()=>{try{sb.realtime.disconnect();}catch(e){}};
+    if(ch){try{Promise.resolve(sb.removeChannel(ch)).then(bye,bye);}catch(e){bye();}}else bye();}
 }
 function sendTo(c,m){if(c&&c.open){try{c.send(m);}catch(e){}}}
 /* One message to every guest (but one): a single send that the channel hands to each phone. */
@@ -1893,10 +1909,11 @@ function guestConn(key){
   return c;
 }
 const hostState=()=>openConns().length?'connected':'waiting';
-function relayJoin(){
+function relayJoin(force){
   if(!online)return;
   if(!hasPeer()){setNet('off');return;}
-  if(net.ch){const s=net.ch.state;if(s==='joined'||s==='joining')return;destroyPeer();}
+  if(net.ch){const s=net.ch.state;if(!force&&(s==='joined'||s==='joining'))return;destroyPeer();}
+  net.downAt=net.downAt||Date.now();
   const sb=relayClient();if(!sb){setNet('off');return;}
   const host=online.host;
   net.me=host?'h':'g'+String(prefs.cid||'x').replace(/[^A-Za-z0-9]/g,'').slice(0,20)+'.'+PAGE_TAG;
@@ -1924,10 +1941,10 @@ function relayJoin(){
     }
     /* the line to the server broke: the client library tries again by itself; we show it and keep watch */
     net.joined=false;if(!net.downAt)net.downAt=Date.now();
-    if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')reportError('net','relay '+st.toLowerCase()+': '+String(err&&err.message||'').slice(0,120),(online&&online.host?'host ':'guest ')+net.state);
+    if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')reportError('net','relay '+st.toLowerCase()+': '+String(err&&err.message||'').slice(0,120),(online&&online.host?'host ':'guest ')+net.state+(bgLately()?' bg':''));
     if(online&&online.host){net.conns.slice().forEach(c=>c.close());setNet('opening');}
     else{net.hostHere=false;if(net.conn)net.conn.open=false;if(net.state!=='full'&&net.state!=='version')setNet('opening');}
-    if(st==='CLOSED')retryLater(relayJoin,2000);
+    if(st==='CLOSED')retryLater(()=>relayJoin(true),2000);
   });
 }
 function onPresence(st){
@@ -1935,7 +1952,10 @@ function onPresence(st){
   const keys=Object.keys(st||{});
   if(online.host){
     const now=Date.now();
-    keys.filter(k=>k!=='h').forEach(k=>{const c=guestConn(k);if(c)c._seen=now;});
+    keys.filter(k=>k!=='h').forEach(k=>{
+      const had=net.conns.some(x=>x.key===k&&x.open),c=guestConn(k);if(!c)return;c._seen=now;
+      if(!had&&c._cid&&onlineReady())sendTo(c,wire());   /* a phone that was cut off: what it missed, without waiting for it to ask */
+    });
     net.conns.slice().forEach(c=>{if(!keys.includes(c.key))c.close();});
     setNet(hostState());
     return;
@@ -1993,6 +2013,7 @@ function hostSubmit(conn,d){
   else{x.paused=null;x.left=null;}
   x.rev=(G.rev||0)+1;
   applyRemote(x);sendState();
+  if(fresh)countStart(G);                                          /* a rematch a guest asked for is a new game too */
 }
 function onHostData(conn,d){
   if(!d||typeof d!=='object'||!online||!onlineReady())return;
@@ -2097,7 +2118,13 @@ setInterval(()=>{
     net.lastPing=now;
     sendTo(net.conn,onlineReady()&&G.pos?{t:'ping',pos:G.pos.id,rev:G.rev||0}:{t:'ping'});   /* a guest says what it is showing */
   }
-  if(net.downAt&&now-net.downAt>20000&&document.visibilityState==='visible'){net.downAt=now;if(net.ch){const ch=net.ch;net.ch=null;net.joined=false;try{relaySb.removeChannel(ch);}catch(e){}}relayJoin();}
+  /* Not on the channel for 10 s while the game is on screen: start again on a new line, whatever the library is doing. */
+  if(!net.joined&&net.state!=='off'&&document.visibilityState==='visible'){
+    if(!net.downAt)net.downAt=now;
+    else if(now-net.downAt>10000){net.downAt=now;relayJoin(true);}
+    if(!net.lostAt)net.lostAt=now;
+    else if(now-net.lostAt>30000&&!net.lostSaid){net.lostSaid=true;reportError('net','relay still down after 30 s on screen',(online.host?'host ':'guest ')+net.state+(navigator.onLine===false?' offline':''));}
+  }else if(net.joined)net.lostAt=0;
 },5000);
 function hostGame(){
   if(!hasPeer()){toast(t('onNoLib'),true);return;}
@@ -2131,6 +2158,7 @@ function startOnlineGame(){
   if(!onlineReady()||!online.host||G.status!=='waiting'||G.players.length<2)return;
   G.status='playing';G.current=0;G.starter=0;G.turn=freshTurn(G);ui.view=0;startClock(G);
   saveGame();render();
+  countStart(G);
   const b=someBot(-1);if(b>=0)setTimeout(()=>say(b,'greet'),600);
   maybeBot();
 }
@@ -2393,10 +2421,20 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;});
 window.addEventListener('appinstalled',()=>{if(window.JambCloud)window.JambCloud.event('install');});
+/* Back from the background (the code shared in another app, the screen locked): phones close or freeze the line to the
+   server meanwhile, and a frozen one can still look open. After more than 15 s away, or with the line down, the game
+   joins again on a new line; the phones then swap the game, so nothing that happened meanwhile is lost. */
+function relayBack(why){
+  if(!G||G.mode!=='online'||!online||!hasPeer()||document.visibilityState!=='visible')return;
+  const away=net.hidAt?Date.now()-net.hidAt:0;net.hidAt=0;
+  if(!net.ch||!net.joined||away>15000||why==='net')relayJoin(true);
+}
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible'||!G||G.mode!=='online'||!online||!hasPeer())return;
-  if(!net.ch||!net.joined)relayJoin();     /* back from the background: the line to the server may be gone */
+  if(document.visibilityState==='hidden'){net.hidAt=Date.now();net.bgAt=net.hidAt;return;}
+  net.bgAt=Date.now();relayBack('vis');
 });
+window.addEventListener('pageshow',e=>{if(e.persisted){net.hidAt=net.hidAt||1;relayBack('show');}});
+window.addEventListener('online',()=>{if(!net.joined)relayBack('net');});
 window.addEventListener('resize',()=>{const tr=$('tray');if(tr&&!tr.hidden)document.documentElement.style.setProperty('--tray-h',tr.offsetHeight+'px');});
 
 /* ---------- account: Google sign-in, records that follow the player, Daily Yamb high scores ----------
@@ -3118,6 +3156,7 @@ function accountHTML(m){
     <button type="button" class="linkbtn" data-act="acdel">${esc(t('acDelete'))}</button>`;
 }
 function cloudIn(u,fresh){
+  if(!C.mine&&!ui.adminAsked){ui.adminAsked=true;Promise.resolve(C.rpc('am_admin')).then(x=>{if(x===true)C.markMine();},()=>{});}   /* the admin's own play stays out of the numbers */
   if(cloud.uid!==u.id){
     cloud.uid=u.id;if(!(cloud.state&&cloud.state.u===u.id))cloud.state=null;
     /* what this device had before anyone signed in goes to the first account, once */

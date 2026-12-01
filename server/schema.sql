@@ -426,6 +426,18 @@ begin
   return encode(sha256(convert_to(k || '|' || ip || '|' || ua, 'UTF8')), 'hex');
 end $$;
 
+-- Robots are not visitors. Search engines that run the game's page (Google, Bing and others), site checkers and
+-- headless browsers say so in the browser name they send; nothing they do is counted. (Link previews in WhatsApp or
+-- Viber never run the page, so they never reach these functions.) Real browsers send a name; one without is let through.
+create or replace function yamb.is_bot() returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare hd jsonb; ua text;
+begin
+  begin hd := nullif(current_setting('request.headers', true), '')::jsonb; exception when others then hd := null; end;
+  ua := lower(coalesce(hd ->> 'user-agent', ''));
+  return ua ~ '(bot[/;)-]|robot|crawl|spider|slurp|headless|lighthouse|pagespeed|inspectiontool|preview|facebookexternalhit|embedly|python|curl/|wget|node-fetch|axios|go-http|okhttp|phantomjs|puppeteer|playwright|selenium|pingdom|uptime|semrush|ahrefs|mj12|dataforseo|petalsearch|baiduspider|bytespider|ia_archiver|archive\.org)';
+end $$;
+
 -- one page opened: which page, where the visitor came from, the game's language, and whether it runs installed
 drop function if exists public.count_visit(text, text, text, boolean);
 create or replace function public.count_visit(p_page text, p_src text, p_lang text, p_app boolean, p_dev text default null, p_hour integer default null) returns void
@@ -434,6 +446,7 @@ declare d date := (now() at time zone 'utc')::date; h text := yamb.visitor(); fr
         pg text := lower(coalesce(p_page, '')); sr text := lower(coalesce(p_src, '')); lg text := lower(coalesce(p_lang, ''));
         hd jsonb; cc text;
 begin
+  if yamb.is_bot() then return; end if;
   if pg !~ '^[a-z0-9/_-]{1,40}$' then pg := 'other'; end if;
   if sr !~ '^[a-z0-9.:_-]{1,60}$' then sr := 'other'; end if;
   if lg !~ '^[a-z]{2}$' then lg := 'xx'; end if;
@@ -464,7 +477,7 @@ create or replace function public.count_stats(p_items jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare it jsonb; k text; v text; x integer; i integer := 0;
 begin
-  if p_items is null or jsonb_typeof(p_items) <> 'array' then return; end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or yamb.is_bot() then return; end if;
   for it in select * from jsonb_array_elements(p_items) loop
     i := i + 1; exit when i > 12;
     if jsonb_typeof(it) <> 'array' then continue; end if;
@@ -480,7 +493,7 @@ create or replace function public.count_event(p_ev text, p_mode text) returns vo
 language plpgsql security definer set search_path = '' as $$
 declare d date := (now() at time zone 'utc')::date; h text; fresh integer := 0; m text := lower(coalesce(p_mode, ''));
 begin
-  if p_ev is null or p_ev not in ('start', 'finish', 'install', 'signin', 'plus_view', 'plus_buy', 'tip_buy') then return; end if;
+  if p_ev is null or p_ev not in ('start', 'finish', 'install', 'signin', 'plus_view', 'plus_buy', 'tip_buy') or yamb.is_bot() then return; end if;
   if m not in ('cpu', 'pp', 'online', 'duel', 'table', 'daily', 'dailyp', '-') then m := '-'; end if;
   h := yamb.visitor();
   insert into yamb.seen (day, what, h) values (d, p_ev || ':' || m, h) on conflict do nothing;
@@ -524,12 +537,20 @@ begin
     'accounts', jsonb_build_object('all', (select count(*) from public.profiles),
                                    'new', (select count(*) from public.profiles p where p.created_at::date between a and b)),
     'daily', coalesce((select jsonb_agg(jsonb_build_object('day', s.day, 'players', s.n) order by s.day)
-                       from (select day, count(*)::int as n from public.daily_scores where day between a and b group by day) s), '[]'::jsonb),
+                       from (select day, count(*)::int as n from public.daily_scores where day between a and b
+                               and user_id not in (select x.user_id from yamb.admins x) group by day) s), '[]'::jsonb),
+    -- Plus bought for real: paid in the live shop, not refunded, and not by an admin (test purchases stay out)
+    'plus', coalesce((select jsonb_agg(jsonb_build_object('day', o.day, 'n', o.n) order by o.day)
+                      from (select (paid_at at time zone 'utc')::date as day, count(distinct user_id)::int as n from yamb.orders
+                            where env = 'live' and status <> 'refunded' and refunded < greatest(net, 1)
+                              and user_id not in (select x.user_id from yamb.admins x)
+                              and (paid_at at time zone 'utc')::date between a and b group by 1) o), '[]'::jsonb),
     -- signed-in players who finished a game in a week, and how many of them finished one the week after
     'weeks', coalesce((select jsonb_agg(jsonb_build_object('week', w.wk, 'players', w.players, 'back', w.back) order by w.wk)
                        from (select x.wk, count(*)::int as players, count(y.user_id)::int as back
                              from (select distinct r.user_id, date_trunc('week', r.finished_at)::date as wk from public.results r
-                                   where r.finished_at >= a - 7 and r.finished_at < b + 8) x
+                                   where r.finished_at >= a - 7 and r.finished_at < b + 8
+                                     and r.user_id not in (select x.user_id from yamb.admins x)) x
                              left join (select distinct r.user_id, date_trunc('week', r.finished_at)::date as wk from public.results r
                                         where r.finished_at >= a and r.finished_at < b + 15) y
                                on y.user_id = x.user_id and y.wk = x.wk + 7
@@ -537,7 +558,16 @@ begin
                              group by x.wk) w), '[]'::jsonb));
 end $$;
 
+-- whether the signed-in player may open the Numbers page; the game then stops counting that device's own visits
+create or replace function public.am_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select auth.uid() is not null and exists (select 1 from yamb.admins x where x.user_id = auth.uid());
+$$;
+revoke all on function public.am_admin() from public, anon, authenticated;
+grant execute on function public.am_admin() to authenticated;
+
 revoke all on function yamb.visitor() from public, anon, authenticated;
+revoke all on function yamb.is_bot() from public, anon, authenticated;
 revoke all on function yamb.bump(text, text, integer) from public, anon, authenticated;
 revoke all on function public.count_visit(text, text, text, boolean, text, integer), public.count_event(text, text), public.count_stats(jsonb),
   public.numbers(date, date) from public, anon, authenticated;

@@ -54,7 +54,7 @@ a{color:var(--red)}
 <div id="out"><p class="msg">Loading…</p></div>
 </main>
 <script src="../vendor/supabase.js"></script>
-<script src="../cloud.js"></script>
+<script src="../cloud.js?v=1220"></script>
 <script>
 (function(){
 'use strict';
@@ -96,7 +96,9 @@ function render(N){
   const weeks=(N.weeks||[]).filter(w=>{const end=new Date(w.week);end.setUTCDate(end.getUTCDate()+14);return day(end)<=today;});
   const lastWeek=weeks[weeks.length-1];
   const since30=day(new Date(Date.now()-30*864e5));
-  const plus30=N.events.filter(x=>x.ev==='plus_buy'&&x.mode!=='all'&&x.day>=since30).reduce((s,x)=>s+x.n,0);
+  // real orders in the live shop, without refunds and the admin's own test purchases (older database script: the game's own count)
+  const plus30=Array.isArray(N.plus)?N.plus.filter(x=>x.day>=since30).reduce((s,x)=>s+x.n,0)
+    :N.events.filter(x=>x.ev==='plus_buy'&&x.mode!=='all'&&x.day>=since30).reduce((s,x)=>s+x.n,0);
   const ret=lastWeek&&lastWeek.players?lastWeek.back/lastWeek.players:null;
   let h=`<h2>The numbers that mean the game sticks</h2><div class="tiles">`+
     tile('Players a day',avg(r=>r.players),fmt(avg(r=>r.players)),100,'100 or more','average of days with visits')+
@@ -105,7 +107,7 @@ function render(N){
     tile('Daily Yamb entries a day',avg(r=>r.daily),fmt(avg(r=>r.daily)),30,'30 or more','')+
     tile('Visitors in the installed app',visitors?app/visitors:null,pct(visitors?app/visitors:null),0.2,'20% or more','')+
     tile('Games with other people',started?others/started:null,pct(started?others/started:null),0.2,'20% or more','hot seat, multiplayer, duel, real dice')+
-    tile('Plus buyers, last 30 days',plus30,fmt(plus30),20,'20 or more','')+
+    tile('Plus buyers, last 30 days',plus30,fmt(plus30),20,'20 or more',Array.isArray(N.plus)?'live shop, no refunds or test buys':'')+
     `</div>`;
   // trend: visitors and players a day
   const asc=rows.slice().reverse();
@@ -121,7 +123,7 @@ function render(N){
   h+=`<h2>Day by day</h2><div class="wrap"><table><tr><th>Day</th><th>Visitors</th><th>Page views</th><th>Players</th><th>Games started</th><th>Finished</th><th>In the app</th><th>Daily Yamb</th></tr>`+
     (rows.length?rows.map(r=>`<tr><td>${r.day}</td><td>${r.visitors}</td><td>${r.views}</td><td>${r.players}</td><td>${r.started}</td><td>${r.finished}</td><td>${r.app}</td><td>${r.daily}</td></tr>`).join(''):`<tr><td colspan="8">No visits counted yet.</td></tr>`)+`</table></div>`;
   const list=(title,arr,key)=>`<div><h2>${title}</h2><table><tr><th></th><th>Visitors</th><th>Views</th></tr>${arr.length?arr.map(x=>`<tr><td>${esc(x[key])}</td><td>${x.people}</td><td>${x.views}</td></tr>`).join(''):'<tr><td colspan="3">None yet.</td></tr>'}</table></div>`;
-  const modes=[['cpu','The computer'],['daily','Daily Yamb'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['table','Real dice']];
+  const modes=[['cpu','The computer'],['daily','Daily Yamb'],['dailyp','Daily practice (Plus)'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['table','Real dice']];
   const modeT=`<div><h2>Games by mode</h2><table><tr><th></th><th>Started</th><th>Finished</th><th>Players</th></tr>${modes.map(([m,l])=>{const s=evs['start:'+m]||{},f=evs['finish:'+m]||{};return `<tr><td>${l}</td><td>${s.n||0}</td><td>${f.n||0}</td><td>${s.people||0}</td></tr>`;}).join('')}</table></div>`;
   const langs=Object.entries(N.langs||{}).sort((a,b)=>b[1]-a[1]);
   const other=[['install','Installed'],['signin','Signed in'],['plus_view','Looked at Plus'],['plus_buy','Bought Plus'],['tip_buy','Gave a tip']];
@@ -141,7 +143,7 @@ function render(N){
     <h2>Links shared</h2><table><tr><th></th><th>Times</th></tr>${[['table','A game on several devices'],['duel','A duel'],['daily','A Daily result'],['rules','House rules']].map(([k,l])=>`<tr><td>${l}</td><td>${(sh.find(x=>x.v===k)||{}).n||0}</td></tr>`).join('')}</table></div>`;
   const hrs=Array.from({length:24},(_,i)=>((st.hour||[]).find(x=>+x.v===i)||{}).n||0),hmx=Math.max(1,...hrs);
   h+=`<h2>Hour of the day (visitors' own time)</h2><div class="hours">${hrs.map((n,i)=>`<i style="height:${100*n/hmx}%" title="${i}:00 · ${n}"></i>`).join('')}</div><div class="hl"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>`;
-  h+=`<div class="cols">${list('Where visitors came from',N.sources,'src')}${simple('Countries','country','Visitors',country)}${simple('Devices','device','Visitors')}${list('Pages',N.pages,'page')}${modeT}${simple('Rules chosen','rules','Games')}${simple('Players in a game','players','Games')}${simple('Computer opponents','opp','Games',v=>CH[v]||v)}${lenT}${useT}${otherT}${weekT}</div>`;
+  h+=`<div class="cols">${list('Where visitors came from',N.sources,'src')}${simple('Countries','country','Visitors',country)}${simple('Devices','device','Visitors')}${list('Pages',N.pages,'page')}${modeT}${simple('Rules chosen','rules','Games')}${simple('Seats in a game (computer players count)','players','Games',v=>v==='1'?'1 (alone: Daily, duel, practice)':v)}${simple('Computer opponents','opp','Games',v=>CH[v]||v)}${lenT}${useT}${otherT}${weekT}</div>`;
   out.innerHTML=h;
 }
 /* what players wrote from the game's "Send feedback" page, newest first */
@@ -163,7 +165,7 @@ async function errors(){
   try{
     const L=await C.rpc('errors_list',{p_limit:100});
     const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toTimeString().slice(0,5);};
-    box.innerHTML=`<h2>Errors on phones (${L.length})</h2><p class="msg">The same error from several phones is one line. "net" means two phones could not reach each other.</p>`+(L.length?`<div class="wrap"><table class="fbt"><tr><th>Last</th><th>Times · phones</th><th>Kind</th><th>What</th><th>Where</th><th>Version · device</th></tr>${L.map(x=>`<tr><td>${when(x.last)}</td><td>${x.n} · ${x.phones}</td><td>${esc(x.kind)}</td><td style="white-space:pre-wrap;min-width:14em">${esc(x.msg)}</td><td style="white-space:pre-wrap;font-size:12px;max-width:22em;word-break:break-all">${esc(x.src)}</td><td>${esc([x.ver,x.dev].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table></div>`:'<p class="msg">None so far.</p>');
+    box.innerHTML=`<h2>Errors on phones (${L.length})</h2><p class="msg">The same error from several phones is one line. "net" means a phone lost its line to the game's server; "bg" at the end means it was in the background then (another app, a locked screen), which is normal and mends itself. "relay still down" means a phone on screen could not get back for half a minute.</p>`+(L.length?`<div class="wrap"><table class="fbt"><tr><th>Last</th><th>Times · phones</th><th>Kind</th><th>What</th><th>Where</th><th>Version · device</th></tr>${L.map(x=>`<tr><td>${when(x.last)}</td><td>${x.n} · ${x.phones}</td><td>${esc(x.kind)}</td><td style="white-space:pre-wrap;min-width:14em">${esc(x.msg)}</td><td style="white-space:pre-wrap;font-size:12px;max-width:22em;word-break:break-all">${esc(x.src)}</td><td>${esc([x.ver,x.dev].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table></div>`:'<p class="msg">None so far.</p>');
   }catch(e){box.innerHTML='<h2>Errors on phones</h2><p class="msg">Could not load: '+esc(String(e&&e.message||e))+(/PGRST202|Could not find/.test(String(e&&e.message||e))?' (run the latest server/schema.sql)':'')+'</p>';}
 }
 async function load(){
@@ -171,7 +173,7 @@ async function load(){
   if(!C.user){msg('Sign in to the game first, then open this page again. <a href="../">Go to the game</a>');return;}
   msg('Loading…');
   const to=new Date(),from=new Date(Date.now()-(span-1)*864e5);
-  try{render(await C.rpc('numbers',{p_from:day(from),p_to:day(to)}));await feedback();errors();}
+  try{const N=await C.rpc('numbers',{p_from:day(from),p_to:day(to)});if(C.markMine)C.markMine();render(N);await feedback();errors();}
   catch(e){
     const m=String(e&&e.message||e);
     if(/YC_ADMIN/.test(m))msg('This page is only for the café\'s owner.');

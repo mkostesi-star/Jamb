@@ -10,8 +10,9 @@ function start(port){
   const subs=new Map();       // topic -> Set of {ws,joinRef,self,key}
   const pres=new Map();       // topic -> Map key -> [{ws,meta}]
   const stats={sent:0,delivered:0,joins:0};
+  const cfg={holdLeave:0};    // the tests change it to play a slow server
   let refN=1;
-  const out=(ws,arr)=>{if(ws.readyState===1)ws.send(JSON.stringify(arr));};
+  const out=(ws,arr)=>{if(ws.readyState===1&&!ws.muted)ws.send(JSON.stringify(arr));};
   const metasOf=(topic,key)=>((pres.get(topic)||new Map()).get(key)||[]).map(x=>x.meta);
   const fullState=topic=>{const o={};for(const [k,v] of (pres.get(topic)||new Map()))if(v.length)o[k]={metas:v.map(x=>x.meta)};return o;};
   const diff=(topic,joins,leaves)=>{for(const s of subs.get(topic)||[])out(s.ws,[s.joinRef,null,topic,'presence_diff',{joins,leaves}]);};
@@ -34,6 +35,7 @@ function start(port){
   wss.on('connection',ws=>{
     ws.topics=new Set();
     ws.on('message',(data,isBinary)=>{
+      if(ws.muted)return;                                           // a line that died quietly: nothing in, nothing out
       if(isBinary){
         const b=Buffer.from(data);if(b[0]!==3)return;               // a user broadcast push
         const jl=b[1],rl=b[2],tl=b[3],el=b[4],ml=b[5],enc=b[6];let o=7;
@@ -55,7 +57,11 @@ function start(port){
         out(ws,[joinRef,null,topic,'presence_state',fullState(topic)]);
         return;
       }
-      if(event==='phx_leave'){leave(topic,ws);ws.topics.delete(topic);out(ws,[joinRef,ref,topic,'phx_reply',{status:'ok',response:{}}]);out(ws,[joinRef,ref,topic,'phx_close',{}]);return;}
+      if(event==='phx_leave'){
+        const done=()=>{leave(topic,ws);ws.topics.delete(topic);out(ws,[joinRef,ref,topic,'phx_reply',{status:'ok',response:{}}]);out(ws,[joinRef,ref,topic,'phx_close',{}]);};
+        if(cfg.holdLeave)setTimeout(done,cfg.holdLeave);else done();   // a slow server: the answer to a leave takes a while
+        return;
+      }
       if(event==='presence'){
         const set=subs.get(topic)||new Set(),s=[...set].find(x=>x.ws===ws);
         out(ws,[joinRef,ref,topic,'phx_reply',{status:'ok',response:{}}]);
@@ -74,8 +80,11 @@ function start(port){
     });
     ws.on('close',()=>{for(const t of ws.topics)leave(t,ws);});
   });
-  return new Promise(r=>srv.listen(port,'127.0.0.1',()=>r({stats,close(){for(const c of wss.clients)c.terminate();wss.close();srv.close();},
+  return new Promise(r=>srv.listen(port,'127.0.0.1',()=>r({stats,cfg,close(){for(const c of wss.clients)c.terminate();wss.close();srv.close();},
     // the tests cut a phone off: close its line to the server as a dead network would
+    // a line that dies quietly (a phone in another app, a dead mobile network): the server drops the phone from the
+    // game as a real one would after its timeout, but the phone gets no signal and its socket still looks open
+    mute(key){for(const set of subs.values())for(const sub of set)if(sub.key===key){sub.ws.muted=true;for(const t of sub.ws.topics)leave(t,sub.ws);}},
     kick(match){for(const c of wss.clients)if(!match||match(c))c.terminate();}})));
 }
 module.exports={start};
