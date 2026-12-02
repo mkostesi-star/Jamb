@@ -133,7 +133,7 @@ function render(N){
   const st={};(N.stats||[]).forEach(x=>{(st[x.k]=st[x.k]||[]).push(x);});
   const simple=(title,k,head,name)=>{const a=(st[k]||[]).slice().sort((x,y)=>y.n-x.n),tot=a.reduce((q,x)=>q+x.n,0);return `<div><h2>${title}</h2><table><tr><th></th><th>${head}</th><th>Share</th></tr>${a.length?a.map(x=>`<tr><td>${esc(name?name(x.v):x.v)}</td><td>${x.n}</td><td>${pct(tot?x.n/tot:null)}</td></tr>`).join(''):'<tr><td colspan="3">None yet.</td></tr>'}</table></div>`;};
   const modeName=m=>(modes.find(x=>x[0]===m)||[0,m])[1];
-  const CH={ema:'Mala Ema',nono:'Nono Bepi',mira:'Teta Mira',joza:'Kum Joza',profesor:'Profesor'};
+  const CH={ema:'Mala Ema',nono:'Nono Bepi',mira:'Teta Mira',joza:'Kum Ante',profesor:'Profesor'};
   let cn=null;try{cn=new Intl.DisplayNames(['en'],{type:'region'});}catch(e){}
   const country=c=>{if(c==='xx')return 'Unknown';try{return cn?cn.of(c.toUpperCase()):c;}catch(e){return c;}};
   const lenT=`<div><h2>How long a game takes</h2><table><tr><th></th><th>Games</th><th>Average</th></tr>${(st.len||[]).length?st.len.map(x=>`<tr><td>${esc(modeName(x.v))}</td><td>${x.n}</td><td>${fmt(x.sum/x.n)} min</td></tr>`).join(''):'<tr><td colspan="3">None yet.</td></tr>'}</table></div>`;

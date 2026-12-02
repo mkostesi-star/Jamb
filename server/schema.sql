@@ -1129,6 +1129,43 @@ language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('daily_at', s.daily_at, 'duels', s.duels) from yamb.push_subs s where s.endpoint = p_endpoint and s.user_id = auth.uid()
 $$;
 
+-- games on several phones: "a player is at the table" for a host who has gone to another app (v12.3). The host's phone,
+-- signed in, notes the code of the game it is waiting in. The first phone to join while the host's phone is away marks
+-- it, and the next push run tells the host's devices: one message a game, only within 3 hours of it being noted.
+create table if not exists yamb.waiting_games (
+  code        text primary key check (code ~ '^[A-Z0-9]{5}$'),
+  owner       uuid not null references auth.users (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  joined_name text check (char_length(joined_name) <= 16),
+  joined_at   timestamptz,
+  pushed      boolean not null default false
+);
+revoke all on yamb.waiting_games from public, anon, authenticated;
+
+create or replace function public.online_wait(p_code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); c text := upper(left(coalesce(p_code, ''), 5));
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if c !~ '^[A-Z0-9]{5}$' then raise exception 'YC_CODE'; end if;
+  delete from yamb.waiting_games w where w.created_at < now() - interval '1 day';
+  insert into yamb.waiting_games as w (code, owner) values (c, me)
+  on conflict (code) do update set owner = me, created_at = now(), joined_name = null, joined_at = null, pushed = false
+    where w.owner = me or w.created_at < now() - interval '3 hours';
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- a phone joined while the host's phone was away; kick: whether there is now something to send
+create or replace function public.online_joined(p_code text, p_name text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare c text := upper(left(coalesce(p_code, ''), 5)); n integer;
+begin
+  update yamb.waiting_games w set joined_at = now(), joined_name = nullif(left(btrim(coalesce(p_name, '')), 16), '')
+  where w.code = c and w.joined_at is null and w.created_at > now() - interval '3 hours';
+  get diagnostics n = row_count;
+  return jsonb_build_object('kick', n > 0 and exists (select 1 from yamb.waiting_games w join yamb.push_subs s on s.user_id = w.owner and s.fails < 5 where w.code = c));
+end $$;
+
 -- days in a row with a Daily Yamb before this day
 create or replace function yamb.streak_before(p_user uuid, p_day date) returns integer
 language plpgsql stable security definer set search_path = '' as $$
@@ -1147,6 +1184,8 @@ language sql stable security definer set search_path = '' as $$
                    and (s.last_daily is null or s.last_daily < (now() at time zone s.tz)::date))
       or exists (select 1 from yamb.duel_answers a join yamb.duels d on d.id = a.duel_id
                    join yamb.push_subs s on s.user_id = d.owner and s.duels and s.fails < 5 where not a.pushed)
+      or exists (select 1 from yamb.waiting_games w join yamb.push_subs s on s.user_id = w.owner and s.fails < 5
+                   where w.joined_at is not null and not w.pushed)
 $$;
 
 -- what is due now, each marked as handed over so it goes only once: test messages; the Daily reminders whose hour it is
@@ -1154,7 +1193,7 @@ $$;
 -- (only those of the last day: older ones are just marked). For the Edge Function push alone.
 create or replace function public.push_due() returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare a jsonb; b jsonb; c jsonb;
+declare a jsonb; b jsonb; c jsonb; j jsonb;
 begin
   with t as (update yamb.push_subs s set test = false where s.test returning s.endpoint, s.p256dh, s.auth, s.lang)
   select coalesce(jsonb_agg(jsonb_build_object('endpoint', t.endpoint, 'p256dh', t.p256dh, 'auth', t.auth, 'lang', t.lang, 'kind', 'test')), '[]'::jsonb)
@@ -1176,7 +1215,13 @@ begin
           from got g join yamb.duels d on d.id = g.duel_id where g.at > now() - interval '1 day' group by d.owner)
   select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'lang', s.lang, 'kind', 'duel', 'n', p.n) || p.last), '[]'::jsonb)
   into c from per p join yamb.push_subs s on s.user_id = p.owner and s.duels and s.fails < 5;
-  return a || b || c;
+  -- a player at the table of a game the host left waiting (only joins of the last 10 minutes: older ones are just marked)
+  with got as (update yamb.waiting_games w set pushed = true where w.joined_at is not null and not w.pushed
+               returning w.code, w.owner, w.joined_name, w.joined_at)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'lang', s.lang, 'kind', 'join',
+           'code', g.code, 'name', g.joined_name)), '[]'::jsonb)
+  into j from got g join yamb.push_subs s on s.user_id = g.owner and s.fails < 5 where g.joined_at > now() - interval '10 minutes';
+  return a || b || c || j;
 end $$;
 
 -- how the sending went: addresses that are gone (the browser no longer takes messages) are dropped, failures counted
@@ -1205,6 +1250,9 @@ revoke all on function yamb.streak_before(uuid, date), yamb.push_has_work(), yam
 revoke all on function public.push_save(jsonb), public.push_drop(text), public.push_mine(text), public.push_due(), public.push_result(jsonb)
   from public, anon, authenticated;
 grant execute on function public.push_save(jsonb), public.push_drop(text), public.push_mine(text) to authenticated;
+revoke all on function public.online_wait(text), public.online_joined(text, text) from public, anon, authenticated;
+grant execute on function public.online_wait(text) to authenticated;
+grant execute on function public.online_joined(text, text) to anon, authenticated;
 grant execute on function public.push_due(), public.push_result(jsonb) to service_role;
 
 -- the minute timer (Supabase has pg_cron and pg_net; a database without them, like the tests', skips this part)

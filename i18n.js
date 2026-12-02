@@ -156,7 +156,7 @@ startOnline:'Započni igru na dva mobitela',orJoin:'Ili se pridruži kodom',code
 'ch.joza.habit':'obožava najavu','ch.joza.quote':'Najavi glasno, pa ostvari.',
 'ch.joza.greet':['Kume! Da vidimo što znaš.','Natoči nešto, ovo će potrajati.'],'ch.joza.calls':['Najavljujem {row}! Piši!','{row}, najavljeno i gotovo!'],'ch.joza.myJamb':['Ha! Svi su vidjeli!'],
 'ch.joza.yourJamb':['E, sad se praviš važan.'],'ch.joza.myZero':['To se nije dogodilo. Dalje.'],'ch.joza.yourZero':['Nula! Piši veliko!'],'ch.joza.yourBig':['Dobro, dobro, vidim te.'],
-'ch.joza.win':['Kum Joza opet pobjeđuje. Reci svima.'],'ch.joza.lose':['Dobro. Ali moje najave su bile bolje.'],
+'ch.joza.win':['Kum Ante opet pobjeđuje. Reci svima.'],'ch.joza.lose':['Dobro. Ali moje najave su bile bolje.'],
 'ch.profesor.habit':'ne griješi','ch.profesor.quote':'Očekivana vrijednost kaže: zadrži petice.',
 'ch.profesor.greet':['Da vidimo koliko blizu savršenstva igraš.','Izračunao sam svako bacanje. Ti si na redu.'],'ch.profesor.calls':['{row}. Brojke su na mojoj strani.'],'ch.profesor.myJamb':['Statistički rijetko. Osobno ugodno.'],
 'ch.profesor.yourJamb':['Rijedak događaj. Lijepo bačeno.'],'ch.profesor.myZero':['Prihvatljiva žrtva.'],'ch.profesor.yourZero':['To polje će te kasnije koštati.'],'ch.profesor.yourBig':['Iznad očekivanja. Zabilježeno.'],
@@ -558,7 +558,7 @@ de:{'row.kenta':'Straße','row.triling':'Dreierpasch','row.ful':'Full House','ro
   'ch.ema.quote':'Ist ein Full House besser als eine Straße?','ch.mira.yourJamb':['Oh nein! Der hätte mir gehört!'],
   'ch.joza.greet':['Na, mein Freund! Zeig mal, was du kannst.','Schenk was ein, das dauert.'],'ch.joza.win':['Onkel Franz gewinnt wieder. Sag es allen.']},
 hr:{'ch.ema.name':'Mala Ema','ch.ema.mono':'ME','ch.nono.name':'Nono Bepi','ch.nono.mono':'NB','ch.mira.name':'Teta Mira','ch.mira.mono':'TM',
-  'ch.joza.name':'Kum Joza','ch.joza.mono':'KJ','ch.profesor.name':'Profesor','ch.profesor.mono':'PR'},
+  'ch.joza.name':'Kum Ante','ch.joza.mono':'KA','ch.profesor.name':'Profesor','ch.profesor.mono':'PR'},
 sr:{'ch.nono.name':'Deda Bora','ch.nono.mono':'DB','ch.mira.name':'Tetka Mira','ch.joza.name':'Kum Žika','ch.joza.mono':'KŽ',
   'ch.joza.win':['Kum Žika opet pobeđuje. Reci svima.']},
 bs:{'ch.nono.name':'Dedo Avdo','ch.nono.mono':'DA','ch.mira.name':'Tetka Mira','ch.joza.name':'Kum Edo','ch.joza.mono':'KE',
@@ -1077,6 +1077,17 @@ sl:{hostLook:'Iščemo igro. Odprta mora biti na telefonu, ki jo je začel, in k
 mk:{hostLook:'Ја бараме играта. Мора да е отворена на телефонот што ја започнал, а кодот мора да е ист.'},
 de:{hostLook:'Wir suchen das Spiel. Es muss auf dem Handy offen sein, das es gestartet hat, und der Code muss stimmen.'}};
 for(const l in N120)if(D[l])Object.assign(D[l],N120[l]);
+
+/* v12.3: a player who joins a game on several phones is announced on the host's phone. */
+const N123={
+en:{pJoined:'{name} is at the table. You can start.'},
+hr:{pJoined:'{name} je za stolom. Možete krenuti.'},
+sr:{pJoined:'{name} je za stolom. Možete da krenete.'},
+bs:{pJoined:'{name} je za stolom. Možete krenuti.'},
+sl:{pJoined:'{name} je za mizo. Lahko začnete.'},
+de:{pJoined:'{name} sitzt am Tisch. Ihr könnt anfangen.'}
+};
+for(const l in N123)if(D[l])Object.assign(D[l],N123[l]);
 
 
 

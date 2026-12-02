@@ -1,7 +1,7 @@
 /* Keeps Yamb Café working offline: the app shell is cached, and the latest version is fetched whenever there is a connection. */
-const CACHE = 'jamb-v12.2';
+const CACHE = 'jamb-v12.3';
 const CORE = [
-  './', 'index.html', 'engine.js?v=1220', 'ai.js?v=1220', 'i18n.js?v=1220', 'audio.js?v=1220', 'music.js?v=1220', 'fx.js?v=1220', 'scan.js?v=1220', 'vendor/supabase.js?v=1220', 'cloud.js?v=1220', 'app.js?v=1220', 'manifest.webmanifest',
+  './', 'index.html', 'engine.js?v=1230', 'ai.js?v=1230', 'i18n.js?v=1230', 'audio.js?v=1230', 'music.js?v=1230', 'fx.js?v=1230', 'scan.js?v=1230', 'vendor/supabase.js?v=1230', 'cloud.js?v=1230', 'app.js?v=1230', 'manifest.webmanifest',
   'icons/v10/icon-192.png', 'icons/v10/apple-touch-icon.png', 'icons/v10/favicon-64.png',
   'art/shop/phone-768.webp', 'art/shop/wide-1376.webp', 'art/table-teal.webp', 'art/tray.webp', 'art/saucer.webp', 'art/daily-800.webp',
   'fonts/caveat-latin-ext.woff2', 'fonts/caveat-latin.woff2', 'fonts/courier-prime-latin-400.woff2', 'fonts/courier-prime-latin-700.woff2', 'fonts/courier-prime-latin-ext-400.woff2', 'fonts/courier-prime-latin-ext-700.woff2', 'fonts/fraunces-latin-ext.woff2', 'fonts/fraunces-latin.woff2', 'fonts/instrument-sans-latin-ext.woff2', 'fonts/instrument-sans-latin.woff2',
@@ -60,7 +60,7 @@ self.addEventListener('fetch', e => {
   }
 });
 
-/* Notifications: a Daily Yamb reminder or a duel result, sent by the Edge Function push (server/functions/push).
+/* Notifications: a Daily Yamb reminder, a duel result or a player joining a waiting game, sent by the Edge Function push (server/functions/push).
    A tap brings the game to the front (or opens it) on the right page. */
 self.addEventListener('push', e => {
   let m = {};
@@ -73,10 +73,10 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin);
-  const d = url.searchParams.get('d');
+  const d = url.searchParams.get('d'), game = url.searchParams.get('game');
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const c = list.find(w => new URL(w.url).origin === self.location.origin);
-    if (c) { if (d) c.postMessage({ yamb: 'open', d }); return c.focus(); }
+    if (c) { if (d || game) c.postMessage({ yamb: 'open', d, game }); return c.focus(); }
     return self.clients.openWindow(url.href);
   }));
 });

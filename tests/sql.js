@@ -409,6 +409,22 @@ function professorMoves(seed){
   r=await S.as(ag,'select public.push_mine($1) as m',['https://push.example.com/send/ag1']);ok(r.rows[0].m===null,'so that device shows notifications as off');
   r=await S.as(cha,'select public.push_mine($1) as m',['https://push.example.com/send/cha1']);ok(r.rows[0].m.daily_at===(hr+1)%24&&r.rows[0].m.duels===true,'a device reads its own settings');
   r=await S.as(fr,'select public.push_mine($1) as m',['https://push.example.com/send/cha1']);ok(r.rows[0].m===null,'but not another account\'s');
+  // a player joins a game on several phones while the host's phone is away (v12.3)
+  ok(await fail(null,'select public.online_wait($1)',['ABCDE'],/permission denied|YC_SIGNIN/),'a signed-out host notes no game');
+  r=await S.as(cha,'select public.online_wait($1) as r',['abcde']);ok(r.rows[0].r.ok===true,'the host notes the game it waits in');
+  r=await S.as(null,'select public.online_joined($1,$2) as r',['ZZZZZ','Ana']);ok(r.rows[0].r.kick===false,'an unknown code sends nothing');
+  r=await S.as(null,'select public.online_joined($1,$2) as r',['ABCDE','  Ana Marija Horvat-Kovačević ']);ok(r.rows[0].r.kick===true,'a signed-out phone joins: there is a message to send');
+  r=await S.as(null,'select public.online_joined($1,$2) as r',['ABCDE','Ivo']);ok(r.rows[0].r.kick===false,'only the first one counts');
+  r=await S.admin('select yamb.push_has_work() as w');ok(r.rows[0].w===true,'the minute check sees it');
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  const jn=r.rows[0].d.filter(x=>x.kind==='join');
+  ok(jn.length===1&&jn[0].code==='ABCDE'&&jn[0].name==='Ana Marija Horva'&&jn[0].endpoint.endsWith('cha1'),'one message to the host\'s device, with the code and the name ('+JSON.stringify(jn.map(x=>[x.code,x.name]))+')');
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');ok(!r.rows[0].d.some(x=>x.kind==='join'),'and only once');
+  r=await S.as(fr,'select public.online_wait($1) as r',['ABCDE']);
+  r=await S.admin(`select owner from yamb.waiting_games where code='ABCDE'`);ok(r.rows[0].owner===cha,'another account cannot take over a fresh game\'s code');
+  await S.as(cha,'select public.online_wait($1)',['QWERT']);await S.admin(`update yamb.waiting_games set created_at = now() - interval '4 hours' where code='QWERT'`);
+  r=await S.as(null,'select public.online_joined($1,$2) as r',['QWERT','Late']);ok(r.rows[0].r.kick===false,'a game noted hours ago sends nothing');
+  await denied('waiting games cannot be read directly',null,'select * from yamb.waiting_games');
   for(let k=2;k<=7;k++)await S.as(cha,'select public.push_save($1::jsonb)',[sub('cha'+k)]);
   r=await S.admin('select count(*)::int as n from yamb.push_subs where user_id = $1',[cha]);ok(r.rows[0].n===5,'five devices an account at most');
   await S.as(cha,'select public.push_drop($1)',['https://push.example.com/send/cha7']);

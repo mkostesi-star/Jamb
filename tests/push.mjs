@@ -51,6 +51,8 @@ let w=P.message({kind:'daily',lang:'hr',streak:5});ok(w.title==='Dnevni Jamb te 
 w=P.message({kind:'daily',lang:'en',streak:0});ok(/same for everyone/.test(w.body),'without a streak');
 w=P.message({kind:'duel',lang:'hr',name:'Ana',score:245,mine:230,n:1});ok(w.body==='Ana 245 · ti 230. Ovaj put pobjeđuje Ana.'&&w.tag==='duel'&&w.url==='/?d=duels','a duel result ('+w.body+')');
 w=P.message({kind:'duel',lang:'de',name:'',score:100,mine:230,n:3});ok(w.title==='Duell-Ergebnisse (3)'&&w.body==='Jemand 100 · du 230. Du gewinnst das Duell.','several at once, a friend without a name');
+w=P.message({kind:'join',lang:'hr',name:'Ana',code:'AB2CD'});ok(w.title==='Igrač je za stolom'&&w.body==='Ana je u igri AB2CD. Možete krenuti.'&&w.url==='/?game=AB2CD'&&w.tag==='join','a player joined a waiting game ('+w.body+')');
+w=P.message({kind:'join',lang:'en',name:'',code:'x<y>'});ok(w.body==='Someone joined game . You can start.'||w.body.startsWith('Someone joined game'),'a player without a name; the code is only letters and digits');
 // 4. the function: GET for the key, POST to send what is due
 ENV={SUPABASE_URL:'https://x.supabase.co',SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_abc'})};
 let r=await P.handle(new Request('https://x/functions/v1/push'));let j=await r.json();

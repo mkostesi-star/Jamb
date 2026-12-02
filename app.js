@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.2';
+const VERSION='v12.3';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -438,7 +438,18 @@ function writeCore(c,r){
   if(G.mode==='online')G.status=G.over?'over':'playing';
   saveGame();render();writeFx(p,r,s);
   setTimeout(()=>{ui.just=null;},700);
-  if(G.over)finishGame();else maybeBot();
+  if(G.over)finishGame();else{maybeBot();sheetSoon();}
+}
+/* When the turn passes to a player on this phone, their own sheet comes up a moment after the last write has shown,
+   so they can plan before the first roll (the turn clock is already running). */
+function sheetSoon(){
+  const g=G,id=g&&g.id,p=g&&g.current;if(!g||g.over)return;
+  setTimeout(()=>{
+    if(G!==g||G.id!==id||G.over||G.current!==p||ui.rolling||isBot(p))return;
+    if((G.mode==='online'||G.mode==='cpu')&&p!==mySeat())return;
+    if(getView()===p)return;
+    setView(p);render();
+  },1100);
 }
 function doUndo(){
   if(!mayUndo())return;
@@ -1937,6 +1948,7 @@ function relayJoin(force){
       if(online&&online.host)setNet(hostState());
       else if(!net.hostHere&&net.state!=='full'&&net.state!=='version')setNet('hostAway');
       onPresence(ch.presenceState());
+      if(online&&!online.host)setTimeout(()=>{if(net.ch===ch)askJoinPush();},4000);
       return;
     }
     /* the line to the server broke: the client library tries again by itself; we show it and keep watch */
@@ -1988,7 +2000,35 @@ function onRelay(p){
   }
   onGuestData(p.d);
 }
-function startHost(){if(!online||!online.host)return;relayJoin();}
+function startHost(){if(!online||!online.host)return;relayJoin();waitPush();}
+/* "A player is at the table": said on the host's phone when someone joins the waiting room. With the game in the
+   background but still running, the phone shows it as a notification too (if notifications are allowed). */
+function playerJoined(i){
+  if(!G||G.mode!=='online'||G.status!=='waiting'||!G.players[i])return;
+  const msg=t('pJoined',{name:name(i)});
+  toast(msg);A.turn();
+  if(document.visibilityState!=='hidden')return;
+  try{if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('Yamb Café',{body:msg,icon:'icons/v10/icon-192.png',badge:'icons/v10/badge-96.png',tag:'join',renotify:true,data:{url:'/'}})).catch(()=>{});}catch(e){}
+}
+/* The host's phone left the game for another app: the others see it in the waiting room's presence, so the first one
+   to join asks the server to send the host a notification (waitPush noted the game for the host's account). */
+function hostAway(away){
+  if(!online||!online.host||!net.ch||!net.joined)return;
+  try{net.ch.track(away?{v:PV,away:true}:{v:PV}).catch(()=>{});}catch(e){}
+}
+function waitPush(){
+  if(!C||!cloud.uid||!online||!online.host||!G||G.status!=='waiting'||net.waitSent===online.code)return;
+  net.waitSent=online.code;
+  C.rpc('online_wait',{p_code:online.code}).catch(()=>{net.waitSent=null;});
+}
+function askJoinPush(){
+  if(!C||!online||online.host||!net.ch||net.joinAsked===online.code)return;
+  if(onlineReady()&&G.status!=='waiting')return;
+  const h=(net.ch.presenceState()||{}).h;
+  if(h&&h.length&&!h.some(m=>m&&m.away))return;                   /* the host is there and sees it */
+  net.joinAsked=online.code;
+  C.rpc('online_joined',{p_code:online.code,p_name:myName()||''}).then(r=>{if(r&&r.kick)C.pushKick();}).catch(()=>{});
+}
 function connectGuest(){if(!online||online.host)return;if(net.conn&&net.conn.open&&net.ch&&net.joined)return;relayJoin();}
 /* A test or a broken network: drop the line to the server at once (the tests use it to cut a phone off). */
 net.kill=()=>{const keep=online;destroyPeer();if(keep&&!keep.host){net.conn=fakeConn('h',()=>{});net.conn.open=false;}setNet('opening');};
@@ -2040,7 +2080,7 @@ function onHostData(conn,d){
     else if(seat<0){
       if(G.status!=='waiting'||G.players.length>=MAX_PLAYERS){sendTo(conn,{t:'full'});return;}
       G.players.push({name:nm||null,kind:'human',char:null,cid,pic,sheet:E.newSheet(G.rules)});
-      saveGame(true);render();
+      saveGame(true);render();playerJoined(G.players.length-1);
     }else if((nm&&!G.players[seat].name)||(pic&&G.players[seat].pic!==pic)){if(nm&&!G.players[seat].name)G.players[seat].name=nm;if(pic)G.players[seat].pic=pic;saveGame(true);render();}
     if(d.G)hostSubmit(conn,d);                                      /* moves the phone made while it was away */
     sendTo(conn,wire());
@@ -2094,7 +2134,7 @@ function applyRemote(x){
     if(G.over&&!old.over)finishGame();
   }
   if(ui.view==null||!G.players[ui.view])ui.view=G.current;
-  if(old&&G.current!==old.current)peekEnds();
+  if(old&&G.current!==old.current){peekEnds();if(G.status==='playing')sheetSoon();}
   if(ui.peek!=null&&!G.players[ui.peek])ui.peek=null;
   if(ui.sel&&!canWriteUI(G.current,ui.sel.c,ui.sel.r))ui.sel=null;
   saveOnline();render();
@@ -2430,8 +2470,8 @@ function relayBack(why){
   if(!net.ch||!net.joined||away>15000||why==='net')relayJoin(true);
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden'){net.hidAt=Date.now();net.bgAt=net.hidAt;return;}
-  net.bgAt=Date.now();relayBack('vis');
+  if(document.visibilityState==='hidden'){net.hidAt=Date.now();net.bgAt=net.hidAt;hostAway(true);return;}
+  net.bgAt=Date.now();hostAway(false);relayBack('vis');
 });
 window.addEventListener('pageshow',e=>{if(e.persisted){net.hidAt=net.hidAt||1;relayBack('show');}});
 window.addEventListener('online',()=>{if(!net.joined)relayBack('net');});
@@ -3011,6 +3051,7 @@ if('serviceWorker' in navigator)try{navigator.serviceWorker.addEventListener('me
   const x=e.data;if(!x||x.yamb!=='open')return;
   if(x.d==='duels'){if(ui.modal&&ui.modal.kind!=='dvoboji')pushBack();openModal('dvoboji');}
   else if(x.d==='daily'&&screen!=='game'){if(ui.modal)closeModal();startDaily();}
+  else if(x.game){const s=loadOnline();if(s&&s.code===x.game&&!(screen==='game'&&G&&G.mode==='online'&&online&&online.code===x.game)){if(ui.modal)closeModal();resumeOnline(s);}}
 });}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&screen==='home')loadDuels();});
 /* ---------- Yamb Café Plus ----------
