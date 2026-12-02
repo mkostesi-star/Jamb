@@ -197,7 +197,15 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     ok(/rezultat stiže ovamo/.test(await panel(a)),'her bill says the result will come back by itself');
     await shot(a,'f21_duel_sent');
     const link=await a.evaluate(()=>window.__jamb.duelLinkForTest());
-    ok(/[?&]duel=/.test(link),'the duel link');
+    ok(/[?&]duel=[A-Za-z0-9]{12}\.[A-Za-z0-9_-]+\.\d+\.c\.[A-Za-z0-9_-]+$/.test(link)&&link.length<90,'the duel link is short, without one long block of letters ('+link+')');
+    const rd=await a.evaluate(()=>{const j=window.__jamb;const v=j.readDuelForTest('abcdefghjkmn.e30.231.0.'+btoa('Ivan')+'.'+btoa(unescape(encodeURIComponent('Šime'))).replace(/=+$/,'')+'.245');
+      const old=j.readDuelForTest('eyJpIjoiYWJjZGVmZ2hqa21uIiwiciI6ImUzMCIsIm4iOiJJdmFuIiwicyI6MjMxLCJ2cyI6eyJuIjoiQW5hIiwicyI6MjQ1fX0');return {v,old,bad:j.readDuelForTest('a.b')};});
+    ok(rd.v.i==='abcdefghjkmn'&&rd.v.r==='e30'&&rd.v.s===231&&!rd.v.c&&rd.v.n==='Ivan'&&rd.v.vs.n==='Šime'&&rd.v.vs.s===245,'a duel answered back reads right, names with č, š and ž too');
+    ok(rd.old&&rd.old.i==='abcdefghjkmn'&&rd.old.vs.n==='Ana'&&rd.bad===null,'links of the old kind still open; a broken one does not');
+    ok(/\?duel=[a-z0-9]{12}\.quick\./.test(link),'a ready-made set goes in the link by its name');
+    const rc=await a.evaluate(()=>{const j=window.__jamb,E=window.JambEngine;return [j.rulesCodeForTest(E.presetRules('family')),j.rulesCodeForTest(E.normRules({cols:['down','hand']}))];});
+    ok(rc[0]==='family'&&/^[A-Za-z0-9_-]+$/.test(rc[1])&&rc[1]!=='family','house rules: a ready-made set by name, own rules as before ('+rc.join(', ')+')');
+    await home(a,'?rules=family');await waitKind(a,'rulesIn');ok(/Family|Obitelj|obitelj/i.test(await panel(a)),'a rules link by name opens the rules ('+(await panel(a)).slice(0,60).replace(/\n/g,' ')+')');
     const fz=await device('fran');
     await home(fz,link.replace(/^.*\?/,'?'));await waitKind(fz,'duelIn');
     ok(/vidi tvoj rezultat čim završiš/.test(await panel(fz)),'the friend is told Ana will see the score',await panel(fz));

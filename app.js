@@ -755,7 +755,30 @@ function duelLink(){
   const me=E.total(G.rules,G.players[0].sheet),o={i:G.duel.id,r:E.encodeRules(G.rules),n:myName()||t('player',{n:1}),s:me};
   if(G.duel.from)o.vs={n:G.duel.from.n||G.duel.from.name,s:G.duel.from.s!=null?G.duel.from.s:G.duel.from.score};
   else if(stats.duels[G.duel.id]&&stats.duels[G.duel.id].kept)o.c=1;   /* the result will come back by itself */
-  return baseUrl()+'?duel='+E.encodeObj(o);
+  return baseUrl()+'?duel='+duelCode(o);
+}
+/* A duel link is kept short (v12.3): id.rules.score.flag (c or 0).name[.their name.their score], the names in base64url.
+   A long run of letters (the whole challenge as one block, as before) made some messengers drop the link preview.
+   Links of the old kind still open. */
+const b64n=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function unb64n(s){try{s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)));}catch(e){return '';}}
+function duelCode(o){
+  const a=[o.i,rulesCode(E.decodeRules(o.r)||E.normRules({})),o.s,o.c?'c':'0',b64n(String(o.n||''))];
+  if(o.vs)a.push(b64n(String(o.vs.n||'')),o.vs.s);
+  return a.join('.');
+}
+/* rules in a link: a ready-made set by its name (quick, family…), anything else as before */
+function rulesCode(r){const k=Object.keys(E.PRESETS).find(k=>E.sameRules(E.presetRules(k),r));return k||E.encodeRules(r);}
+function readRules(s){s=String(s||'');return /^[a-z]+$/.test(s)&&E.PRESETS[s]?E.presetRules(s):E.decodeRules(s);}
+function readDuel(code){
+  const v=String(code||'').trim();
+  if(!v.includes('.'))return E.decodeObj(v);
+  const a=v.split('.');if(a.length<5||!/^[A-Za-z0-9]{6,40}$/.test(a[0])||!/^[A-Za-z0-9_-]*$/.test(a[1]))return null;
+  const rr=readRules(a[1]);if(!rr)return null;
+  const o={i:a[0],r:E.encodeRules(rr),s:parseInt(a[2],10)||0,n:unb64n(a[4])};
+  if(a[3]==='c')o.c=1;
+  if(a.length>=7)o.vs={n:unb64n(a[5]),s:parseInt(a[6],10)||0};
+  return o;
 }
 function acceptDuel(o){
   const rules=E.decodeRules(o.r)||prefs.rules;
@@ -2381,7 +2404,7 @@ function act(el,d){
     case 'startonline':closeModal();startOnlineGame();break;
     case 'duelfmt':ui.modal.fmt=d.v;renderModal();break;
     case 'startduel':{takeName();startDuel((ui.modal.fmt||'quick')==='quick');break;}
-    case 'pasteduel':{const v=$('duelCode').value;const mm=v.match(/duel=([A-Za-z0-9_-]+)/)||[null,v.trim()];const o=E.decodeObj(mm[1]);if(o&&o.i&&o.r!=null)openModal('duelIn',{o});else toast(t('badLink'),true);break;}
+    case 'pasteduel':{const v=$('duelCode').value;const mm=v.match(/duel=([A-Za-z0-9_.-]+)/)||[null,v.trim()];const o=readDuel(mm[1]);if(o&&o.i&&o.r!=null)openModal('duelIn',{o});else toast(t('badLink'),true);break;}
     case 'acceptduel':{takeName();acceptDuel(ui.modal.o);break;}
     case 'shareduel':if(C)C.stats([['share','duel',1]]);shareText(G.duel.from?t('duelShareBack',{a:E.total(G.rules,G.players[0].sheet),b:G.duel.from.s}):t('duelShareText',{s:E.total(G.rules,G.players[0].sheet)}),duelLink());break;
     case 'sharedaily':if(C)C.stats([['share','daily',1]]);shareDaily(d.day);break;
@@ -2432,7 +2455,7 @@ function act(el,d){
     case 'rmid':ui.draft.mid=d.v;renderModal();break;
     case 'step':{const k=d.k;ui.draft[k]=Math.max(0,(ui.draft[k]||0)+(+d.d));renderModal();break;}
     case 'saverules':prefs.rules=E.normRules(ui.draft);ui.rulesOwn=false;savePrefs();toast(t('rulesSaved'));lobbyRules();if(ui.backs.length)back();else{closeModal();if(screen==='home')renderHome();}break;
-    case 'sharerules':if(C)C.stats([['share','rules',1]]);shareText(t('rulesShareText',{r:rulesBrief(ui.draft)}),baseUrl()+'?rules='+E.encodeRules(ui.draft));break;
+    case 'sharerules':if(C)C.stats([['share','rules',1]]);shareText(t('rulesShareText',{r:rulesBrief(ui.draft)}),baseUrl()+'?rules='+rulesCode(ui.draft));break;
     case 'saveset':{const nm=($('setName').value||'').trim().slice(0,24);if(!nm){toast(t('setName'),true);break;}prefs.sets=(prefs.sets||[]).filter(s=>s.name!==nm);prefs.sets.unshift({name:myName()||null,rules:E.normRules(ui.draft)});prefs.sets=prefs.sets.slice(0,10);savePrefs();renderModal();break;}
     case 'loadset':{const s=prefs.sets[+d.i];if(s){ui.draft=E.normRules(s.rules);renderModal();}break;}
     case 'delset':prefs.sets.splice(+d.i,1);savePrefs();renderModal();break;
@@ -3305,8 +3328,8 @@ function start(){
   const sess=loadOnline();
   if(gameCode&&gameCode.length===5&&!(sess&&sess.code===gameCode)){showScreen('home');openModal('online',{joinOnly:true,code:gameCode});return;}
   if(gameCode&&sess&&sess.code===gameCode){resumeOnline(sess);return;}
-  if(duel){const o=E.decodeObj(duel);showScreen('home');if(o&&o.i&&o.r!=null)openModal('duelIn',{o});else toast(t('badLink'),true);return;}
-  if(rules){const r=E.decodeRules(rules);showScreen('home');if(r)openModal('rulesIn',{rules:r});return;}
+  if(duel){const o=readDuel(duel);showScreen('home');if(o&&o.i&&o.r!=null)openModal('duelIn',{o});else toast(t('badLink'),true);return;}
+  if(rules){const r=readRules(rules);showScreen('home');if(r)openModal('rulesIn',{rules:r});return;}
   const dQ=q.get&&q.get('d');   /* opened from a notification */
   if(dQ==='duels'){showScreen('home');openModal('dvoboji');return;}
   if(dQ==='daily'){showScreen('home');startDaily();return;}
@@ -3327,5 +3350,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||ui.fresh)return;ui.fresh=true;if(screen==='home'&&!ui.modal)location.reload();});
 });
-window.__jamb={duelLinkForTest:()=>duelLink(),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
+window.__jamb={duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
 })();
