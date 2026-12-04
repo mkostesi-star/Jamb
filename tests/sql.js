@@ -472,5 +472,71 @@ function professorMoves(seed){
   await S.admin('delete from yamb.admins where user_id = $1',[u]);
   }
 
+  // ---- 15. friends, who is in the café now, invites to a game (v12.5)
+  {
+  const fail=async(uid,sql,params,re)=>{let e=null;try{await S.as(uid,sql,params);}catch(x){e=x.message;}return !!(e&&re.test(e));};
+  const st=async u=>(await S.as(u,'select public.friends_state(true) as s')).rows[0].s;
+  const lu=await S.addUser('lu@example.com','Lu'),ma=await S.addUser('ma@example.com','Ma'),ze=await S.addUser('ze@example.com','Ze'),ko=await S.addUser('ko@example.com','Ko');
+  for(const [u,n] of [[lu,'Luka'],[ma,'Marta'],[ze,'Zeko'],[ko,'Kosta']])await S.as(u,'select public.save_profile($1, $2)',[n,'r03']);
+  ok(await fail(null,'select public.friends_state(true)',[],/permission denied|YC_SIGNIN/),'a visitor has no friends page');
+  let s=await st(lu);const LU=s.ref;
+  ok(/^[A-HJ-NP-Z2-9]{6}$/.test(LU)&&s.friends.length===0&&s.asks.length===0,'Luka gets a friend code of his own and no friends yet');
+  ok((await st(lu)).ref===LU,'and keeps the same code');
+  let r=await S.as(null,'select public.friend_peek($1) as p',[LU.toLowerCase()]);
+  ok(r.rows[0].p&&r.rows[0].p.name==='Luka'&&!('id' in r.rows[0].p)&&!('user_id' in r.rows[0].p),'his link shows his name to anyone, no account id');
+  r=await S.as(null,'select public.friend_peek($1) as p',['ZZZZZZ']);ok(r.rows[0].p===null,'a wrong code shows nothing');
+  ok(await fail(null,'select public.friend_add($1)',[LU],/permission denied|YC_SIGNIN/),'a visitor cannot add');
+  ok(await fail(lu,'select public.friend_add($1)',[LU],/YC_SELF/),'nor can you add yourself');
+  r=await S.as(ma,'select public.friend_add($1) as s',[LU]);
+  ok(r.rows[0].s.friends.length===1&&r.rows[0].s.friends[0].name==='Luka'&&r.rows[0].s.added===LU,'Marta opens Luka\'s link and says yes: friends at once');
+  s=await st(lu);ok(s.friends.length===1&&s.friends[0].name==='Marta'&&s.friends[0].here===true,'Luka sees Marta, in the café now');
+  ok(!JSON.stringify(s).includes(ma),'no account ids anywhere on the friends page');
+  await S.admin(`update yamb.here set at = now() - interval '10 minutes' where user_id = $1`,[ma]);
+  s=(await S.as(lu,'select public.friends_state(false) as s')).rows[0].s;ok(s.friends[0].here===false&&s.friends[0].seen,'ten minutes later she is not here, with the time she was');
+  await S.as(ma,'select public.friend_add($1)',[LU]);r=await S.admin('select count(*)::int as n from yamb.friends');ok(r.rows[0].n===2,'adding twice changes nothing');
+  // suggestions from a friends' table; asking and answering
+  const td2='2026-12-04';
+  const t=(await S.as(lu,'select public.make_friend_table($1, $2::date) as t',['Stol',td2])).rows[0].t.tables[0];
+  await S.as(ze,'select public.join_friend_table($1, $2::date)',[t.ref,td2]);await S.as(ma,'select public.join_friend_table($1, $2::date)',[t.ref,td2]);
+  s=await st(lu);ok(s.suggest.length===1&&s.suggest[0].name==='Zeko','Zeko from Luka\'s table is suggested; Marta is already a friend');
+  const ZE=s.suggest[0].ref;
+  ok(await fail(ko,'select public.friend_ask($1)',[LU],/YC_NOFRIEND/),'Kosta, at no table with Luka, cannot ask him');
+  await S.as(lu,'select public.friend_ask($1)',[ZE]);
+  s=await st(lu);ok(s.asked.includes(ZE)&&s.suggest.length===0,'Luka asks Zeko: shown as asked, no longer suggested');
+  s=await st(ze);ok(s.asks.length===1&&s.asks[0].ref===LU,'Zeko sees the question');
+  await S.as(ze,'select public.friend_answer($1, false)',[LU]);s=await st(ze);ok(s.asks.length===0&&s.friends.length===0,'a no clears it');
+  await S.as(lu,'select public.friend_ask($1)',[ZE]);await S.as(ze,'select public.friend_answer($1, true)',[LU]);
+  s=await st(ze);ok(s.friends.length===1&&s.friends[0].ref===LU,'asked again, a yes makes them friends');
+  // invites to a game
+  ok(await fail(lu,'select public.game_invite($1,$2,$3)',[(await st(ko)).ref,'ABCDE','Brzi'],/YC_NOFRIEND/),'only friends can be invited');
+  const MA=(await st(ma)).ref;
+  r=await S.as(lu,'select public.game_invite($1,$2,$3) as r',[MA,'abcde','Brzi · 1 stupac']);ok(r.rows[0].r.ok===true,'Luka invites Marta to his waiting game');
+  r=await S.as(lu,'select public.game_invite($1,$2,$3) as r',[MA,'ABCDE','Brzi']);ok(r.rows[0].r.again===true,'once a game per friend');
+  s=await st(ma);ok(s.invites.length===1&&s.invites[0].code==='ABCDE'&&s.invites[0].name==='Luka'&&s.invites[0].rules==='Brzi · 1 stupac','Marta\'s open game shows the invite, with the rules');
+  const sub=e=>JSON.stringify({endpoint:'https://push.example.com/send/'+e,p256dh:'B'+'a'.repeat(86),auth:'q'.repeat(22),lang:'hr',tz:'Europe/Zagreb',daily_at:null,duels:true});
+  await S.as(ma,'select public.push_save($1::jsonb)',[sub('ma1')]);
+  r=await S.admin('select yamb.push_has_work() as w');ok(r.rows[0].w===true,'the minute check sees the invite');
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  const iv=r.rows[0].d.filter(x=>x.kind==='invite');
+  ok(iv.length===1&&iv[0].code==='ABCDE'&&iv[0].name==='Luka'&&iv[0].endpoint.endsWith('ma1'),'one notification to Marta\'s device, with who calls and the code');
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');ok(!r.rows[0].d.some(x=>x.kind==='invite'),'and only once');
+  ok(await fail(ze,'select public.invite_answer($1,$2)',[s.invites[0].id,'maybe'],/YC_ANSWER/),'only the three fixed answers');
+  await S.as(ze,'select public.invite_answer($1,$2)',[s.invites[0].id,'yes']);
+  r=await S.admin('select answer from yamb.game_invites where id = $1',[s.invites[0].id]);ok(r.rows[0].answer===null,'nobody else can answer Marta\'s invite');
+  await S.as(ma,'select public.invite_answer($1,$2)',[s.invites[0].id,'later']);
+  s=await st(lu);ok(s.answers.length===1&&s.answers[0].answer==='later'&&s.answers[0].name==='Marta'&&s.answers[0].code==='ABCDE','Luka\'s game hears "in ten minutes" from Marta');
+  s=await st(lu);ok(s.answers.length===0,'once');
+  s=await st(ma);ok(s.invites.length===0,'the answered invite is gone from Marta\'s game');
+  await S.as(lu,'select public.game_invite($1,$2,$3)',[MA,'QQQQQ','']);await S.admin(`update yamb.game_invites set at = now() - interval '20 minutes' where code = 'QQQQQ'`);
+  s=await st(ma);ok(s.invites.length===0,'an invite older than 15 minutes is not shown');
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');ok(!r.rows[0].d.some(x=>x.kind==='invite'),'nor sent');
+  // removing, closed tables, deleting the account
+  await S.as(ma,'select public.friend_remove($1)',[LU]);
+  s=await st(lu);ok(s.friends.every(f=>f.ref!==MA),'Marta removes Luka: gone on both sides');
+  ok(await fail(lu,'select public.game_invite($1,$2,$3)',[MA,'ZZZZZ',''],/YC_NOFRIEND/),'and he can no longer invite her');
+  for(const tb of ['friend_refs','friends','friend_asks','here','game_invites'])await denied(tb+' cannot be read directly',lu,'select * from yamb.'+tb);
+  await S.as(ze,'select public.delete_my_account()');
+  s=await st(lu);ok(s.friends.length===0,'a deleted account leaves no friend behind');
+  }
   console.log(bad?`\n${bad} problem(s)`:`\nall good (${Math.round((Date.now()-t0)/1000)} s)`);process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

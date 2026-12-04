@@ -267,6 +267,61 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await a.click('[data-act=ntduels]');await a.waitForFunction(()=>!window.__jamb.prefs.notif,null,{timeout:15000});
     ps=await sql(`select count(*)::int as n from yamb.push_subs where user_id = (select id from auth.users where email='ana@example.com')`);
     ok(ps[0].n===0&&await a.evaluate(()=>window.__unsub===1),'both off: the browser unsubscribed and the database forgot the device');
+    // ---- 12. friends: a friend link, who is in the café now, and an invite to a game with fixed answers
+    {
+    const le=await device('lea'),mx=await device('max');
+    await home(le);await le.click('[data-act=open][data-k=prijatelji]');await waitKind(le,'prijatelji');
+    ok(/prijava/i.test(await panel(le))&&await le.$('.gbtn[data-act=signin]')!==null,'signed out, Prijatelji ask for sign-in');
+    await signIn(le,'lea@example.com','Lea');
+    await waitKind(le,'prijatelji');await le.waitForSelector('#panel .ftcode b',{timeout:15000});
+    const fcode=await le.$eval('#panel .ftcode b',e=>e.textContent);
+    ok(/^[A-HJ-NP-Z2-9]{6}$/.test(fcode)&&/Još nemaš prijatelja/.test(await panel(le)),'after sign-in Lea is back on Prijatelji, with her code '+fcode+' and no friends yet');
+    await shot(le,'fr1_empty');
+    await home(mx,'?pr='+fcode);await waitKind(mx,'prIn');await mx.waitForSelector('#panel .ftname',{timeout:15000});
+    let txt=await panel(mx);
+    ok(/Lea/.test(txt)&&await mx.$('.gbtn[data-act=signin]')!==null,'Max opens Lea\'s friend link: her name, and sign-in',txt);
+    await shot(mx,'fr2_link');
+    await signIn(mx,'max@example.com','Max');
+    await waitKind(mx,'prijatelji');await mx.waitForFunction(()=>/Lea/.test(document.querySelector('#panel .frlist')?.innerText||''),null,{timeout:15000});
+    ok(true,'after sign-in Max says yes by himself and lands on Prijatelji with Lea');
+    await le.evaluate(()=>window.__jamb.frNow());
+    await le.waitForFunction(()=>{const li=document.querySelector('#panel .frlist li.here');return li&&/Max/.test(li.innerText);},null,{timeout:15000});
+    ok(/u kafiću/.test(await le.$eval('#panel .frlist li.here',e=>e.innerText)),'Lea sees Max, in the café now');
+    await shot(le,'fr3_here');
+    await home(le);await le.waitForFunction(()=>/u kafiću/.test(document.querySelector('.mline[data-k=prijatelji] .frnow')?.innerText||''),null,{timeout:15000})
+      .then(()=>ok(true,'the home screen shows a friend in the café'),()=>ok(false,'the home screen shows a friend in the café'));
+    // Lea hosts a game and calls Max from the waiting room
+    await le.click('[data-act=open][data-k=friends]');await le.click('.panel [data-act=open][data-k=online]');await le.waitForSelector('[data-act=host]');
+    await le.click('[data-act=tsecon][data-v="0"]');await le.click('[data-act=host]');
+    await le.waitForFunction(()=>window.__jamb.net.state==='waiting',null,{timeout:20000});
+    const gcode=await le.evaluate(()=>window.__jamb.online.code);
+    await le.waitForSelector('.lobbycard .frcallbtn',{timeout:15000});await le.click('.lobbycard .frcallbtn');await waitKind(le,'online');
+    await le.waitForSelector('#panel [data-act=frcall]',{timeout:15000});
+    await shot(le,'fr4_call');
+    await le.click('#panel [data-act=frcall]');
+    await le.waitForFunction(()=>/poziv poslan/.test(document.querySelector('#panel .frlist')?.innerText||''),null,{timeout:15000});
+    let iv=await sql(`select code, rules from yamb.game_invites`);
+    ok(iv.length===1&&iv[0].code===gcode&&iv[0].rules,'Lea calls Max to game '+gcode+' ('+(iv[0]&&iv[0].rules)+')');
+    await mx.evaluate(()=>window.__jamb.frNow());
+    await mx.waitForSelector('#invcard .invbtns',{timeout:15000});
+    txt=await mx.$eval('#invcard',e=>e.innerText);
+    ok(/Lea te zove na partiju/.test(txt)&&txt.includes(gcode)&&/Dolazim/.test(txt)&&/Za 10 min/.test(txt)&&/Ne mogu sad/.test(txt),'Max gets the card: who calls, the game, three answers',txt);
+    await shot(mx,'fr5_invite_card');
+    await mx.click('#invcard [data-v=yes]');
+    await mx.waitForFunction(c=>{const j=window.__jamb;return j.G&&j.G.mode==='online'&&j.online&&j.online.code===c&&j.G.players.some(p=>p.cid===j.prefs.cid);},gcode,{timeout:25000});
+    ok(await mx.$('#invcard')===null,'"Dolazim" sits Max at Lea\'s table');
+    await le.evaluate(()=>window.__jamb.frNow());
+    await le.waitForFunction(()=>/Max dolazi/.test(document.getElementById('toast').textContent)||/dolazi/.test(document.querySelector('#panel .frlist')?.innerText||''),null,{timeout:15000});
+    ok(/dolazi/.test(await le.$eval('#panel .frlist',e=>e.innerText)),'Lea hears that Max is coming');
+    const ans=await sql(`select answer from yamb.game_invites`);ok(ans[0].answer==='yes','the answer is in the database');
+    await le.waitForFunction(()=>window.__jamb.G.players.length===2,null,{timeout:15000});ok(true,'and Max is in her waiting room');
+    // Max removes Lea
+    await mx.click('.tagcard [data-act=open][data-k=online]');await waitKind(mx,'online');await mx.click('#panel [data-act=endsaved]');
+    await mx.waitForSelector('[data-act=open][data-k=prijatelji]',{timeout:15000});await mx.click('[data-act=open][data-k=prijatelji]');await waitKind(mx,'prijatelji');await mx.waitForSelector('#panel .frrm',{timeout:15000});
+    await mx.click('#panel .frrm');await mx.click('#panel [data-act=frrmyes]');
+    await mx.waitForFunction(()=>!document.querySelector('#panel .frlist li'),null,{timeout:15000});
+    const fr=await sql(`select count(*)::int as n from yamb.friends`);ok(fr[0].n===0,'Max removes Lea: gone on both sides');
+    }
     // ---- 11. errors on a phone reach the Numbers page
     await a.evaluate(()=>{window.dispatchEvent(new ErrorEvent('error',{message:'boom in the test',filename:location.origin+'/app.js?v=1',lineno:12,colno:3}));
       window.dispatchEvent(new ErrorEvent('error',{message:'from an extension',filename:'chrome-extension://abc/x.js',lineno:1}));});

@@ -1012,6 +1012,7 @@ function bestOf(modes){
   return recs.reduce((m,r)=>(!modes||modes.includes(r.mode))&&r.best&&r.best.s>m?r.best.s:m,0);
 }
 function renderHome(){
+  if(acctOn())setTimeout(frDot,0);
   const d=dailyToday(),res=stats.daily.results[d.day];
   const items=[];
   for(const m of ['cpu','pp','duel','table','daily','dailyp']){
@@ -1060,7 +1061,8 @@ function renderHome(){
       ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}
       <section class="menu"><div class="menuIn">
         <div class="special">${daily}
-        ${mline('stoli',t('ftTitle'),t('ftLine'),0)}</div>
+        ${mline('stoli',t('ftTitle'),t('ftLine'),0)}
+        ${C&&C.available()?mline('prijatelji',t('frTitle'),t('frLine'),0,'<span class="frnow"></span>'):''}</div>
         <h2 class="sec next">${esc(t('atTable'))}</h2>
         ${mline('cpu',t('playChar'),t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
         ${mline('friends',t('friends'),t('friendsD'),bestOf(['pp','online','duel','table']))}
@@ -1179,7 +1181,7 @@ function lobbyCardHTML(g){
     <div class="toggle"><span>${esc(rulesBrief(g.rules))}<small>${esc(lenLine(g.rules))}</small></span>${host?`<button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="editrules">${esc(t('change'))}</button>`:''}</div>
     <h3>${esc(t('tTimer'))}</h3>
     ${host?seg('tseclobby',[[0,t('tOff')],[30,'30 s'],[60,'60 s'],[90,'90 s']],sec):`<p class="lval">${esc(sec?sec+' s':t('tOff'))}</p>`}
-    <p class="fine">${esc(host?t('lobbyEdit'):t('lobbyHostSets',{name:name(0)}))}</p></div>`;
+    <p class="fine">${esc(host?t('lobbyEdit'):t('lobbyHostSets',{name:name(0)}))}</p>${host&&acctOn()&&C&&C.available()?`<button type="button" class="btnInk frcallbtn" data-act="open" data-k="online">${esc(t('frCall'))}</button>`:''}</div>`;
 }
 function lobbyRules(){
   if(!G||G.mode!=='online'||!online||!online.host||G.status!=='waiting'||!onlineReady()||E.sameRules(G.rules,prefs.rules))return;
@@ -1473,7 +1475,7 @@ function turnFx(){
 /* ---------- pages and sheets ----------
    Everything but a few small sheets opens as a full page with a back arrow; the phone's own back gesture closes it. */
 const SHEETS=['install','scan','rulesIn'];
-const MENUCARD=['friends','settings','howto','lang','rules','cpu','pp','table','duel','duelIn','online','account','plus','stoli','stol','stolIn','dar','who','dojam','testeri','dvoboji','obavijesti'];   /* 'wall' is a cork board of its own */
+const MENUCARD=['friends','settings','howto','lang','rules','cpu','pp','table','duel','duelIn','online','account','plus','stoli','stol','stolIn','dar','who','dojam','testeri','dvoboji','obavijesti','prijatelji','prIn'];   /* 'wall' is a cork board of its own */
 const isPage=k=>!!k&&!SHEETS.includes(k);
 window.addEventListener('popstate',()=>{if(ui.modal&&isPage(ui.modal.kind)){if(ui.backs.length)back();else closeModal();}});
 ui.backs=[];
@@ -1606,6 +1608,8 @@ function renderModal(){
     case 'stoli':h=ftListHTML(m);break;
     case 'stol':h=ftTableHTML(m);break;
     case 'stolIn':h=ftInHTML(m);break;
+    case 'prijatelji':h=frHTML(m);break;
+    case 'prIn':h=prInHTML(m);break;
     case 'dar':h=giftHTML(m);break;
     case 'who':h=whoHTML(m);break;
     case 'dojam':h=feedbackHTML(m);break;
@@ -2265,7 +2269,7 @@ function onlineModalHTML(m){
   let h=head(t('modeOnline'));const nameVal=esc(m.fName!=null?m.fName:(prefs.name||''));
   if(G&&G.mode==='online'&&online&&screen==='game'){
     h+=`<p class="fine">${esc(t('sessCode'))}</p><div style="font:700 44px/1.1 var(--f-hand);letter-spacing:.14em;color:var(--ink)">${esc(online.code)}</div><p><b>${esc(statusText())}</b> · ${esc(t('playersN',{n:G.players.length}))}</p>`;
-    if(online.host&&G.status==='waiting')h+=`<p>${esc(t('sendLink'))}</p><input class="linkbox" id="linkBox" readonly value="${esc(shareUrl())}" aria-label="${esc(t('shareLink'))}"><button type="button" class="btnRed" data-act="share">${esc(t('shareLink'))}</button>`+(G.players.length>=2?`<button type="button" class="btnRed" style="background:var(--ink);box-shadow:none" data-act="startonline">${esc(t('startNow'))}</button>`:'');
+    if(online.host&&G.status==='waiting')h+=`<p>${esc(t('sendLink'))}</p><input class="linkbox" id="linkBox" readonly value="${esc(shareUrl())}" aria-label="${esc(t('shareLink'))}"><button type="button" class="btnRed" data-act="share">${esc(t('shareLink'))}</button>`+(G.players.length>=2?`<button type="button" class="btnRed" style="background:var(--ink);box-shadow:none" data-act="startonline">${esc(t('startNow'))}</button>`:'')+frInviteHTML();
     h+=`<button type="button" class="btnInk" data-act="endsaved" data-m="online">${esc(t('endOnline'))}</button>`;
     return h;
   }
@@ -2432,6 +2436,8 @@ function act(el,d){
     case 'plusamt':case 'plusbuy':case 'plusWall':case 'plusShow':plusAct(d);break;
     case 'ftmake':case 'ftjoin':case 'ftsit':case 'ftleave':case 'ftleaveyes':case 'ftleaveno':case 'ftinvite':ftAct(d);break;
     case 'ftopen':pushBack();openModal('stol',{id:d.id});break;
+    case 'frshare':case 'frrm':case 'frrmno':case 'frrmyes':case 'frcall':case 'fradd':case 'frlink':case 'fryes':case 'frno':case 'frask':frAct(d);break;
+    case 'invans':frAnswer(d.v);break;
     case 'who':{const f=d.f||'';pushBack();openModal('who',{p:{name:d.n||'',avatar:d.a||null,plus:f.includes('p'),heart:f.includes('h'),host:f.includes('s')}});break;}
     case 'fbkind':case 'fbstar':case 'fbsend':case 'fbagain':fbAct(d);break;
     case 'duelsok':duelsSeen().then(()=>{if(screen==='home')renderHome();});renderHome();break;
@@ -2605,7 +2611,7 @@ function acctView(){
   return{played,wins,best,maxStreak,recs:Object.values(recs).map(r=>({mode:r.mode,rules:rulesOfKey(r.rk),games:r.games,wins:r.wins,sum:r.sum,best:r.best}))};
 }
 function acctUI(){
-  if(ui.modal&&['account','settings','records','daily','result','plus','wall','cpu','stoli','stol','stolIn','dar','dvoboji','obavijesti','duel'].includes(ui.modal.kind)){
+  if(ui.modal&&['account','settings','records','daily','result','plus','wall','cpu','stoli','stol','stolIn','dar','dvoboji','obavijesti','duel','prijatelji','prIn'].includes(ui.modal.kind)){
     const f=document.activeElement;if(!(ui.modal.kind==='account'&&f&&f.id==='acName'))renderModal();
   }
   if(screen==='home')renderHome();
@@ -2893,6 +2899,176 @@ async function ftAct(d){
     if(d.act==='ftleaveyes'){back();return;}
   }catch(e){m.busy=false;toast(ftErr(e),true);}
   if(ui.modal===m)renderModal();
+}
+/* ---------- friends: who is in the café now, and invites to a game (v12.5) ----------
+   Friends come from a friend's link (yambcafe.com/?pr=CODE), from a code typed in, or from a friends' table (asked, then
+   a yes). While the game is open it tells the café about once a minute, so friends see a green dot. A host in the waiting
+   room can call a friend to the game: the friend gets a card (and a notification, when they are on), with three fixed
+   answers and no free text. */
+const FR_SLOW=60000,FR_FAST=10000;
+const frUrl=ref=>location.origin+'/?pr='+ref;
+const frErr=e=>{const s=String(e&&e.message||e);return /YC_SELF/.test(s)?t('frSelf'):/YC_TOOMANY/.test(s)?t('frTooMany'):/YC_NOFRIEND/.test(s)?t('frBadCode'):t('acNoNet');};
+const frData=()=>boards.fr&&boards.fr.data;
+function frWaiting(){return !!(G&&G.mode==='online'&&online&&online.host&&G.status==='waiting');}
+/* the friends' state: asked now and then while the game is open (sooner while a host waits for answers) */
+async function frLoad(force){
+  if(!C||!C.available()||!acctOn())return;
+  const b=boards.fr;if(b&&b.loading)return;
+  if(b&&!force&&Date.now()-b.at<(b.err?20000:FR_FAST-500))return;
+  boards.fr={at:b?b.at:0,data:b?b.data:null,loading:true};
+  try{frTake(await C.rpc('friends_state',{p_here:document.visibilityState!=='hidden'}));}
+  catch(e){boards.fr={at:Date.now(),data:b?b.data:null,err:true};}
+}
+function frTake(d){
+  if(!d)return;
+  boards.fr={at:Date.now(),data:d};
+  ui.frSeen=ui.frSeen||{};
+  /* answers to my invites: a short line each, once */
+  (d.answers||[]).forEach(a=>{
+    const nm=a.name||t('playerAnon'),k=a.answer==='yes'?'frAnsYes':a.answer==='later'?'frAnsLater':'frAnsNo';
+    ui.frAnswers=ui.frAnswers||{};ui.frAnswers[a.code+':'+a.ref]=a.answer;
+    if(!G||G.mode!=='online'||!online||online.code===a.code)toast(t(k,{name:nm}),a.answer==='no');
+  });
+  /* an invite for me: the card, unless I'm already in that game or in the middle of another online game */
+  if(!ui.frCard){
+    const iv=(d.invites||[]).find(x=>!ui.frSeen[x.id]&&!(online&&online.code===x.code));
+    const busy=G&&G.mode==='online'&&G.status==='playing'&&!G.over;
+    if(iv&&!busy){ui.frSeen[iv.id]=1;ui.frCard=iv;frCardShow();}
+  }
+  if(ui.modal&&['prijatelji','online','prIn'].includes(ui.modal.kind)&&!frTyping())renderModal();
+  if(screen==='home')frDot();
+}
+const frTyping=()=>{const f=document.activeElement;return !!(f&&(f.id==='frCode'));};
+function frSchedule(){
+  clearTimeout(ui.frT);
+  if(!C||!acctOn()||document.visibilityState==='hidden')return;
+  const fast=frWaiting()||(ui.modal&&ui.modal.kind==='prijatelji');
+  ui.frT=setTimeout(async()=>{await frLoad(true);frSchedule();},window.JAMB_FR_MS||(fast?FR_FAST:FR_SLOW));
+}
+function frStart(){frLoad(true).then(frSchedule);}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&acctOn())frStart();else clearTimeout(ui.frT);});
+/* the green dot beside "Prijatelji" on the home screen: someone is here, or someone asked */
+function frDot(){
+  const el=document.querySelector('.mline[data-k=prijatelji] .frnow');if(!el)return;
+  const d=frData(),n=d?d.friends.filter(f=>f.here).length:0,a=d?d.asks.length:0;
+  el.innerHTML=a?`<i class="frask">${esc(t('frAsksN',{n:a}))}</i>`:n?`<i class="frdot" aria-hidden="true"></i>${esc(t('frHereN',{n}))}`:'';
+}
+const frHereHTML=f=>f.here?`<span class="frst on"><i class="frdot" aria-hidden="true"></i>${esc(t('frHere'))}</span>`:`<span class="frst">${esc(f.seen?frAgo(f.seen):t('frAway'))}</span>`;
+function frAgo(s){
+  const m=Math.max(1,Math.round((Date.now()-Date.parse(s))/60000));
+  if(m<60)return t('frAgoM',{n:m});const h=Math.round(m/60);if(h<24)return t('frAgoH',{n:h});return t('frAgoD',{n:Math.round(h/24)});
+}
+/* the friends' page */
+function frHTML(m){
+  let h=head(t('frTitle'))+`<p class="fine">${esc(t('frIntro'))}</p>`;
+  if(!C||!C.available())return h+`<p class="fine">${esc(t('boardOff'))}</p>`;
+  if(!acctOn())return h+`<p class="fine">${esc(t('frSignIn'))}</p>`+gbtn();
+  if(!boards.fr||Date.now()-boards.fr.at>FR_FAST)frLoad();
+  const d=frData();
+  if(!d)return h+`<p class="fine">${esc(boards.fr&&boards.fr.err?t('boardOff'):t('boardWait'))}</p>`;
+  if(d.asks.length)h+=`<h3>${esc(t('frAsks'))}</h3><ul class="frlist">${d.asks.map(x=>`<li>${whoBtn(x)}<span class="frbtns"><button type="button" class="sbtn" data-act="fryes" data-r="${esc(x.ref)}"${m.busy?' disabled':''}>${esc(t('frYes'))}</button><button type="button" class="sbtn ghost" data-act="frno" data-r="${esc(x.ref)}"${m.busy?' disabled':''}>${esc(t('frNo'))}</button></span></li>`).join('')}</ul>`;
+  h+=`<h3>${esc(t('frList'))}</h3>`;
+  if(d.friends.length)h+=`<ul class="frlist">${d.friends.map(f=>`<li class="${f.here?'here':''}">${whoBtn(f)}${frHereHTML(f)}${m.rm===f.ref
+      ?`<span class="frbtns"><button type="button" class="sbtn" data-act="frrmyes" data-r="${esc(f.ref)}"${m.busy?' disabled':''}>${esc(t('frRemoveYes'))}</button><button type="button" class="sbtn ghost" data-act="frrmno">${esc(t('cancel'))}</button></span>`
+      :`<button type="button" class="frrm" data-act="frrm" data-r="${esc(f.ref)}" aria-label="${esc(t('frRemove',{name:f.name||t('playerAnon')}))}">×</button>`}</li>`).join('')}</ul>`;
+  else h+=`<p class="fine">${esc(t('frNone'))}</p>`;
+  h+=`<button type="button" class="btnRed" data-act="frshare">${esc(t('frShare'))}</button><p class="fine ftcode">${esc(t('frCodeLine'))} <b>${esc(d.ref)}</b></p>`;
+  h+=`<h3>${esc(t('frAddLabel'))}</h3><div class="ftjoin"><input id="frCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" value="${esc(m.frCode||'')}" aria-label="${esc(t('frAddLabel'))}"><button type="button" class="btnInk" data-act="fradd"${m.busy?' disabled':''}>${esc(t('frAdd'))}</button></div>`;
+  if(d.suggest.length||d.asked.length){
+    const asked=new Set(d.asked);
+    h+=`<h3>${esc(t('frSuggest'))}</h3><p class="fine">${esc(t('frSuggestD'))}</p><ul class="frlist">${d.suggest.map(x=>`<li>${whoBtn(x)}${asked.has(x.ref)?`<span class="frst">${esc(t('frAsked'))}</span>`:`<button type="button" class="sbtn" data-act="frask" data-r="${esc(x.ref)}"${m.busy?' disabled':''}>${esc(t('frAsk'))}</button>`}</li>`).join('')}</ul>`;
+    if(d.asked.length)h+=`<p class="fine">${esc(t('frAskedN',{n:d.asked.length}))}</p>`;
+  }
+  return h;
+}
+/* a friend's link: whose it is, then sign in and say yes */
+function prInHTML(m){
+  let h=head(t('frTitle'));
+  if(!C||!C.available())return h+`<p class="fine">${esc(t('boardOff'))}</p>`;
+  if(!m.peek&&!m.peeking){
+    m.peeking=true;
+    C.rpc('friend_peek',{p_ref:m.ref}).then(p=>{m.peek=p||{none:true};}).catch(()=>{m.peek={err:true};}).finally(()=>{m.peeking=false;if(ui.modal===m)renderModal();});
+  }
+  const p=m.peek;
+  if(!p)return h+`<p class="fine">${esc(t('boardWait'))}</p>`;
+  if(p.none)return h+`<p class="fine">${esc(t('frBadCode'))}</p>`;
+  if(p.err)return h+`<p class="fine">${esc(t('boardOff'))}</p>`;
+  h+=`<div class="ftinvite">${p.avatar&&portraitSrc(p.avatar)?`<span class="print">${portraitHTML(p.avatar,p.name,'full')}</span>`:''}
+    <h2 class="ftname">${esc(p.name||t('playerAnon'))}</h2><p>${esc(p.me?t('frMine'):p.friends?t('frAlready',{name:p.name||t('playerAnon')}):t('frWants',{name:p.name||t('playerAnon')}))}</p></div>`;
+  if(p.me||p.friends)return h+`<button type="button" class="btnInk" data-act="open" data-k="prijatelji">${esc(t('frTitle'))}</button>`;
+  if(!acctOn())return h+`<p class="fine">${esc(t('frSignIn'))}</p>`+gbtn();
+  if(m.auto&&!m.tried){m.tried=true;setTimeout(()=>{if(ui.modal===m)frAct({act:'frlink'});},0);}
+  return h+`<button type="button" class="btnRed" data-act="frlink"${m.busy?' disabled':''}>${esc(t('frAccept'))}</button>`;
+}
+/* the waiting room: call a friend to this game */
+function frInviteHTML(){
+  if(!frWaiting()||!C||!C.available())return '';
+  let h=`<h3>${esc(t('frCall'))}</h3>`;
+  if(!acctOn())return h+`<p class="fine">${esc(t('frCallSignIn'))}</p>`;
+  if(!boards.fr||Date.now()-boards.fr.at>FR_FAST)frLoad();
+  const d=frData();if(!d)return h+`<p class="fine">${esc(t('boardWait'))}</p>`;
+  if(!d.friends.length)return h+`<p class="fine">${esc(t('frCallNone'))}</p><button type="button" class="btnInk" data-act="open" data-k="prijatelji">${esc(t('frTitle'))}</button>`;
+  const sent=ui.frSent||{},ans=ui.frAnswers||{};
+  return h+`<ul class="frlist">${d.friends.map(f=>{
+    const k=online.code+':'+f.ref,a=ans[k];
+    const st=a?`<span class="frst${a==='yes'?' on':''}">${esc(t(a==='yes'?'frSaidYes':a==='later'?'frSaidLater':'frSaidNo'))}</span>`:sent[k]?`<span class="frst">${esc(t('frCalled'))}</span>`
+      :`<button type="button" class="sbtn" data-act="frcall" data-r="${esc(f.ref)}">${esc(t('frCallBtn'))}</button>`;
+    return `<li class="${f.here?'here':''}">${whoBtn(f)}${f.here&&!a&&!sent[k]?`<span class="frst on"><i class="frdot" aria-hidden="true"></i></span>`:''}${st}</li>`;}).join('')}</ul>`;
+}
+/* an invite for me, as a card over whatever is on screen */
+function frCardShow(){
+  const iv=ui.frCard;let el=$('invcard');
+  if(!iv){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='invcard';el.className='invcard';el.setAttribute('role','dialog');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+  const av=portraitHTML(iv.avatar&&portraitSrc(iv.avatar)?iv.avatar:null,iv.name||'?','inv');
+  el.innerHTML=`<div class="invtop">${av}<p><b>${esc(t('frInvT',{name:iv.name||t('playerAnon')}))}</b><small>${esc([iv.rules,t('frInvCode',{code:iv.code})].filter(Boolean).join(' · '))}</small></p></div>
+    <div class="invbtns"><button type="button" class="sbtn go" data-act="invans" data-v="yes">${esc(t('frGoYes'))}</button><button type="button" class="sbtn" data-act="invans" data-v="later">${esc(t('frGoLater'))}</button><button type="button" class="sbtn ghost" data-act="invans" data-v="no">${esc(t('frGoNo'))}</button></div>`;
+  try{A.swish();}catch(e){}
+}
+async function frAnswer(v){
+  const iv=ui.frCard;if(!iv)return;
+  ui.frCard=null;frCardShow();
+  try{await C.rpc('invite_answer',{p_id:iv.id,p_answer:v});}catch(e){}
+  if(v==='yes'){if(ui.modal)closeModal();joinGame(iv.code);}
+  else toast(t(v==='later'?'frToldLater':'frToldNo',{name:iv.name||t('playerAnon')}));
+  setTimeout(()=>{const d=frData();if(d)frTake(Object.assign({},d,{answers:[]}));},400);   /* a second invite waiting gets its turn */
+}
+async function frAct(d){
+  const m=ui.modal;
+  if(d.act==='frshare'){const x=frData();if(!x)return;if(C)C.stats([['share','friend',1]]);shareText(t('frShareText',{name:myName()||''}),frUrl(x.ref));return;}
+  if(d.act==='frrm'||d.act==='frrmno'){if(m){m.rm=d.act==='frrm'?d.r:null;renderModal();}return;}
+  if(d.act==='frcall'){
+    if(!frWaiting())return;
+    const k=online.code+':'+d.r;ui.frSent=ui.frSent||{};if(ui.frSent[k])return;ui.frSent[k]=1;renderModal();
+    try{const r=await C.rpc('game_invite',{p_ref:d.r,p_code:online.code,p_rules:rulesBrief(G.rules).split(' · ')[0]});if(r&&!r.again&&C)C.stats([['share','invite',1]]);}
+    catch(e){delete ui.frSent[k];toast(frErr(e),true);}
+    if(ui.modal)renderModal();frSchedule();return;
+  }
+  let call=null;
+  if(d.act==='fradd'){
+    const c=String(($('frCode')||{}).value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(m)m.frCode=c;
+    if(c.length!==6){toast(t('frBadCode'),true);return;}
+    call=['friend_add',{p_ref:c}];
+  }
+  if(d.act==='frlink'&&m)call=['friend_add',{p_ref:m.ref}];
+  if(d.act==='fryes'||d.act==='frno')call=['friend_answer',{p_ref:d.r,p_yes:d.act==='fryes'}];
+  if(d.act==='frask')call=['friend_ask',{p_ref:d.r}];
+  if(d.act==='frrmyes')call=['friend_remove',{p_ref:d.r}];
+  if(!call||!C||!acctOn()||(m&&m.busy))return;
+  if(m){m.busy=true;renderModal();}
+  try{
+    const r=await C.rpc(call[0],call[1]);
+    if(m)m.busy=false;
+    frTake(Object.assign({},r,{answers:[]}));
+    if(d.act==='fradd'||d.act==='frlink'){
+      const f=r.friends.find(x=>x.ref===r.added);toast(t('frAdded',{name:f&&f.name||t('playerAnon')}));
+      if(d.act==='frlink'){delete prefs.prRef;savePrefs();if(ui.modal===m){ui.modal=null;openModal('prijatelji');}return;}
+      if(m)m.frCode='';
+    }
+    if(d.act==='fryes')toast(t('frAdded',{name:(r.friends.find(x=>x.ref===d.r)||{}).name||t('playerAnon')}));
+    if(m)m.rm=null;
+  }catch(e){if(m)m.busy=false;toast(frErr(e),true);}
+  if(ui.modal&&ui.modal===m)renderModal();
 }
 /* a gift link: sign in and Plus is put on the account (a tester's thank-you) */
 function giftHTML(m){
@@ -3255,18 +3431,21 @@ function cloudIn(u,fresh){
     else if(after==='records')openModal('records');
     else if(after==='plus')openModal('plus');
     else if(after==='stolIn'&&prefs.stolRef)openModal('stolIn',{ref:prefs.stolRef,auto:true});
+    else if(after==='prIn'&&prefs.prRef)openModal('prIn',{ref:prefs.prRef,auto:true});
+    else if(after==='prijatelji')openModal('prijatelji');
     else if(after==='dar'&&prefs.gift)openModal('dar');
     else if(after==='stoli'||after==='stol')openModal('stoli');
     else if(after==='dvoboji'||after==='obavijesti')openModal(after);
     else if(after)openModal('account');
   }
-  acctUI();syncCloud(fresh);notifRefresh();
+  acctUI();syncCloud(fresh);notifRefresh();frStart();
 }
 function cloudOut(){
   if(!cloud.uid)return;
   cloud.uid=null;cloud.me=null;cloud.state=null;saveCloud();
   Object.keys(boards).forEach(k=>delete boards[k]);
-  if(ui.modal&&['stol','stoli'].includes(ui.modal.kind))renderModal();
+  clearTimeout(ui.frT);ui.frCard=null;frCardShow();
+  if(ui.modal&&['stol','stoli','prijatelji','prIn'].includes(ui.modal.kind))renderModal();
   acctUI();
 }
 function cloudEvent(why){
@@ -3329,7 +3508,7 @@ if(C){
 function visitSource(q,gameCode,duel,rules){
   if(q.get&&q.get('d'))return 'push';
   if(gameCode)return 'link:table';if(duel)return 'link:duel';if(rules)return 'link:rules';
-  if(q.get&&q.get('stol'))return 'link:stol';if(q.get&&q.get('dar'))return 'link:dar';
+  if(q.get&&q.get('stol'))return 'link:stol';if(q.get&&q.get('pr'))return 'link:friend';if(q.get&&q.get('inv'))return 'push';if(q.get&&q.get('dar'))return 'link:dar';
   const ref=String(q.get&&q.get('ref')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);if(ref)return 'ref:'+ref;
   try{const r=document.referrer&&new URL(document.referrer);if(r&&r.hostname&&r.hostname!==location.hostname)return r.hostname.replace(/^www\./,'').slice(0,60);}catch(e){}
   return 'direct';
@@ -3342,6 +3521,8 @@ function start(){
   const stolQ=String(q.get&&q.get('stol')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),darQ=String(q.get&&q.get('dar')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,32);
   if(C)C.count('game',visitSource(q,gameCode,duel,rules),prefs.lang,isStandalone());
   if(location.search){try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}
+  const prQ=String(q.get&&q.get('pr')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+  if(prQ.length===6){prefs.prRef=prQ;savePrefs();showScreen('home');openModal('prIn',{ref:prQ});return;}
   if(stolQ.length===6){prefs.stolRef=stolQ;savePrefs();showScreen('home');openModal('stolIn',{ref:stolQ});return;}
   if(darQ.length>=6){prefs.gift=darQ;savePrefs();showScreen('home');openModal('dar');return;}
   const sess=loadOnline();
@@ -3369,5 +3550,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||ui.fresh)return;ui.fresh=true;if(screen==='home'&&!ui.modal)location.reload();});
 });
-window.__jamb={duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
+window.__jamb={frNow:()=>frLoad(true),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
 })();

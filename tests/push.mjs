@@ -53,6 +53,8 @@ w=P.message({kind:'duel',lang:'hr',name:'Ana',score:245,mine:230,n:1});ok(w.body
 w=P.message({kind:'duel',lang:'de',name:'',score:100,mine:230,n:3});ok(w.title==='Duell-Ergebnisse (3)'&&w.body==='Jemand 100 · du 230. Du gewinnst das Duell.','several at once, a friend without a name');
 w=P.message({kind:'join',lang:'hr',name:'Ana',code:'AB2CD'});ok(w.title==='Igrač je za stolom'&&w.body==='Ana je u igri AB2CD. Možete krenuti.'&&w.url==='/?game=AB2CD'&&w.tag==='join','a player joined a waiting game ('+w.body+')');
 w=P.message({kind:'join',lang:'en',name:'',code:'x<y>'});ok(w.body==='Someone joined game . You can start.'||w.body.startsWith('Someone joined game'),'a player without a name; the code is only letters and digits');
+w=P.message({kind:'invite',lang:'hr',name:'Luka',code:'AB2CD',rules:'Brzi · 1 stupac'});ok(w.title==='Luka te zove na partiju'&&w.body==='Igra AB2CD · Brzi · 1 stupac. Dodirni i sjedni za stol.'&&w.url==='/?game=AB2CD&inv=1'&&w.tag==='invite-AB2CD','a friend invites you to a game ('+w.body+')');
+w=P.message({kind:'invite',lang:'de',name:'',code:'x<y>',rules:''});ok(w.title.startsWith('Jemand')&&w.body==='Spiel . Tippe, um dich an den Tisch zu setzen.','an invite without a name or rules');
 // 4. the function: GET for the key, POST to send what is due
 ENV={SUPABASE_URL:'https://x.supabase.co',SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_abc'})};
 let r=await P.handle(new Request('https://x/functions/v1/push'));let j=await r.json();

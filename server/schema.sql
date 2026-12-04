@@ -1067,6 +1067,245 @@ revoke all on function public.duel_post(text, integer, text), public.duel_answer
 grant execute on function public.duel_post(text, integer, text), public.my_duels(), public.duels_seen(text) to authenticated;
 grant execute on function public.duel_answer(text, text, text, integer) to anon, authenticated;
 
+-- ---------------------------------------------------------------- friends: who is in the café now, and invites to a game (v12.5)
+-- Each signed-in player has one friend code (yambcafe.com/?pr=CODE). Opening a friend's link and saying yes makes the two
+-- friends at once: sharing the link is the asking. People who sit at the same friends' table are suggested; there a tap
+-- asks, and the other says yes or no. Friends see each other's name, portrait, and whether the game is open right now
+-- ("in the café"), never more. A player is shown by their code, never by their account id.
+-- A host waiting for players can invite a friend to the game: the friend's open game shows it, a closed one gets a
+-- notification (if switched on). The answer is one of three fixed replies; there is no free text.
+create table if not exists yamb.friend_refs (
+  user_id     uuid primary key references auth.users (id) on delete cascade,
+  ref         text not null unique check (ref ~ '^[A-HJ-NP-Z2-9]{6}$')
+);
+create table if not exists yamb.friends (
+  a           uuid not null references auth.users (id) on delete cascade,
+  b           uuid not null references auth.users (id) on delete cascade,
+  at          timestamptz not null default now(),
+  primary key (a, b),
+  check (a <> b)
+);                                                      -- kept both ways round: (a, b) and (b, a)
+create table if not exists yamb.friend_asks (
+  from_id     uuid not null references auth.users (id) on delete cascade,
+  to_id       uuid not null references auth.users (id) on delete cascade,
+  at          timestamptz not null default now(),
+  primary key (from_id, to_id),
+  check (from_id <> to_id)
+);
+create index if not exists friend_asks_to on yamb.friend_asks (to_id);
+create table if not exists yamb.here (                 -- when the player last had the game open (signed in)
+  user_id     uuid primary key references auth.users (id) on delete cascade,
+  at          timestamptz not null default now()
+);
+create table if not exists yamb.game_invites (
+  id          bigserial primary key,
+  from_id     uuid not null references auth.users (id) on delete cascade,
+  to_id       uuid not null references auth.users (id) on delete cascade,
+  code        text not null check (code ~ '^[A-Z0-9]{5}$'),
+  rules       text not null default '' check (char_length(rules) <= 40),
+  at          timestamptz not null default now(),
+  answer      text check (answer in ('yes', 'later', 'no')),
+  answered_at timestamptz,
+  told        boolean not null default false,       -- the host's game has shown the answer
+  pushed      boolean not null default false        -- handed to the notifications (or too old to send)
+);
+create index if not exists game_invites_to on yamb.game_invites (to_id, at desc);
+create index if not exists game_invites_from on yamb.game_invites (from_id, at desc);
+revoke all on yamb.friend_refs, yamb.friends, yamb.friend_asks, yamb.here, yamb.game_invites from public, anon, authenticated;
+
+-- the player's friend code, made the first time it is needed
+create or replace function yamb.friend_ref(p_user uuid) returns text
+language plpgsql volatile security definer set search_path = '' as $$
+declare a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; r text;
+begin
+  select f.ref into r from yamb.friend_refs f where f.user_id = p_user;
+  if r is not null then return r; end if;
+  loop
+    r := '';
+    for i in 1..6 loop r := r || substr(a, 1 + floor(random() * 32)::integer, 1); end loop;
+    exit when not exists (select 1 from yamb.friend_refs f where f.ref = r);
+  end loop;
+  insert into public.profiles (id) values (p_user) on conflict do nothing;
+  insert into yamb.friend_refs (user_id, ref) values (p_user, r) on conflict (user_id) do nothing;
+  return (select f.ref from yamb.friend_refs f where f.user_id = p_user);
+end $$;
+
+create or replace function yamb.user_of_ref(p_ref text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select f.user_id from yamb.friend_refs f where f.ref = upper(btrim(coalesce(p_ref, '')))
+$$;
+
+-- a player as a friend sees them: code, name, portrait, the Plus marks they show, and the café
+create or replace function yamb.friend_card(p_user uuid) returns jsonb
+language sql volatile security definer set search_path = '' as $$
+  select jsonb_build_object('ref', yamb.friend_ref(p_user), 'name', coalesce(nullif(p.name, ''), ''), 'avatar', p.avatar,
+           'plus', coalesce(p.show_plus, true) and yamb.has_plus(p_user),
+           'pin', coalesce(p.show_plus, true) and coalesce((yamb.plus_of(p_user) ->> 'pin')::boolean, false),
+           'host', exists (select 1 from yamb.badges b where b.user_id = p_user and b.badge = 'host'))
+  from (select 1) one left join public.profiles p on p.id = p_user
+$$;
+
+create or replace function yamb.make_friends(p_a uuid, p_b uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_a is null or p_b is null or p_a = p_b then return; end if;
+  insert into yamb.friends (a, b) values (p_a, p_b), (p_b, p_a) on conflict do nothing;
+  delete from yamb.friend_asks x where (x.from_id = p_a and x.to_id = p_b) or (x.from_id = p_b and x.to_id = p_a);
+end $$;
+
+-- everything the friends' page and an open game need, in one call (asked about once a minute while the game is open,
+-- every 10 seconds while a host waits for answers). p_here: the game is open on screen right now.
+create or replace function public.friends_state(p_here boolean) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := auth.uid(); out_ans jsonb;
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if coalesce(p_here, false) then
+    insert into yamb.here as h (user_id, at) values (me, now()) on conflict (user_id) do update set at = now();
+  end if;
+  delete from yamb.game_invites g where g.at < now() - interval '2 days';
+  -- answers to my invites, each shown once
+  with got as (update yamb.game_invites g set told = true
+               where g.from_id = me and g.answer is not null and not g.told and g.answered_at > now() - interval '1 hour'
+               returning g.id, g.to_id, g.code, g.answer)
+  select coalesce(jsonb_agg(jsonb_build_object('id', got.id, 'code', got.code, 'answer', got.answer) || yamb.friend_card(got.to_id)), '[]'::jsonb)
+  into out_ans from got;
+  return jsonb_build_object(
+    'ref', yamb.friend_ref(me),
+    'friends', coalesce((
+      select jsonb_agg(yamb.friend_card(f.b) || jsonb_build_object('here', coalesce(h.at > now() - interval '2 minutes', false), 'seen', h.at)
+                       order by (h.at > now() - interval '2 minutes') desc nulls last, lower(coalesce(p.name, '')), f.at)
+      from yamb.friends f left join yamb.here h on h.user_id = f.b left join public.profiles p on p.id = f.b
+      where f.a = me), '[]'::jsonb),
+    'asks', coalesce((select jsonb_agg(yamb.friend_card(x.from_id) order by x.at desc) from yamb.friend_asks x where x.to_id = me), '[]'::jsonb),
+    'asked', coalesce((select jsonb_agg(yamb.friend_ref(x.to_id)) from yamb.friend_asks x where x.from_id = me), '[]'::jsonb),
+    -- people at my friends' tables who are not my friends yet and have no question open either way
+    'suggest', coalesce((
+      select jsonb_agg(yamb.friend_card(s.uid))
+      from (select distinct o.user_id as uid from yamb.friend_seats m join yamb.friend_seats o on o.table_id = m.table_id
+            where m.user_id = me and o.user_id <> me
+              and not exists (select 1 from yamb.friends f where f.a = me and f.b = o.user_id)
+              and not exists (select 1 from yamb.friend_asks x where (x.from_id = me and x.to_id = o.user_id) or (x.from_id = o.user_id and x.to_id = me))
+            limit 12) s), '[]'::jsonb),
+    -- invites to a game for me, still waiting for an answer (15 minutes)
+    'invites', coalesce((
+      select jsonb_agg(jsonb_build_object('id', g.id, 'code', g.code, 'rules', g.rules, 'at', g.at) || yamb.friend_card(g.from_id) order by g.at desc)
+      from yamb.game_invites g
+      where g.to_id = me and g.answer is null and g.at > now() - interval '15 minutes'
+        and exists (select 1 from yamb.friends f where f.a = me and f.b = g.from_id)), '[]'::jsonb),
+    'answers', out_ans);
+end $$;
+
+-- a friend's link opened: whose it is (signed out too, so the page can say who calls)
+create or replace function public.friend_peek(p_ref text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := yamb.user_of_ref(p_ref);
+begin
+  if u is null then return null; end if;
+  return (select jsonb_build_object('name', coalesce(nullif(p.name, ''), ''), 'avatar', p.avatar,
+                                    'friends', auth.uid() is not null and exists (select 1 from yamb.friends f where f.a = auth.uid() and f.b = u),
+                                    'me', u = auth.uid())
+          from (select 1) one left join public.profiles p on p.id = u);
+end $$;
+
+-- yes to a friend's link: friends at once
+create or replace function public.friend_add(p_ref text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); u uuid := yamb.user_of_ref(p_ref);
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if u is null then raise exception 'YC_NOFRIEND'; end if;
+  if u = me then raise exception 'YC_SELF'; end if;
+  if not exists (select 1 from yamb.friends f where f.a = me and f.b = u) then
+    if (select count(*) from yamb.friends f where f.a = me) >= 200 or (select count(*) from yamb.friends f where f.a = u) >= 200 then raise exception 'YC_TOOMANY'; end if;
+    perform yamb.make_friends(me, u);
+  end if;
+  return public.friends_state(true) || jsonb_build_object('added', yamb.friend_ref(u));
+end $$;
+
+-- asking someone from a friends' table (only people who share a table with me; at most 20 open questions)
+create or replace function public.friend_ask(p_ref text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); u uuid := yamb.user_of_ref(p_ref);
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if u is null or u = me then raise exception 'YC_NOFRIEND'; end if;
+  if exists (select 1 from yamb.friends f where f.a = me and f.b = u) then return public.friends_state(true); end if;
+  if exists (select 1 from yamb.friend_asks x where x.from_id = u and x.to_id = me) then   -- they asked me already: that's a yes both ways
+    perform yamb.make_friends(me, u);
+    return public.friends_state(true);
+  end if;
+  if not exists (select 1 from yamb.friend_seats m join yamb.friend_seats o on o.table_id = m.table_id where m.user_id = me and o.user_id = u) then
+    raise exception 'YC_NOFRIEND';
+  end if;
+  if (select count(*) from yamb.friend_asks x where x.from_id = me) >= 20 then raise exception 'YC_TOOMANY'; end if;
+  insert into yamb.friend_asks (from_id, to_id) values (me, u) on conflict do nothing;
+  return public.friends_state(true);
+end $$;
+
+-- yes or no to someone who asked
+create or replace function public.friend_answer(p_ref text, p_yes boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); u uuid := yamb.user_of_ref(p_ref);
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if u is not null and exists (select 1 from yamb.friend_asks x where x.from_id = u and x.to_id = me) then
+    if coalesce(p_yes, false) then perform yamb.make_friends(me, u);
+    else delete from yamb.friend_asks x where x.from_id = u and x.to_id = me; end if;
+  end if;
+  return public.friends_state(true);
+end $$;
+
+-- no longer friends (both ways; open invites between the two go too)
+create or replace function public.friend_remove(p_ref text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); u uuid := yamb.user_of_ref(p_ref);
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if u is not null then
+    delete from yamb.friends f where (f.a = me and f.b = u) or (f.a = u and f.b = me);
+    delete from yamb.friend_asks x where (x.from_id = me and x.to_id = u) or (x.from_id = u and x.to_id = me);
+    delete from yamb.game_invites g where (g.from_id = me and g.to_id = u) or (g.from_id = u and g.to_id = me);
+  end if;
+  return public.friends_state(true);
+end $$;
+
+-- a host calls a friend to the game waiting with this code (once a game per friend; at most 40 invites a day)
+create or replace function public.game_invite(p_ref text, p_code text, p_rules text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); u uuid := yamb.user_of_ref(p_ref); c text := upper(left(coalesce(p_code, ''), 5));
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if c !~ '^[A-Z0-9]{5}$' then raise exception 'YC_CODE'; end if;
+  if u is null or not exists (select 1 from yamb.friends f where f.a = me and f.b = u) then raise exception 'YC_NOFRIEND'; end if;
+  if exists (select 1 from yamb.game_invites g where g.from_id = me and g.to_id = u and g.code = c) then
+    return jsonb_build_object('ok', true, 'again', true);
+  end if;
+  if (select count(*) from yamb.game_invites g where g.from_id = me and g.at > now() - interval '1 day') >= 40 then raise exception 'YC_TOOMANY'; end if;
+  insert into yamb.game_invites (from_id, to_id, code, rules) values (me, u, c, yamb.clean_text(p_rules, 40));
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- the friend's answer: yes (sits down), later (in about ten minutes), no (not now)
+create or replace function public.invite_answer(p_id bigint, p_answer text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if p_answer is null or p_answer not in ('yes', 'later', 'no') then raise exception 'YC_ANSWER'; end if;
+  update yamb.game_invites g set answer = p_answer, answered_at = now(), pushed = true
+  where g.id = p_id and g.to_id = me and g.answer is null;
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function yamb.friend_ref(uuid), yamb.user_of_ref(text), yamb.friend_card(uuid), yamb.make_friends(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.friends_state(boolean), public.friend_peek(text), public.friend_add(text), public.friend_ask(text),
+  public.friend_answer(text, boolean), public.friend_remove(text), public.game_invite(text, text, text), public.invite_answer(bigint, text)
+  from public, anon, authenticated;
+grant execute on function public.friends_state(boolean), public.friend_add(text), public.friend_ask(text), public.friend_answer(text, boolean),
+  public.friend_remove(text), public.game_invite(text, text, text), public.invite_answer(bigint, text) to authenticated;
+grant execute on function public.friend_peek(text) to anon, authenticated;
+
 -- ---------------------------------------------------------------- notifications (web push), for those who switch them on
 -- One line for each device a signed-in player switched notifications on: the address their browser gave for messages
 -- and its two keys, the language, the time zone, the hour of the Daily Yamb reminder (none: no reminder) and whether to
@@ -1186,6 +1425,8 @@ language sql stable security definer set search_path = '' as $$
                    join yamb.push_subs s on s.user_id = d.owner and s.duels and s.fails < 5 where not a.pushed)
       or exists (select 1 from yamb.waiting_games w join yamb.push_subs s on s.user_id = w.owner and s.fails < 5
                    where w.joined_at is not null and not w.pushed)
+      or exists (select 1 from yamb.game_invites g join yamb.push_subs s on s.user_id = g.to_id and s.fails < 5
+                   where not g.pushed and g.answer is null)
 $$;
 
 -- what is due now, each marked as handed over so it goes only once: test messages; the Daily reminders whose hour it is
@@ -1193,7 +1434,7 @@ $$;
 -- (only those of the last day: older ones are just marked). For the Edge Function push alone.
 create or replace function public.push_due() returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare a jsonb; b jsonb; c jsonb; j jsonb;
+declare a jsonb; b jsonb; c jsonb; j jsonb; v jsonb;
 begin
   with t as (update yamb.push_subs s set test = false where s.test returning s.endpoint, s.p256dh, s.auth, s.lang)
   select coalesce(jsonb_agg(jsonb_build_object('endpoint', t.endpoint, 'p256dh', t.p256dh, 'auth', t.auth, 'lang', t.lang, 'kind', 'test')), '[]'::jsonb)
@@ -1221,7 +1462,13 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'lang', s.lang, 'kind', 'join',
            'code', g.code, 'name', g.joined_name)), '[]'::jsonb)
   into j from got g join yamb.push_subs s on s.user_id = g.owner and s.fails < 5 where g.joined_at > now() - interval '10 minutes';
-  return a || b || c || j;
+  -- a friend's invite to a game (v12.5; only invites of the last 10 minutes: older ones are just marked)
+  with got as (update yamb.game_invites g set pushed = true where not g.pushed returning g.id, g.from_id, g.to_id, g.code, g.rules, g.at, g.answer)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'lang', s.lang, 'kind', 'invite',
+           'code', g.code, 'rules', g.rules, 'name', coalesce(nullif(p.name, ''), ''))), '[]'::jsonb)
+  into v from got g join yamb.push_subs s on s.user_id = g.to_id and s.fails < 5 left join public.profiles p on p.id = g.from_id
+  where g.answer is null and g.at > now() - interval '10 minutes';
+  return a || b || c || j || v;
 end $$;
 
 -- how the sending went: addresses that are gone (the browser no longer takes messages) are dropped, failures counted

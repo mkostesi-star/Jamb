@@ -1,4 +1,4 @@
-// Yamb Café: notifications (web push): the Daily reminder, duel results, and a player joining a waiting game.
+// Yamb Café: notifications (web push): the Daily reminder, duel results, a player joining a waiting game, and a friend inviting you to one.
 // Every minute the database checks whether anything is due (yamb.push_kick, run by pg_cron) and only then calls this
 // function. It asks the database for the messages (push_due hands each one over once), sends them to the phones' push
 // services, and reports the addresses that are gone (push_result). The game asks it for the public key (GET) when a
@@ -78,27 +78,33 @@ const T: Record<string, Record<string, string>> = {
   en: { dailyT: "Today's Daily Yamb is ready", dailyB: "Today's dice are on the table, the same for everyone.", dailyS: "{days} in a row. Today's dice are on the table.",
         duelT: "Your duel result is in", duelsT: "Duel results ({n})", duelB: "{name} {s} · you {m}.", won: "You win the duel.", lost: "{name} takes this one.",
         draw: "It's a draw.", friend: "A friend", testT: "Yamb Café", testB: "Notifications work. See you at the table!",
-        joinT: "A player is at the table", joinB: "{name} joined game {code}. You can start.", someone: "Someone" },
+        joinT: "A player is at the table", joinB: "{name} joined game {code}. You can start.", someone: "Someone",
+        inviteT: "{name} invites you to a game", inviteB: "Game {code}{rules}. Tap to join the table." },
   hr: { dailyT: "Dnevni Jamb te čeka", dailyB: "Današnje kocke su na stolu, iste za sve.", dailyS: "{days} zaredom. Današnje kocke su na stolu.",
         duelT: "Stigao je rezultat dvoboja", duelsT: "Rezultati dvoboja ({n})", duelB: "{name} {s} · ti {m}.", won: "Dvoboj je tvoj.", lost: "Ovaj put pobjeđuje {name}.",
         draw: "Neriješeno.", friend: "Prijatelj", testT: "Yamb Café", testB: "Obavijesti rade. Vidimo se za stolom!",
-        joinT: "Igrač je za stolom", joinB: "{name} je u igri {code}. Možete krenuti.", someone: "Netko" },
+        joinT: "Igrač je za stolom", joinB: "{name} je u igri {code}. Možete krenuti.", someone: "Netko",
+        inviteT: "{name} te zove na partiju", inviteB: "Igra {code}{rules}. Dodirni i sjedni za stol." },
   sr: { dailyT: "Dnevni Jamb te čeka", dailyB: "Današnje kocke su na stolu, iste za sve.", dailyS: "{days} zaredom. Današnje kocke su na stolu.",
         duelT: "Stigao je rezultat duela", duelsT: "Rezultati duela ({n})", duelB: "{name} {s} · ti {m}.", won: "Duel je tvoj.", lost: "Ovaj put pobeđuje {name}.",
         draw: "Nerešeno.", friend: "Prijatelj", testT: "Yamb Café", testB: "Obaveštenja rade. Vidimo se za stolom!",
-        joinT: "Igrač je za stolom", joinB: "{name} je u igri {code}. Možete da krenete.", someone: "Neko" },
+        joinT: "Igrač je za stolom", joinB: "{name} je u igri {code}. Možete da krenete.", someone: "Neko",
+        inviteT: "{name} te zove na partiju", inviteB: "Igra {code}{rules}. Dodirni i sedi za sto." },
   bs: { dailyT: "Dnevni Jamb te čeka", dailyB: "Današnje kocke su na stolu, iste za sve.", dailyS: "{days} zaredom. Današnje kocke su na stolu.",
         duelT: "Stigao je rezultat duela", duelsT: "Rezultati duela ({n})", duelB: "{name} {s} · ti {m}.", won: "Duel je tvoj.", lost: "Ovaj put pobjeđuje {name}.",
         draw: "Neriješeno.", friend: "Prijatelj", testT: "Yamb Café", testB: "Obavještenja rade. Vidimo se za stolom!",
-        joinT: "Igrač je za stolom", joinB: "{name} je u igri {code}. Možete krenuti.", someone: "Neko" },
+        joinT: "Igrač je za stolom", joinB: "{name} je u igri {code}. Možete krenuti.", someone: "Neko",
+        inviteT: "{name} te zove na partiju", inviteB: "Igra {code}{rules}. Dodirni i sjedni za sto." },
   sl: { dailyT: "Dnevni Jamb te čaka", dailyB: "Današnje kocke so na mizi, enake za vse.", dailyS: "{days} zapored. Današnje kocke so na mizi.",
         duelT: "Prišel je rezultat dvoboja", duelsT: "Rezultati dvobojev ({n})", duelB: "{name} {s} · ti {m}.", won: "Dvoboj je tvoj.", lost: "Tokrat zmaga {name}.",
         draw: "Neodločeno.", friend: "Prijatelj", testT: "Yamb Café", testB: "Obvestila delujejo. Se vidimo za mizo!",
-        joinT: "Igralec je za mizo", joinB: "{name} je v igri {code}. Lahko začnete.", someone: "Nekdo" },
+        joinT: "Igralec je za mizo", joinB: "{name} je v igri {code}. Lahko začnete.", someone: "Nekdo",
+        inviteT: "{name} te vabi na igro", inviteB: "Igra {code}{rules}. Tapni in prisedi k mizi." },
   de: { dailyT: "Dein Tages-Yamb wartet", dailyB: "Die Würfel von heute liegen auf dem Tisch, für alle dieselben.", dailyS: "{days} in Folge. Die Würfel von heute liegen bereit.",
         duelT: "Dein Duell-Ergebnis ist da", duelsT: "Duell-Ergebnisse ({n})", duelB: "{name} {s} · du {m}.", won: "Du gewinnst das Duell.", lost: "Diesmal gewinnt {name}.",
         draw: "Unentschieden.", friend: "Jemand", testT: "Yamb Café", testB: "Benachrichtigungen funktionieren. Bis gleich am Tisch!",
-        joinT: "Jemand sitzt am Tisch", joinB: "{name} ist im Spiel {code}. Ihr könnt anfangen.", someone: "Jemand" },
+        joinT: "Jemand sitzt am Tisch", joinB: "{name} ist im Spiel {code}. Ihr könnt anfangen.", someone: "Jemand",
+        inviteT: "{name} lädt dich zu einem Spiel ein", inviteB: "Spiel {code}{rules}. Tippe, um dich an den Tisch zu setzen." },
 };
 export function days(lang: string, n: number): string {
   const a = n % 10, b = n % 100;
@@ -120,17 +126,22 @@ export function message(x: any): { title: string; body: string; url: string; tag
     const name = String(x.name || "").trim() || L.someone, code = String(x.code || "").replace(/[^A-Z0-9]/g, "").slice(0, 5);
     return { title: L.joinT, body: fill(L.joinB, { name, code }), url: "/?game=" + code, tag: "join" };
   }
+  if (x.kind === "invite") {
+    const name = String(x.name || "").trim().slice(0, 40) || L.someone, code = String(x.code || "").replace(/[^A-Z0-9]/g, "").slice(0, 5);
+    const rules = String(x.rules || "").replace(/[<>]/g, "").trim().slice(0, 40);
+    return { title: fill(L.inviteT, { name }), body: fill(L.inviteB, { code, rules: rules ? " · " + rules : "" }), url: "/?game=" + code + "&inv=1", tag: "invite-" + code };
+  }
   return { title: L.testT, body: L.testB, url: "/", tag: "test" };
 }
 // how long a push service keeps trying a phone that is off: a reminder is stale after a few hours, a duel result is not
-const TTL: Record<string, number> = { daily: 4 * 3600, duel: 2 * 86400, test: 600, join: 600 };
+const TTL: Record<string, number> = { daily: 4 * 3600, duel: 2 * 86400, test: 600, join: 600, invite: 900 };
 
 export async function sendOne(x: any, pub: string, key: CryptoKey): Promise<"ok" | "gone" | "failed"> {
   try {
     const body = await encrypt(x.p256dh, x.auth, JSON.stringify(message(x)));
     const r = await fetch(x.endpoint, { method: "POST", body, headers: {
       Authorization: await vapidHeader(x.endpoint, pub, key), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
-      TTL: String(TTL[x.kind] ?? 3600), Urgency: x.kind === "test" || x.kind === "join" ? "high" : "normal", Topic: String(x.kind || "yamb"),
+      TTL: String(TTL[x.kind] ?? 3600), Urgency: x.kind === "test" || x.kind === "join" || x.kind === "invite" ? "high" : "normal", Topic: String(x.kind || "yamb"),
     } });
     try { await r.arrayBuffer(); } catch (_) { /* nothing to read */ }
     if (r.status === 404 || r.status === 410) return "gone";
