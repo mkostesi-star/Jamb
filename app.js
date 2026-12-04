@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.3';
+const VERSION='v12.4';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1148,6 +1148,7 @@ function renderGame(){
       <span class="sring">${seatFace(i)}</span><span class="cn">${esc(name(i))}</span><span class="cs">${fmt(sc)}</span></button>`;
   }).join('');
   const waiting=g.mode==='online'&&g.status==='waiting';
+  const ow=$('game').querySelector('.sheetWrap.tight'),keepTop=ow?ow.scrollTop:0;   /* a sheet in its own box keeps where it was scrolled to */
   $('game').innerHTML=`<div class="wrap">
     <header class="gtop"><button type="button" class="ibtn" data-act="exit" aria-label="${esc(t('exit'))}">${ICON.back}</button><div class="chips table n${Math.min(n,6)}">${chips}</div>
       <button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></header>
@@ -1155,6 +1156,7 @@ function renderGame(){
     ${sideLayout()?'':`<div class="bubbleRow over" id="bubbleRow">${bubbleTop()}</div>`}
     ${waiting?lobbyCardHTML(g):`${peekBarHTML()}<div class="sheetWrap"><div class="paper" aria-label="${esc(t('sheetOf',{name:name(view)}))}">${sheetHTML(view)}</div></div>`}
   </div>`;
+  if(keepTop){const w=$('game').querySelector('.sheetWrap');if(w){w.classList.add('tight');w.style.setProperty('--sheet-h',ow.style.getPropertyValue('--sheet-h'));w.scrollTop=keepTop;}}
   if(!sideLayout()&&$('bubbleRow')&&$('bubbleRow').firstChild){fitBubble();placeBubble();}
 }
 /* a seat's portrait: the character for a computer, your own portrait on your phone, the painted portrait another
@@ -1397,6 +1399,8 @@ function stabTray(){
   if(ti.classList.contains('bare'))h+=30+(parseFloat(getComputedStyle(ti).rowGap)||8);
   if(h>ui.trayMax)ui.trayMax=h;
   ti.style.minHeight=ui.trayMax+'px';
+  /* the reactions panel opens upward; with no room above its button (the waiting room on a computer) it opens downward */
+  const ep=tr.querySelector('.emopop');if(ep&&ep.getBoundingClientRect().top<8)ep.classList.add('down');
 }
 function sidePanel(){
   const root=document.documentElement;
@@ -1417,7 +1421,9 @@ function applyZoom(){
   const paper=document.querySelector('#game .paper');if(!paper)return;
   paper.style.setProperty('--z','1');
   const tb=paper.querySelector('table'),tr=$('tray');if(!tb)return;
-  const top=paper.getBoundingClientRect().top+window.scrollY,trayH=tr&&!tr.hidden&&!sideLayout()?tr.offsetHeight:0;
+  const sw=paper.closest('.sheetWrap'),swPad=sw?parseFloat(getComputedStyle(sw).paddingTop)||0:0;
+  /* measured from the sheet's box, not the sheet, which moves up when the box is scrolled */
+  const top=(sw?sw.getBoundingClientRect().top+swPad:paper.getBoundingClientRect().top)+window.scrollY,trayH=tr&&!tr.hidden&&!sideLayout()?tr.offsetHeight:0;
   const avail=window.innerHeight-top-trayH-22,h=tb.offsetHeight||1;
   const side=sideLayout(),fit=Math.max(.6,Math.min(side?1.9:1.25,avail/h)),z=zoomMode();/* below 0.6 the text gets too small to read; the sheet scrolls instead */
   /* phone: Fit shows the whole board, the other two make it bigger and it scrolls. Desktop: Fit already fills the
@@ -1425,6 +1431,19 @@ function applyZoom(){
   const v=side?(z==='huge'?Math.min(3,fit*1.5):z==='large'?Math.min(2.5,fit*1.22):fit)
     :z==='huge'?Math.min(2,Math.max(1.3,fit*1.6)):z==='large'?Math.min(1.6,Math.max(1,fit*1.25)):fit;
   paper.style.setProperty('--z',v.toFixed(3));
+  /* A short phone (an iPhone mini or SE, a browser with its bars showing) can't fit a big sheet even at the smallest
+     readable size. Then the sheet scrolls in its own box between the seats and the tray, so no row is ever hidden
+     behind the tray and the seats stay on screen; the page itself doesn't move. */
+  const wrap=sw;
+  if(wrap){
+    const tight=!side&&z==='fit'&&top+tb.offsetHeight>window.innerHeight-trayH-4;   /* measured: the rows don't shrink exactly with --z */
+    wrap.classList.toggle('tight',tight);
+    if(tight){
+      const wt=wrap.getBoundingClientRect().top+window.scrollY;
+      wrap.style.setProperty('--sheet-h',Math.max(140,Math.floor(window.innerHeight-wt-trayH-6))+'px');
+      if(window.scrollY)window.scrollTo(0,0);
+    }else wrap.style.removeProperty('--sheet-h');
+  }
 }
 window.addEventListener('resize',()=>{if(screen!=='game')return;if(ui.side!==sideLayout()){ui.side=sideLayout();render();return;}applyZoom();sidePanel();});
 /* Totals count up and the chip bumps when a player scores. */

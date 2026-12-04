@@ -1103,6 +1103,31 @@ const toYamb=s=>typeof s==='string'?s.replace(/\bJamb/g,'Yamb').replace(/\bJAMB/
 /* v8.4: six languages. Macedonian and Serbian Cyrillic were dropped; the Macedonian texts above are no longer used. */
 delete D.mk;
 
+/* v12.4: the testers' guide in Serbian, Slovenian and German (until now English there) */
+const N124={
+sr:{tsTitle:'Za testere',tsLine:'Šta isprobati ove nedelje',
+  tsLead:'Hvala što pomažeš! Svake nedelje ima par stvari za isprobati, bez obaveze: igraj koliko i kad ti odgovara. Ako nešto zapne ili ti se ne sviđa, javi preko Pošalji utisak. Prve dve nedelje igraš besplatnu igru, kao i svi, a Plus ti se uključuje sam u trećoj nedelji.',
+  tsWeek:'{n}. nedelja',tsNow:'ove nedelje',
+  tsW1:'Prijavi se preko Google-a (tvoj profil, gore desno)|Zaigraj Dnevni Jamb kad stigneš i baci pogled na rang-listu|Odigraj partiju protiv računara, možda sa dva protivnika|Ako želiš, dodaj igru na početni ekran telefona i uključi podsetnik za Dnevni Jamb (Podešavanja → Obaveštenja)|Javi kako ti izgleda i radi na telefonu',
+  tsW2:'Postavi Sto prijatelja i pozovi koga želiš|Zaigraj s nekim uživo: na istom telefonu ili svako na svom|Pošalji nekome duel: rezultat ti stiže sam|Probaj prave kockice: igra je samo beležnica|Javi da li je igranje s drugima jasno',
+  tsW3:'Tvoj Plus je uključen, hvala ti! Probaj Profesora|Ponovi današnji Dnevni Jamb ili odigraj neki propušteni dan|Izaberi portret koji ti se sviđa|Ako želiš, zakači se na Zid stalnih gostiju|Javi šta misliš o Plusu: da li bi ga platio i koliko?',
+  tsW4:'Igraj kako ti odgovara|Baci pogled na Rekorde|Za kraj, ako stigneš: par reči i zvezdice, šta prvo popraviti i da li bi preporučio igru'},
+sl:{tsTitle:'Za preizkuševalce',tsLine:'Kaj preizkusiti ta teden',
+  tsLead:'Hvala, da pomagaš! Vsak teden prinese nekaj stvari za preizkus, brez obveznosti: igraj, kolikor in kadar ti ustreza. Če se kaj zatakne ali ti ni všeč, mi sporoči prek Pošlji mnenje. Prva dva tedna igraš brezplačno igro, kot vsi, Plus pa se ti sam vklopi v tretjem tednu.',
+  tsWeek:'{n}. teden',tsNow:'ta teden',
+  tsW1:'Prijavi se z Googlom (tvoj profil, desno zgoraj)|Ko utegneš, zaigraj Dnevni Jamb in poglej lestvico|Odigraj igro proti računalniku, morda z dvema nasprotnikoma|Če želiš, dodaj igro na začetni zaslon telefona in vklopi opomnik za Dnevni Jamb (Nastavitve → Obvestila)|Sporoči, kako igra izgleda in deluje na tvojem telefonu',
+  tsW2:'Pripravi Mizo prijateljev in povabi, koga želiš|Zaigraj z nekom v živo: na enem telefonu ali vsak na svojem|Pošlji nekomu dvoboj: rezultat ti pride sam|Preizkusi prave kocke: igra je le zapisnik|Sporoči, ali je igranje z drugimi jasno',
+  tsW3:'Tvoj Plus je vklopljen, hvala! Preizkusi Profesorja|Ponovi današnji Dnevni Jamb ali odigraj zamujen dan|Izberi portret, ki ti je všeč|Če želiš, se pripni na Steno stalnih gostov|Sporoči, kaj misliš o Plusu: bi ga plačal in koliko?',
+  tsW4:'Igraj, kakor ti ustreza|Poglej svoje Rekorde|Za konec, če utegneš: nekaj besed in zvezdic, kaj najprej popraviti in ali bi igro priporočil'},
+de:{tsTitle:'Für Tester',tsLine:'Was du diese Woche ausprobieren kannst',
+  tsLead:'Danke, dass du hilfst! Jede Woche gibt es ein paar Dinge zum Ausprobieren, ganz ohne Druck: Spiel so viel und wann du magst. Wenn etwas hakt oder dir nicht gefällt, sag es mir über Feedback senden. In den ersten zwei Wochen spielst du das kostenlose Spiel wie alle anderen; dein Plus schaltet sich in Woche 3 von selbst ein.',
+  tsWeek:'Woche {n}',tsNow:'diese Woche',
+  tsW1:'Melde dich mit Google an (dein Profil, oben rechts)|Spiel den Tages-Yamb, wenn du Zeit hast, und schau dir die Bestenliste an|Spiel eine Partie gegen den Computer, vielleicht mit zwei Gegnern|Wenn du magst, leg das Spiel auf den Startbildschirm und schalte die Erinnerung an den Tages-Yamb ein (Einstellungen → Benachrichtigungen)|Sag mir, wie es auf deinem Handy aussieht und läuft',
+  tsW2:'Richte einen Freundestisch ein und lade ein, wen du willst|Spiel live mit jemandem: an einem Handy oder jeder am eigenen|Schick jemandem ein Freundesduell: das Ergebnis kommt von selbst zu dir zurück|Probier echte Würfel: das Spiel ist nur der Spielblock|Sag mir, ob das Spielen mit anderen klar ist',
+  tsW3:'Dein Plus ist an, danke! Probier den Professor|Spiel den heutigen Tages-Yamb noch einmal oder einen verpassten Tag|Such dir ein Porträt aus, das dir gefällt|Wenn du magst, pinn dich an die Wand der Stammgäste|Sag mir, was du von Plus hältst: Würdest du dafür zahlen, und wie viel?',
+  tsW4:'Spiel, wie du magst|Schau dir deine Rekorde an|Zum Schluss, wenn du Zeit hast: ein paar Worte und Sterne, was zuerst verbessert werden sollte und ob du das Spiel weiterempfehlen würdest'}
+};
+for(const l in N124)if(D[l])Object.assign(D[l],N124[l]);
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},

@@ -190,6 +190,11 @@ button{cursor:pointer}
 
 /* score sheet: a café chalkboard in a wooden frame. --z scales every row and font (Fit, Large, Huge). */
 .sheetWrap{padding-top:10px;padding-bottom:calc(var(--tray-h,260px) + 20px)}
+.sheetWrap.tight{max-height:var(--sheet-h);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent)}   /* the last rows fade out: there is more below */
+.sheetWrap.tight::-webkit-scrollbar{display:none}
+.sheetWrap.tight{padding-top:0;margin-top:10px}   /* the header row sticks to the box's very top, with nothing peeking above it */
+.sheetWrap.tight thead th{top:0}
 .paper{--z:1;--slate:#1E2924;--chalk:#ECEEE6;--chalk-dim:rgba(236,238,230,.6);--chalk-line:rgba(236,238,230,.15);--chalk-strong:rgba(236,238,230,.42);--chalk-y:#FFE27A;
   position:relative;color:var(--chalk);border-radius:5px;background-color:var(--slate);
   background-image:radial-gradient(120% 70% at 25% 12%,rgba(255,255,255,.07),transparent 60%),radial-gradient(90% 60% at 85% 95%,rgba(255,255,255,.05),transparent 60%),repeating-linear-gradient(112deg,rgba(255,255,255,.016) 0 2px,transparent 2px 7px);
@@ -497,6 +502,7 @@ button.pressing:not(:disabled){scale:.95;filter:brightness(.93);transition-durat
 .emobtn.open{background:var(--cream);color:var(--text)}
 .emobtn.cool{opacity:.45}
 .emopop{position:absolute;right:0;bottom:calc(100% + 10px);z-index:30;width:min(282px,calc(100vw - 32px));display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px;border-radius:14px;background:var(--slip);box-shadow:0 14px 30px -8px rgba(0,0,0,.6);animation:pop .18s ease-out;text-transform:none;letter-spacing:0}
+.emopop.down{bottom:auto;top:calc(100% + 10px)}
 .emopop button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;padding:6px 2px 7px;border:0;border-radius:10px;background:#FFFDF6;box-shadow:inset 0 0 0 1px var(--line);color:var(--text)}
 .emopop button:disabled{opacity:.4}
 .emopop .es{width:58px;height:58px;transition:transform .15s ease-out;-webkit-user-drag:none}
@@ -515,13 +521,15 @@ button.pressing:not(:disabled){scale:.95;filter:brightness(.93);transition-durat
 .keys kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 2px;border:1px solid var(--cream-line);border-radius:4px;font:600 11px var(--f-ui);color:var(--cream)}
 .colh{all:unset;display:block;width:100%;cursor:pointer;text-align:center;border-radius:6px}
 .colh:focus-visible{outline:2px solid var(--chalk-y);outline-offset:1px}
-.tipcard{position:absolute;left:0;right:0;bottom:calc(100% + 10px);width:min(528px,calc(100% - 32px));margin:0 auto;box-sizing:border-box;display:flex;align-items:center;gap:12px;
+.tipcard{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;width:min(528px,calc(100% - 32px));margin:0 auto;box-sizing:border-box;display:flex;align-items:center;gap:12px;
   padding:12px 12px 12px 16px;border-radius:12px;background:#FBF6EA;color:var(--text);box-shadow:0 10px 26px -8px rgba(0,0,0,.55);animation:tipIn .35s cubic-bezier(.2,.9,.25,1) both}
 .tipcard p{margin:0;flex:1;font:500 15px/1.38 var(--f-ui)}
 .tipcard .sbtn{flex:none;background:var(--text);color:var(--slip)}
 .tipcard.inline{position:static;width:auto;margin:0 0 12px;box-shadow:none;border:1.5px dashed var(--line-strong);animation:none}
 @keyframes tipIn{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 @media (prefers-reduced-motion:reduce){.tipcard{animation:none}}
+/* v12.4 the tip sits over the Roll button: kept to three short lines on a narrow phone, so the cups stay in view */
+@media (max-width:430px){.tipcard{bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:8px 8px 8px 13px;gap:9px}.tipcard p{font-size:13.5px;line-height:1.28}.tipcard .sbtn{padding-inline:12px;min-height:36px;font-size:14px}}
 @media (max-height:800px){
   .bubbleRow{margin-bottom:4px}
   .bubbleRow .cmini.big{width:42px;height:42px}
@@ -787,6 +795,16 @@ button.pressing:not(:disabled){scale:.95;filter:brightness(.93);transition-durat
 .tray .hint .tipT{color:#F2D37C}
 .drow .die.ghost{outline-offset:1px}
 @media (max-height:720px){.dice{--df:clamp(44px,13.4vw,58px)}.dice.six{--df:clamp(38px,11.6vw,50px)}}
+/* v12.4 short phones (an iPhone mini or SE, a browser with its bars showing): smaller seats, cups and Roll button,
+   so more of the sheet shows above the tray */
+@media (max-height:680px) and (max-width:999px){
+  .dice{--df:clamp(40px,12vw,52px)}.dice.six{--df:clamp(36px,10.4vw,46px)}
+  .glass{min-height:46px}.glass b{font-size:19px}
+  .tray{padding-top:4px}
+  .chips.table .chip.seat .sring,.chips.table .chip.seat .sface{width:36px;height:36px}
+  .chips.table .chip.seat .cs{font-size:16px}
+  .gtop{padding-block:calc(6px + env(safe-area-inset-top,0px)) 4px}
+}
 @media (min-width:1000px) and (min-aspect-ratio:4/3){
   .dice{--df:clamp(64px,min(7vw,12.5vh),136px)}
   .dice.six{--df:clamp(56px,min(6vw,10.6vh),118px)}
@@ -1190,15 +1208,15 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1230"></script>
-<script src="ai.js?v=1230"></script>
-<script src="i18n.js?v=1230"></script>
-<script src="audio.js?v=1230"></script>
-<script src="music.js?v=1230"></script>
-<script src="fx.js?v=1230"></script>
-<script src="scan.js?v=1230"></script>
-<script src="vendor/supabase.js?v=1230" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1230"></script>
-<script src="app.js?v=1230"></script>
+<script src="engine.js?v=1240"></script>
+<script src="ai.js?v=1240"></script>
+<script src="i18n.js?v=1240"></script>
+<script src="audio.js?v=1240"></script>
+<script src="music.js?v=1240"></script>
+<script src="fx.js?v=1240"></script>
+<script src="scan.js?v=1240"></script>
+<script src="vendor/supabase.js?v=1240" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1240"></script>
+<script src="app.js?v=1240"></script>
 </body>
 </html>
