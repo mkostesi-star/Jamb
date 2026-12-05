@@ -644,6 +644,8 @@ create table if not exists yamb.gift_codes (
 alter table yamb.gift_codes add column if not exists starts date;   -- Plus from this day (null: at once)
 revoke all on yamb.friend_tables, yamb.friend_seats, yamb.invites, yamb.badges, yamb.gift_codes from public, anon, authenticated;
 
+-- v12.8: only purchases in the live shop count. A purchase in Polar's test shop (?plus=test, a public test card) gives
+-- Plus only to an admin, so the owner can still try the checkout before and after launch.
 -- whether a player has Plus, since when, and the thank-you pin (paid more than the €4.99 minimum; a buyer in Europe
 -- pays VAT inside the price, so the test is on the amount before tax: €5.20 is above any VAT share of €4.99 and below
 -- any VAT share of €6.99)
@@ -659,13 +661,15 @@ language sql stable security definer set search_path = '' as $$
   left join lateral (select g.user_id is not null and (g.starts is null or g.starts <= (now() at time zone 'utc')::date) as act,
                             case when g.user_id is not null then greatest(g.created_at, g.starts::timestamp at time zone 'utc') end as since) ga on true
   left join lateral (select min(x.paid_at) as since, bool_or(x.net - x.refunded >= 520) as pin from yamb.orders x
-                     where x.user_id = p_user and x.status in ('paid', 'partially_refunded') and x.net - x.refunded > 0) o on true
+                     where x.user_id = p_user and x.status in ('paid', 'partially_refunded') and x.net - x.refunded > 0
+                       and (x.env = 'live' or exists (select 1 from yamb.admins ad where ad.user_id = p_user))) o on true
 $$;
 
 create or replace function yamb.has_plus(p_user uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from yamb.plus_gifts g where g.user_id = p_user and (g.starts is null or g.starts <= (now() at time zone 'utc')::date))
-      or exists (select 1 from yamb.orders x where x.user_id = p_user and x.status in ('paid', 'partially_refunded') and x.net - x.refunded > 0)
+      or exists (select 1 from yamb.orders x where x.user_id = p_user and x.status in ('paid', 'partially_refunded') and x.net - x.refunded > 0
+                   and (x.env = 'live' or exists (select 1 from yamb.admins ad where ad.user_id = p_user)))
 $$;
 
 -- on or off: the player's portrait on the regulars' wall and the Plus mark beside their name on the high scores

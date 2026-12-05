@@ -89,7 +89,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
 
     // ---- 4. the badges: Šef sale, Plus with the thank-you pin, shown on the profile, the records and at the table
     await sql(`insert into yamb.badges (user_id, badge) select id, 'host' from auth.users where email='ana@example.com'`);
-    await sql(`insert into yamb.orders (id, user_id, env, status, net, tax, total) select 'ord_ana', id, 'sandbox', 'paid', 559, 140, 699 from auth.users where email='ana@example.com'`);
+    await sql(`insert into yamb.orders (id, user_id, env, status, net, tax, total) select 'ord_ana', id, 'live', 'paid', 559, 140, 699 from auth.users where email='ana@example.com'`);
     await sql(`update public.profiles set wall = true, avatar = 'p04' where id = (select id from auth.users where email='ana@example.com')`);
     await home(a);await a.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d&&s.d.host&&s.d.plus&&s.d.plus.pin;},null,{timeout:20000}).catch(()=>{});
     await a.evaluate(()=>window.__jamb.cloud.state&&0);

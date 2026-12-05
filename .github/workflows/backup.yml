@@ -1,0 +1,61 @@
+# Nightly copy of the Supabase database (v12.8), locked with a passphrase and kept in Cloudflare R2 for 30 days.
+# The repository is public, so nothing secret is ever in this file or in the run's log: the connection string, the
+# passphrase and the R2 keys live in the repository's secrets (Settings → Secrets and variables → Actions), put there by
+# the owner. Restore: see tools/backup/README.md.
+name: Nightly database backup
+on:
+  schedule:
+    - cron: '17 2 * * *'        # 02:17 UTC every night (03:17 in Zagreb in winter)
+  workflow_dispatch: {}          # "Run workflow" by hand, for the first try
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - name: Check that the secrets are set
+        run: |
+          for v in DB_URL PASSPHRASE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT R2_BUCKET; do
+            if [ -z "${!v}" ]; then echo "::error::secret for $v is missing"; exit 1; fi
+          done
+      - name: Install the Postgres 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get -qq update && sudo apt-get -qq install -y postgresql-client-17 >/dev/null
+      - name: Dump, lock and upload
+        run: |
+          set -euo pipefail
+          day=$(date -u +%F)
+          f="yamb-$day.dump.gpg"
+          # the app's own data (auth = accounts, public and yamb = everything the game keeps), in Postgres' own format
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=auth --schema=public --schema=yamb \
+            | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o "$f" 3<<<"$PASSPHRASE"
+          size=$(stat -c %s "$f")
+          if [ "$size" -lt 10000 ]; then echo "::error::the backup is only $size bytes"; exit 1; fi
+          aws s3 cp "$f" "s3://$R2_BUCKET/db/$f" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          echo "uploaded $f ($size bytes)"
+      - name: Keep the last 30 nights
+        run: |
+          set -euo pipefail
+          cut=$(date -u -d '30 days ago' +%F)
+          aws s3 ls "s3://$R2_BUCKET/db/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | while read -r k; do
+            d=${k#yamb-}; d=${d%%.dump.gpg}
+            if [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && [[ "$d" < "$cut" ]]; then
+              aws s3 rm "s3://$R2_BUCKET/db/$k" --endpoint-url "$R2_ENDPOINT" --only-show-errors && echo "removed $k"
+            fi
+          done
