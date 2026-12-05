@@ -1208,17 +1208,24 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
 .invbtns .sbtn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
 @keyframes invIn{from{opacity:0;translate:-50% 14px}to{opacity:1;translate:-50% 0}}
 @media (prefers-reduced-motion:reduce){.invcard{animation:none}}
-/* v12.6 the friends button in the corner and the panel that slides up */
-.frfab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:55;display:flex;align-items:center;gap:8px;
-  min-height:48px;padding:6px 16px 6px 8px;border:0;border-radius:999px;background:var(--text);color:#FBF6EA;font:700 14.5px var(--f-ui);box-shadow:0 10px 24px -8px rgba(0,0,0,.55);cursor:pointer}
+/* v12.7 the friends bubble in the corner (like the chat heads of other games): round, a friend's face, how many are here */
+.frfab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:55;width:62px;height:62px;padding:0;border:0;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#3C8C8F,#1F5457 70%);color:#FBF6EA;box-shadow:0 0 0 3px #FBF6EA,0 12px 26px -8px rgba(0,0,0,.6);cursor:pointer;animation:fabIn .4s cubic-bezier(.2,1.4,.4,1) both}
 .frfab[hidden]{display:none}
-.frfab .fabico{width:26px;height:26px;margin-left:6px}
-.fabfaces{display:flex}
-.ptr.fab{width:34px;height:34px;margin:0 0 0 -10px;box-shadow:0 0 0 2px var(--text)}
-.fabfaces .ptr.fab:first-child{margin-left:0}
-.ptr.fab b{font-size:15px}
-.fabbadge{position:absolute;top:-4px;right:-2px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--terra,#C25A3C);color:#fff;font:700 12px/20px var(--f-ui);font-style:normal;text-align:center}
-.fabdot{position:absolute;left:34px;bottom:6px;box-shadow:0 0 0 2px var(--text)}
+.frfab:active{scale:.94}
+.fabin{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden}
+.frfab .fabico{width:30px;height:30px}
+.fabfaces{display:grid;place-items:center;width:100%;height:100%}
+.ptr.fab{width:62px;height:62px;margin:0;box-shadow:none}
+.fabfaces.n2{grid-template-columns:1fr 1fr}.fabfaces.n2 .ptr.fab{width:31px;height:62px;border-radius:0}
+.fabfaces.n2 .ptr.fab img{object-fit:cover;width:62px;height:62px}
+.ptr.fab b{font-size:26px}
+.fabhere{position:absolute;left:-6px;bottom:-4px;display:flex;align-items:center;gap:4px;padding:2px 7px 2px 4px;border-radius:12px;background:#FBF6EA;color:#2E7D4F;font:800 13px/18px var(--f-ui);font-style:normal;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.fabhere .frdot{width:9px;height:9px}
+.fabbadge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#D9452B;color:#fff;font:800 12.5px/22px var(--f-ui);font-style:normal;text-align:center;box-shadow:0 0 0 2px #FBF6EA}
+@keyframes fabIn{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){.frfab{animation:none}}
+.frsub{margin:-8px 0 10px;font:400 18px/1.25 var(--f-hand);color:var(--muted)}
 .panel.k-frpanel{max-height:min(68vh,620px);padding-top:6px;transition:max-height .25s ease}
 .panel.k-frpanel.tall{max-height:calc(100% - 24px - env(safe-area-inset-top,0px))}
 .frgrip{display:block;width:100%;height:20px;border:0;background:none;cursor:pointer;padding:6px 0}
@@ -1262,15 +1269,15 @@ body:has(.frfab:not([hidden])) .homeIn{padding-bottom:72px}
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1260"></script>
-<script src="ai.js?v=1260"></script>
-<script src="i18n.js?v=1260"></script>
-<script src="audio.js?v=1260"></script>
-<script src="music.js?v=1260"></script>
-<script src="fx.js?v=1260"></script>
-<script src="scan.js?v=1260"></script>
-<script src="vendor/supabase.js?v=1260" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1260"></script>
-<script src="app.js?v=1260"></script>
+<script src="engine.js?v=1270"></script>
+<script src="ai.js?v=1270"></script>
+<script src="i18n.js?v=1270"></script>
+<script src="audio.js?v=1270"></script>
+<script src="music.js?v=1270"></script>
+<script src="fx.js?v=1270"></script>
+<script src="scan.js?v=1270"></script>
+<script src="vendor/supabase.js?v=1270" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1270"></script>
+<script src="app.js?v=1270"></script>
 </body>
 </html>

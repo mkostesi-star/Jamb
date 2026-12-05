@@ -10,11 +10,16 @@ html,body{margin:0;width:1376px;height:722px;overflow:hidden;background:#F2E9D6}
   white-space:nowrap;font:800 176px/1 'Fraunces',Georgia,serif;letter-spacing:.012em;color:#F4E7C6;
   text-shadow:0 .012em 0 #E2C574,0 .024em 0 #C9A24B,0 .036em 0 #B38A36,0 .048em 0 #97742C,0 .06em 0 #7A5D23,0 .1em .12em rgba(10,20,22,.55)}
 .cup{position:absolute;left:36.30%;top:34.05%;width:63.7px;transform:translate(-38.3%,-50%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
-  background:radial-gradient(60% 50% at 30% 35%,rgba(255,255,255,.07),transparent 70%),radial-gradient(40% 40% at 75% 70%,rgba(255,255,255,.05),transparent 70%),#2B3735;
-  box-shadow:inset 0 0 18px rgba(0,0,0,.45)}
+.cap{position:absolute;left:50%;bottom:44px;translate:-50% 0;padding:22px 46px 26px;border-radius:22px;background:#FBF6EA;color:#2A1D12;text-align:center;
+  box-shadow:0 18px 40px -12px rgba(0,0,0,.6);font:800 64px/1.05 'Fraunces',Georgia,serif;white-space:nowrap}
+.cap small{display:block;margin-top:8px;font:600 30px/1.2 Georgia,serif;color:#C25A3C;letter-spacing:.02em}
+.cap:empty{display:none}
 </style></head><body>
 <div class="shop"><img class="pic" src="../../art/shop/wide-1376.webp"><span class="sign" id="sign">Yamb Café</span><img class="cup" src="../../art/cup/1.webp"></div>
+<div class="cap" id="cap"></div>
 <script>
+/* ?c=headline&s=small line: an invite's own picture (v12.7) */
+{const q=new URLSearchParams(location.search),c=q.get('c');if(c)document.getElementById('cap').innerHTML=c.replace(/</g,'&lt;')+(q.get('s')?'<small>'+q.get('s').replace(/</g,'&lt;')+'</small>':'');}
 // the same mapping as fitSign() in app.js, for the wide picture (1376 x 768)
 const Q=[[0.08648,0.16732],[0.37718,0.11849],[0.37791,0.22786],[0.08721,0.26367]],W=1376,H=768,sg=document.getElementById('sign');
 function fit(){

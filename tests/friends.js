@@ -270,14 +270,16 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     // ---- 12. friends: a friend link, who is in the café now, and an invite to a game with fixed answers
     {
     const le=await device('lea'),mx=await device('max');
-    await home(le);await le.click('[data-act=open][data-k=prijatelji]');await waitKind(le,'prijatelji');
-    ok(/prijava/i.test(await panel(le))&&await le.$('.gbtn[data-act=signin]')!==null,'signed out, Prijatelji ask for sign-in');
+    await home(le);await le.click('#frfab');await waitKind(le,'frpanel');
+    ok(/prijava/i.test(await panel(le))&&await le.$('.gbtn[data-act=signin]')!==null,'signed out, the friends bubble is there and asks for sign-in');
     await signIn(le,'lea@example.com','Lea');
-    await waitKind(le,'prijatelji');await le.waitForSelector('#panel .ftcode b',{timeout:15000});
+    await waitKind(le,'frpanel');await le.waitForSelector('#panel [data-act=open][data-k=prijatelji]',{timeout:15000});
+    ok(/Tvoje društvo za kavu/.test(await panel(le))&&/Još nemaš prijatelja/.test(await panel(le)),'after sign-in Lea is back on the friends panel: Tvoje društvo za kavu, no friends yet');
+    await le.click('#panel [data-act=open][data-k=prijatelji]');await waitKind(le,'prijatelji');await le.waitForSelector('#panel .ftcode b',{timeout:15000});
     const fcode=await le.$eval('#panel .ftcode b',e=>e.textContent);
-    ok(/^[A-HJ-NP-Z2-9]{6}$/.test(fcode)&&/Još nemaš prijatelja/.test(await panel(le)),'after sign-in Lea is back on Prijatelji, with her code '+fcode+' and no friends yet');
+    ok(/^[A-HJ-NP-Z2-9]{6}$/.test(fcode)&&/Još nemaš prijatelja/.test(await panel(le)),'"Dodaj prijatelje" shows her link and her code '+fcode);
     await shot(le,'fr1_empty');
-    await home(mx,'?pr='+fcode);await waitKind(mx,'prIn');await mx.waitForSelector('#panel .ftname',{timeout:15000});
+    await home(mx,'p/?pr='+fcode);await waitKind(mx,'prIn');await mx.waitForSelector('#panel .ftname',{timeout:15000});
     let txt=await panel(mx);
     ok(/Lea/.test(txt)&&await mx.$('.gbtn[data-act=signin]')!==null,'Max opens Lea\'s friend link: her name, and sign-in',txt);
     await shot(mx,'fr2_link');
@@ -288,7 +290,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await le.waitForFunction(()=>{const li=document.querySelector('#panel .frlist li.here');return li&&/Max/.test(li.innerText);},null,{timeout:15000});
     ok(/u kafiću/.test(await le.$eval('#panel .frlist li.here',e=>e.innerText)),'Lea sees Max, in the café now');
     await shot(le,'fr3_here');
-    await home(le);await le.waitForFunction(()=>/u kafiću/.test(document.querySelector('.mline[data-k=prijatelji] .frnow')?.innerText||''),null,{timeout:15000})
+    await home(le);await le.waitForFunction(()=>(document.querySelector('#frfab .fabhere')?.innerText||'').trim()==='1',null,{timeout:15000})
       .then(()=>ok(true,'the home screen shows a friend in the café'),()=>ok(false,'the home screen shows a friend in the café'));
     // Lea hosts a game and calls Max from the waiting room
     await le.click('[data-act=open][data-k=friends]');await le.click('.panel [data-act=open][data-k=online]');await le.waitForSelector('[data-act=host]');
@@ -319,7 +321,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await mx.click('.tagcard [data-act=open][data-k=online]');await waitKind(mx,'online');await mx.click('#panel [data-act=endsaved]');
     if(await kind(le)!=='online'){await le.click('.tagcard [data-act=open][data-k=online]');await waitKind(le,'online');}await le.click('#panel [data-act=endsaved]');
     await le.evaluate(()=>window.__jamb.frNow());
-    await le.waitForFunction(()=>{const f=document.getElementById('frfab');return f&&!f.hidden&&/u kafiću/.test(f.innerText);},null,{timeout:15000});
+    await le.waitForFunction(()=>{const f=document.getElementById('frfab');return f&&!f.hidden&&(f.querySelector('.fabhere')?.innerText||'').trim()==='1'&&/u kafiću/.test(f.getAttribute('aria-label'));},null,{timeout:15000});
     ok(true,'Lea\'s home screen has the friends button in the corner: 1 in the café');
     await shot(le,'fr6_fab');
     await le.click('#frfab');await waitKind(le,'frpanel');await le.waitForSelector('#panel [data-act=frpick]',{timeout:15000});
@@ -370,7 +372,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     ok(true,'Igraj starts Lea\'s duel on Max\'s phone');
     await mx.click('.ibtn[data-act=exit]');
     // Max removes Lea
-    await mx.waitForSelector('[data-act=open][data-k=prijatelji]',{timeout:15000});await mx.click('[data-act=open][data-k=prijatelji]');await waitKind(mx,'prijatelji');await mx.waitForSelector('#panel .frrm',{timeout:15000});
+    await mx.waitForSelector('#frfab:not([hidden])',{timeout:15000});await mx.click('#frfab');await waitKind(mx,'frpanel');await mx.click('#panel [data-act=open][data-k=prijatelji]');await waitKind(mx,'prijatelji');await mx.waitForSelector('#panel .frrm',{timeout:15000});
     await mx.click('#panel .frrm');await mx.click('#panel [data-act=frrmyes]');
     await mx.waitForFunction(()=>!document.querySelector('#panel .frlist li'),null,{timeout:15000});
     const fr=await sql(`select count(*)::int as n from yamb.friends`);ok(fr[0].n===0,'Max removes Lea: gone on both sides');

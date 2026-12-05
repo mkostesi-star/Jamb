@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.6';
+const VERSION='v12.7';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -755,7 +755,7 @@ function duelLink(){
   const me=E.total(G.rules,G.players[0].sheet),o={i:G.duel.id,r:E.encodeRules(G.rules),n:myName()||t('player',{n:1}),s:me};
   if(G.duel.from)o.vs={n:G.duel.from.n||G.duel.from.name,s:G.duel.from.s!=null?G.duel.from.s:G.duel.from.score};
   else if(stats.duels[G.duel.id]&&stats.duels[G.duel.id].kept)o.c=1;   /* the result will come back by itself */
-  return baseUrl()+'?duel='+duelCode(o);
+  return location.origin+'/d/?duel='+duelCode(o);
 }
 /* A duel link is kept short (v12.3): id.rules.score.flag (c or 0).name[.their name.their score], the names in base64url.
    A long run of letters (the whole challenge as one block, as before) made some messengers drop the link preview.
@@ -1014,7 +1014,7 @@ function bestOf(modes){
   return recs.reduce((m,r)=>(!modes||modes.includes(r.mode))&&r.best&&r.best.s>m?r.best.s:m,0);
 }
 function renderHome(){
-  if(acctOn())setTimeout(frDot,0);
+  setTimeout(frFab,0);
   const d=dailyToday(),res=stats.daily.results[d.day];
   const items=[];
   for(const m of ['cpu','pp','duel','table','daily','dailyp']){
@@ -1063,8 +1063,7 @@ function renderHome(){
       ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}
       <section class="menu"><div class="menuIn">
         <div class="special">${daily}
-        ${mline('stoli',t('ftTitle'),t('ftLine'),0)}
-        ${C&&C.available()?mline('prijatelji',t('frTitle'),t('frLine'),0,'<span class="frnow"></span>'):''}</div>
+        ${mline('stoli',t('ftTitle'),t('ftLine'),0)}</div>
         <h2 class="sec next">${esc(t('atTable'))}</h2>
         ${mline('cpu',t('playChar'),t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
         ${mline('friends',t('friends'),t('friendsD'),bestOf(['pp','online','duel','table']))}
@@ -1913,7 +1912,7 @@ function saveOnline(){if(online)store.set(OKEY,JSON.stringify({code:online.code,
 function clearOnline(){store.del(OKEY);}
 function makeCode(){let s='';const b=new Uint8Array(5);try{crypto.getRandomValues(b);}catch(e){for(let i=0;i<5;i++)b[i]=Math.random()*256;}b.forEach(x=>{s+=CODE_CHARS[x%CODE_CHARS.length];});return s;}
 const cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-const shareUrl=()=>online?baseUrl()+'?game='+online.code:baseUrl();
+const shareUrl=()=>online?location.origin+'/g/?game='+online.code:baseUrl();
 const openConns=()=>net.conns.filter(c=>c.open);
 function setNet(s){net.state=s;if(screen==='game'&&G&&G.mode==='online')render();if(ui.modal&&ui.modal.kind==='online')renderModal();}
 const bgLately=()=>document.visibilityState==='hidden'||(net.bgAt&&Date.now()-net.bgAt<5000);   /* for the error list: was the phone just in the background? */
@@ -2787,7 +2786,7 @@ async function loadFTB(id,day,force){
   catch(e){boards[k]={at:Date.now(),data:b?b.data:null,err:true,gone:/YC_NOTABLE/.test(String(e&&e.message||e))};}
   ftRedraw();
 }
-const ftUrl=ref=>location.origin+'/?stol='+ref;
+const ftUrl=ref=>location.origin+'/s/?stol='+ref;
 const ftErr=e=>{const s=String(e&&e.message||e);return /YC_TOOMANY/.test(s)?t('ftTooMany'):/YC_FULL/.test(s)?t('ftFull'):/YC_NOTABLE/.test(s)?t('ftBadCode'):/YC_NAME/.test(s)?t('ftNeedName'):t('acNoNet');};
 const ftStanding=x=>x.mine!=null&&x.place?t('ftPlace',{r:x.place,n:x.played}):t('ftPlayedN',{n:x.played});
 /* the list of your tables: open one, set a new one, sit down with a code; and how far you are from Šef sale */
@@ -2915,7 +2914,7 @@ async function ftAct(d){
    room can call a friend to the game: the friend gets a card (and a notification, when they are on), with three fixed
    answers and no free text. */
 const FR_SLOW=60000,FR_FAST=10000;
-const frUrl=ref=>location.origin+'/?pr='+ref;
+const frUrl=ref=>location.origin+'/p/?pr='+ref;   /* /p/, /s/, /d/, /g/: each invite link has its own preview picture and line (v12.7) */
 const frErr=e=>{const s=String(e&&e.message||e);return /YC_SELF/.test(s)?t('frSelf'):/YC_TOOMANY/.test(s)?t('frTooMany'):/YC_NOFRIEND/.test(s)?t('frBadCode'):t('acNoNet');};
 const frData=()=>boards.fr&&boards.fr.data;
 function frWaiting(){return !!(G&&G.mode==='online'&&online&&online.host&&G.status==='waiting');}
@@ -3099,9 +3098,10 @@ function frFab(){
   if(!show){if(el)el.hidden=true;return;}
   if(!el){el=document.createElement('button');el.type='button';el.id='frfab';el.className='frfab';el.dataset.act='frpanel';document.body.appendChild(el);}
   const d=acctOn()&&frData(),here=d?d.friends.filter(f=>f.here):[],asks=d?d.asks.length:0,inv=d?frOpenInvites(d).length:0;
-  const faces=here.slice(0,3).map(f=>portraitHTML(f.avatar&&portraitSrc(f.avatar)?f.avatar:null,f.name||'?','fab')).join('');
-  el.innerHTML=(faces?`<span class="fabfaces">${faces}</span>`:ICON.friends)+`<span class="fabt">${esc(here.length?t('frHereN',{n:here.length}):t('frTitle'))}</span>`+(asks+inv?`<i class="fabbadge">${asks+inv}</i>`:'')+(here.length?'<i class="frdot fabdot" aria-hidden="true"></i>':'');
-  el.setAttribute('aria-label',here.length?t('frHereN',{n:here.length}):t('frTitle'));
+  const faces=here.slice(0,2).map(f=>portraitHTML(f.avatar&&portraitSrc(f.avatar)?f.avatar:null,f.name||'?','fab')).join('');
+  /* a round bubble like the chat heads of other games: the face of a friend who is here (or the two people), how many are here, and a red number for what waits */
+  el.innerHTML=`<span class="fabin">${faces?`<span class="fabfaces n${Math.min(here.length,2)}">${faces}</span>`:ICON.friends}</span>`+(here.length?`<i class="fabhere"><i class="frdot" aria-hidden="true"></i>${here.length}</i>`:'')+(asks+inv?`<i class="fabbadge">${asks+inv}</i>`:'');
+  el.setAttribute('aria-label',t('frTitle')+(here.length?' · '+t('frHereN',{n:here.length}):'')+(asks+inv?' · '+(asks+inv):''));
   el.hidden=false;
 }
 /* invites for me that wait in the panel (a duel, the Daily, a table); a game call is answered on its card */
@@ -3129,7 +3129,7 @@ function frRowHTML(m,f,extra){
   return h+`<li class="frpicks"><div>${g}</div></li>`;
 }
 function frPanelHTML(m){
-  let h=`<button type="button" class="frgrip" data-act="frtall" aria-label="${esc(t(m.tall?'frLess':'frMore'))}"><i></i></button>`+head(t('frTitle'));
+  let h=`<button type="button" class="frgrip" data-act="frtall" aria-label="${esc(t(m.tall?'frLess':'frMore'))}"><i></i></button>`+head(t('frTitle'))+`<p class="frsub">${esc(t('frLine'))}</p>`;
   if(!C||!C.available())return h+`<p class="fine">${esc(t('boardOff'))}</p>`;
   if(!acctOn())return h+`<p class="fine">${esc(t('frIntro'))}</p><p class="fine">${esc(t('frSignIn'))}</p>`+gbtn();
   if(!boards.fr||Date.now()-boards.fr.at>FR_FAST)frLoad();
@@ -3555,6 +3555,7 @@ function cloudIn(u,fresh){
     else if(after==='stolIn'&&prefs.stolRef)openModal('stolIn',{ref:prefs.stolRef,auto:true});
     else if(after==='prIn'&&prefs.prRef)openModal('prIn',{ref:prefs.prRef,auto:true});
     else if(after==='prijatelji')openModal('prijatelji');
+    else if(after==='frpanel')openModal('frpanel');
     else if(after==='dar'&&prefs.gift)openModal('dar');
     else if(after==='stoli'||after==='stol')openModal('stoli');
     else if(after==='dvoboji'||after==='obavijesti')openModal(after);
