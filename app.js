@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.7';
+const VERSION='v12.8';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -589,13 +589,49 @@ function runReview(g,p){
   setTimeout(step,50);
 }
 function dailyToday(){const day=E.localDay();return{day,n:E.dailyNumber(day)};}
+/* v12.8: a day's dice come from the date and a secret only the server knows, handed out once that day has begun
+   somewhere in the world. The seed is kept on the phone, so a Daily started (or just seen on the home screen) plays
+   on without a connection. A server that doesn't know the secret yet answers "no such function": the old seed then. */
+const SEEDKEY='jamb4-dseed';
+let dSeeds=jget(SEEDKEY,{});if(!dSeeds||typeof dSeeds!=='object'||Array.isArray(dSeeds))dSeeds={};
+const seedWait={},seedFail={};
+const seedOf=day=>typeof dSeeds[day]==='string'?dSeeds[day]:null;
+function keepSeed(day,s){
+  if(typeof s!=='string'||!s.startsWith('daily:'+day))return null;
+  if(dSeeds[day]!==s){dSeeds[day]=s;const ks=Object.keys(dSeeds).sort();while(ks.length>70)delete dSeeds[ks.shift()];store.set(SEEDKEY,JSON.stringify(dSeeds));}
+  return s;
+}
+function fetchSeed(day,now){
+  if(seedOf(day))return Promise.resolve(seedOf(day));
+  if(seedWait[day])return seedWait[day];
+  if(!C||!C.available()||(!now&&seedFail[day]&&Date.now()-seedFail[day]<30000))return Promise.resolve(null);   /* a tap asks again at once */
+  return seedWait[day]=C.rpc('daily_seed',{p_day:day}).then(s=>keepSeed(day,s),e=>{
+    const m=String(e&&e.message||'');
+    if(e&&(e.code==='PGRST202'||(/daily_seed/.test(m)&&/(find|exist)/i.test(m))))return keepSeed(day,'daily:'+day);
+    seedFail[day]=Date.now();return null;
+  }).finally(()=>{delete seedWait[day];});
+}
+/* the home screen and the newspaper show the day's first roll: as soon as the seed is here */
+function firstRoll(day){
+  const s=seedOf(day);
+  if(s)return E.rollDice(E.freshTurn(dailyRules().dice),s,0).dice;
+  fetchSeed(day).then(x=>{if(!x)return;if(ui.modal&&ui.modal.kind==='daily')renderModal();else if(screen==='home'&&!ui.modal)renderHome();});
+  return null;
+}
+/* start a Daily (or a practice day) once its seed is here; without a connection, say so */
+function withSeed(day,go){
+  const s=seedOf(day);if(s){go(s);return;}
+  if(ui.seedBusy)return;ui.seedBusy=true;
+  fetchSeed(day,true).then(x=>{ui.seedBusy=false;if(!x){toast(t('dailyNet'),true);return;}if(screen!=='game'||!G||G.mode!=='online')go(x);});
+}
 function dailyRules(){return E.normRules(E.DAILY_RULES);}
 function startDaily(){
   const d=dailyToday(),res=stats.daily.results[d.day];
   if(res&&res.done){openModal('daily',{day:d.day});return;}
   const g=loadSlot('daily');
   if(g&&g.daily&&g.daily.day===d.day&&!g.over){openGame(g);return;}
-  openGame(makeGame('daily',dailyRules(),[{name:myName()||null,kind:'human'}],{seed:'daily:'+d.day,daily:d}));
+  withSeed(d.day,seed=>{const g2=loadSlot('daily');if(g2&&g2.daily&&g2.daily.day===d.day&&!g2.over){openGame(g2);return;}
+    openGame(makeGame('daily',dailyRules(),[{name:myName()||null,kind:'human'}],{seed,daily:d}));});
 }
 function qualityGrid(rules,sheet){
   const par=AI.parsFor(rules).S,out=[];
@@ -620,7 +656,7 @@ function startPractice(day){
   if(!ok)return;
   const g=loadSlot('dailyp');
   if(g&&g.daily&&g.daily.day===day&&!g.over){openGame(g);return;}
-  openGame(makeGame('dailyp',dailyRules(),[{name:myName()||null,kind:'human'}],{seed:'daily:'+day,daily:{day,n:E.dailyNumber(day),practice:true}}));
+  withSeed(day,seed=>openGame(makeGame('dailyp',dailyRules(),[{name:myName()||null,kind:'human'}],{seed,daily:{day,n:E.dailyNumber(day),practice:true}})));
 }
 function finishPractice(){
   const day=G.daily.day,score=E.total(G.rules,G.players[0].sheet);
@@ -649,7 +685,7 @@ function finishDaily(){
   stats.daily.last=d.day;stats.daily.maxStreak=Math.max(stats.daily.maxStreak||0,stats.daily.streak||0);
   /* the moves are kept with the result, checked here first: played again from the list they must give the same score */
   const moves=dailyMoves(G),again=E.replayMoves(G.rules,G.seed,moves);
-  stats.daily.results[d.day]={done:true,score,n:d.n,grid:qualityGrid(G.rules,G.players[0].sheet),prof:null,moves:again&&again.total===score?moves:null,at:Date.now()};
+  stats.daily.results[d.day]={done:true,score,n:d.n,grid:qualityGrid(G.rules,G.players[0].sheet),prof:null,moves:again&&again.total===score?moves:null,at:Date.now(),seed:G.seed};
   const keys=Object.keys(stats.daily.results).sort();while(keys.length>60)delete stats.daily.results[keys.shift()];
   saveStats();clearSlot('daily');
   delete boards['d'+d.day];delete boards['w'+d.day];sendDailies().then(acctUI);
@@ -927,7 +963,7 @@ function rematch(){
   const st=((G.starter||0)+1)%plist.length;
   if(G.mode==='online'){
     if(!G.over)return;
-    const g=makeGame('online',G.rules,plist,{code:G.code,status:'playing',rev:G.rev||0,pos:G.pos,timer:G.timer||null});g.starter=st;g.current=st;startClock(g);
+    const g=makeGame('online',G.rules,plist,{code:G.code,status:'playing',rev:G.rev||0,pos:G.pos,timer:G.timer||null});g.starter=st;g.current=st;startClock(g);if(G.ref)g.ref=G.ref;
     cancelBot();for(const k of Object.keys(G))delete G[k];Object.assign(G,g);   /* same game object, so the other phones' moves keep landing in it */
     ui.view=st;ui.sel=null;ui.just=null;saveGame();closeModal();render();if(online&&online.host)countStart(G);maybeBot();return;
   }
@@ -1043,9 +1079,9 @@ function renderHome(){
   }else{
     const inprog=items.find(x=>x.m==='daily');
     /* the dice shown are today's real opening roll: the same for everyone */
-    const first=E.rollDice(E.freshTurn(dailyRules().dice),'daily:'+d.day,0).dice;
+    const first=firstRoll(d.day);
     daily=`${dkick}<div class="drow"><h2>${esc(t('daily'))}</h2>${ddate}</div>
-      <div class="minidice" role="img" aria-label="${esc(first.join(' '))}">${first.map(mdie).join('')}</div>
+      <div class="minidice" role="img" aria-label="${esc(first?first.join(' '):t('daily'))}">${(first||[0,0,0,0,0]).map(mdie).join('')}</div>
       <button type="button" class="btnRed" data-act="daily">${esc(inprog?t('dailyResume'):t('dailyPlay'))}</button>
       <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}`;
   }
@@ -1701,7 +1737,7 @@ function stampCardHTML(n){
 }
 function newsHTML(day){
   const r=stats.daily.results[day],done=!!(r&&r.done),streak=stats.daily.streak||0;
-  const first=E.rollDice(E.freshTurn(dailyRules().dice),'daily:'+day,0).dice;
+  const first=firstRoll(day)||[0,0,0,0,0];
   const q=['#C9C2B5','#2A1A12','#B5851D'];
   let h=`<div class="newsWrap"><article class="news">
     <header class="nmast"><span class="nbrand">Yamb Café</span><h1>${esc(t('daily'))}</h1><p class="ndate"><span>${esc(dateLabel(day))}</span><span>${esc(t('dailySame'))}</span></p></header>`;
@@ -1883,12 +1919,13 @@ function tableRoll(n){
 
 /* ---------- online: two to six phones. Every phone joins the game's channel on our own server (Supabase Realtime in
    Frankfurt) and every message goes through it, so there is no direct line between two phones that a network or
-   a phone can block. The host's phone is still the referee. Who is at the table comes from the channel's
-   presence list; the messages are addressed: to the host ('h'), to one guest, or to everyone ('*'). ---------- */
+   a phone can block. One phone is the referee: the host's, until it goes quiet in the middle of a game; then the
+   first player at the table whose phone is still here takes over (v12.8). Who is at the table comes from the channel's
+   presence list; the messages are addressed: to the referee ('h'), to one phone, or to everyone ('*'). ---------- */
 let online=null;
 const MAX_PLAYERS=6;
-const net={ch:null,conn:null,conns:[],state:'idle',retryT:0,away:null,skip:new Set(),me:'',joined:false,hostHere:false,downAt:0,kc:{},lastPing:0,lastCur:-1,curSince:0};
-const PV=2;   /* how the phones talk to each other; phones on another version are asked to reopen the game */
+const net={ch:null,conn:null,conns:[],state:'idle',retryT:0,away:null,skip:new Set(),me:'',joined:false,hostHere:false,downAt:0,kc:{},lastPing:0,lastCur:-1,curSince:0,refEp:0,refKey:'',goneAt:0,told:{}};
+const PV=3;   /* how the phones talk to each other; phones on another version are asked to reopen the game */
 const RELAY_TOPIC='yamb-game-',CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const RELAY=Object.assign({url:'https://ovyoybgtoaahkrcylrkw.supabase.co',key:'sb_publishable_KGd1nYui7gP1uP4-RQPcyw_49D9no_F'},window.JAMB_RELAY||{});
 let relaySb=null;
@@ -1908,7 +1945,7 @@ function loadOnline(){
   if(typeof o.host!=='boolean')o.host=o.seat===0;
   return o;
 }
-function saveOnline(){if(online)store.set(OKEY,JSON.stringify({code:online.code,host:online.host,G:onlineReady()?G:null}));}
+function saveOnline(){if(online)store.set(OKEY,JSON.stringify({code:online.code,host:online.host,ep:online.ep||0,G:onlineReady()?G:null}));}
 function clearOnline(){store.del(OKEY);}
 function makeCode(){let s='';const b=new Uint8Array(5);try{crypto.getRandomValues(b);}catch(e){for(let i=0;i<5;i++)b[i]=Math.random()*256;}b.forEach(x=>{s+=CODE_CHARS[x%CODE_CHARS.length];});return s;}
 const cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -1921,7 +1958,7 @@ function retryLater(fn,ms){clearTimeout(net.retryT);net.retryT=setTimeout(fn,ms|
 let relayAt=0;
 function relaySend(to,d,but){
   const ch=net.ch;if(!ch||!net.joined||window.JAMB_NET_DROP)return;
-  const p={f:net.me,to,d:JSON.parse(JSON.stringify(d))};if(but)p.x=but;
+  const p={f:net.me,to,d:JSON.parse(JSON.stringify(d))};if(but)p.x=but;if(online&&online.host)p.r=online.ep||0;
   const ms=window.JAMB_NET_DELAY||0;
   const go=()=>{if(net.ch===ch)try{ch.send({type:'broadcast',event:'m',payload:p}).catch(()=>{});}catch(e){}};
   if(!ms){go();return;}
@@ -1969,6 +2006,53 @@ function guestConn(key){
   return c;
 }
 const hostState=()=>openConns().length?'connected':'waiting';
+/* Who runs the game can change. The referee marks itself in the channel's presence (ref, and ep: how many times the
+   game has changed hands), every message it sends carries that ep (r), and the phones follow the highest one, so an
+   old referee coming back from a pocket is simply ignored until it hears the news and sits down as a player.
+   Two phones taking over at the same moment: the same ep, and the larger key wins. */
+const TAKE_MS=20000;
+function presList(st){const out=[];for(const k of Object.keys(st||{})){const ms=st[k];const m=Array.isArray(ms)&&ms.length?ms[ms.length-1]:null;if(m&&typeof m==='object')out.push({key:k,m});}return out;}
+const refBetter=(a,b)=>!b||a.ep>b.ep||(a.ep===b.ep&&a.key>b.key);
+function bestRef(st){let b=null;presList(st).forEach(x=>{if(x.key!==net.me&&x.m.ref){const c={key:x.key,ep:+x.m.ep||0,away:!!x.m.away};if(refBetter(c,b))b=c;}});return b;}
+function trackMe(){
+  if(!net.ch||!net.joined||!online)return;
+  const m={v:PV,cid:prefs.cid};if(online.host){m.ref=1;m.ep=online.ep||0;}if(document.visibilityState==='hidden')m.away=true;
+  try{net.ch.track(m).catch(()=>{});}catch(e){}
+}
+function refSeat(){if(!onlineReady())return 0;const c=G.ref&&G.ref.cid,i=c?G.players.findIndex(p=>p.cid===c):-1;return i>=0?i:0;}
+function guestLink(){net.conn=fakeConn('h',c=>{if(net.conn===c&&online&&!online.host&&net.state!=='full'&&net.state!=='version')setNet(net.joined?'hostAway':'opening');});return net.conn;}
+function sendHello(){sendTo(net.conn,{t:'hello',pv:PV,now:Date.now(),cid:prefs.cid,name:myName()||null,pic:publicPortrait()||null,G:onlineReady()?G:null});}
+/* This phone was running the game, and another one runs it now: sit down as a player and hand over what it has. */
+function becomeGuest(ep,key){
+  online.host=false;online.ep=ep;net.refEp=ep;net.refKey=key;net.goneAt=0;
+  cancelBot();net.away=null;
+  net.conns.forEach(c=>{c.open=false;});net.conns=[];
+  guestLink();net.conn._seen=Date.now();net.hostHere=true;
+  trackMe();saveOnline();setNet('connected');
+  sendHello();
+}
+/* The referee has been gone for TAKE_MS in the middle of a game: this phone takes over, computers included. */
+function becomeReferee(){
+  const ep=Math.max(net.refEp||0,online.ep||0,(G.ref&&G.ref.ep)||0)+1;
+  online.host=true;online.ep=ep;net.refEp=ep;net.refKey=net.me;net.goneAt=0;
+  net.conn=null;net.hostHere=false;net.conns=[];net.lastCur=-1;net.skip=new Set();
+  G.ref={cid:prefs.cid,ep};
+  trackMe();
+  onPresence(net.ch.presenceState());
+  saveGame(true);
+  toast(t('refMine'));render();maybeBot();
+}
+function checkTakeover(now){
+  if(online.host||!net.joined||!net.ch||!onlineReady()||G.status!=='playing'||G.over||net.state==='full'||net.state==='version'||document.visibilityState==='hidden'||mySeat()<0){net.goneAt=0;return;}
+  const st=net.ch.presenceState(),b=bestRef(st);
+  if(b&&b.ep>=(net.refEp||0)&&!b.away){net.goneAt=0;return;}
+  if(!net.goneAt){net.goneAt=now;return;}
+  if(now-net.goneAt<TAKE_MS)return;
+  /* the first player at the table whose phone is here: every phone works out the same one */
+  const here=new Set(presList(st).filter(x=>!x.m.away&&!x.m.ref&&typeof x.m.cid==='string').map(x=>x.m.cid));here.add(prefs.cid);
+  const first=G.players.findIndex(p=>p.kind==='human'&&p.cid&&here.has(p.cid));
+  if(first===mySeat())becomeReferee();
+}
 function relayJoin(force){
   if(!online)return;
   if(!hasPeer()){setNet('off');return;}
@@ -1976,12 +2060,11 @@ function relayJoin(force){
   net.downAt=net.downAt||Date.now();
   const sb=relayClient();if(!sb){setNet('off');return;}
   const host=online.host;
-  net.me=host?'h':'g'+String(prefs.cid||'x').replace(/[^A-Za-z0-9]/g,'').slice(0,20)+'.'+PAGE_TAG;
-  net.joined=false;net.hostHere=false;
+  net.me='g'+String(prefs.cid||'x').replace(/[^A-Za-z0-9]/g,'').slice(0,20)+'.'+PAGE_TAG;
+  net.joined=false;net.hostHere=false;net.goneAt=0;
   if(!host){
     if(net.state!=='full'&&net.state!=='version')setNet('opening');
-    net.conn=fakeConn('h',c=>{if(net.conn===c&&online&&!online.host&&net.state!=='full'&&net.state!=='version')setNet(net.joined?'hostAway':'opening');});
-    net.conn.open=false;
+    guestLink().open=false;
   }else setNet('opening');
   let ch;
   try{ch=sb.channel(RELAY_TOPIC+online.code.toLowerCase(),{config:{broadcast:{self:false,ack:false},presence:{key:net.me}}});}
@@ -1993,7 +2076,7 @@ function relayJoin(force){
     if(net.ch!==ch)return;
     if(st==='SUBSCRIBED'){
       net.joined=true;net.downAt=0;clearTimeout(net.retryT);
-      ch.track({v:PV}).catch(()=>{});
+      trackMe();
       if(online&&online.host)setNet(hostState());
       else if(!net.hostHere&&net.state!=='full'&&net.state!=='version')setNet('hostAway');
       onPresence(ch.presenceState());
@@ -2010,23 +2093,30 @@ function relayJoin(force){
 }
 function onPresence(st){
   if(!online||!net.joined)return;
-  const keys=Object.keys(st||{});
+  const list=presList(st),b=bestRef(st);
   if(online.host){
+    /* two phones running the game (the old referee back from a pocket, or two taking over at once): the higher one stays */
+    if(b&&refBetter(b,{key:net.me,ep:online.ep||0})){becomeGuest(b.ep,b.key);return;}
     const now=Date.now();
-    keys.filter(k=>k!=='h').forEach(k=>{
-      const had=net.conns.some(x=>x.key===k&&x.open),c=guestConn(k);if(!c)return;c._seen=now;
+    list.forEach(({key:k,m})=>{
+      if(k===net.me)return;
+      const had=net.conns.some(x=>x.key===k&&x.open);
+      if(m.away&&!had)return;                                       /* a phone in a pocket is not back until it says so */
+      const c=guestConn(k);if(!c)return;if(!m.away)c._seen=now;
+      if(!c._cid&&typeof m.cid==='string'&&m.cid){c._cid=m.cid.slice(0,40);net.kc[k]=c._cid;}
       if(!had&&c._cid&&onlineReady())sendTo(c,wire());   /* a phone that was cut off: what it missed, without waiting for it to ask */
     });
-    net.conns.slice().forEach(c=>{if(!keys.includes(c.key))c.close();});
+    net.conns.slice().forEach(c=>{if(!list.some(x=>x.key===c.key))c.close();});
     setNet(hostState());
     return;
   }
-  const here=keys.includes('h');
-  if(here&&!net.hostHere){
-    net.hostHere=true;
-    if(net.conn){net.conn.open=true;net.conn._seen=Date.now();}
+  const here=!!b&&b.ep>=(net.refEp||0);
+  if(here&&(!net.hostHere||b.key!==net.refKey)){
+    net.hostHere=true;net.refKey=b.key;net.refEp=b.ep;online.ep=b.ep;
+    if(!net.conn)guestLink();
+    net.conn.open=true;net.conn._seen=Date.now();
     clearTimeout(net.retryT);setNet('connected');
-    sendTo(net.conn,{t:'hello',pv:PV,now:Date.now(),cid:prefs.cid,name:myName()||null,pic:publicPortrait()||null,G:onlineReady()?G:null});
+    sendHello();
   }else if(!here&&net.hostHere){
     net.hostHere=false;
     if(net.conn)net.conn.close();
@@ -2034,15 +2124,23 @@ function onPresence(st){
 }
 function onRelay(p){
   if(!p||typeof p!=='object'||!online||typeof p.f!=='string'||p.f===net.me)return;
-  if(p.to!=='*'&&p.to!==net.me)return;
+  if(p.to!=='*'&&p.to!==net.me&&!(p.to==='h'&&online.host))return;
   if(p.x&&p.x===net.me)return;
+  const r=typeof p.r==='number'?p.r:null;
   if(online.host){
-    if(p.f==='h'||p.to!=='h')return;
+    if(r!=null){                                                    /* another phone runs this game too */
+      if(refBetter({key:p.f,ep:r},{key:net.me,ep:online.ep||0})){becomeGuest(r,p.f);onRelay(p);return;}
+      const at=net.told[p.f]||0;if(Date.now()-at>2000){net.told[p.f]=Date.now();relaySend(p.f,wire());}   /* it hears the news from us */
+      return;
+    }
+    if(p.to!=='h')return;
     const c=guestConn(p.f);if(!c)return;
     c._seen=Date.now();onHostData(c,p.d);if(c._cid)net.kc[p.f]=c._cid;
     return;
   }
-  if(p.f!=='h')return;
+  if(r==null||r<(net.refEp||0))return;                              /* only the referee, and not an old one */
+  if(r===net.refEp&&net.refKey&&p.f!==net.refKey&&p.f<net.refKey)return;
+  if(r>net.refEp||p.f!==net.refKey){net.refEp=r;net.refKey=p.f;online.ep=r;}
   if(net.conn){
     net.conn._seen=Date.now();
     if(!net.conn.open){net.conn.open=true;net.hostHere=true;if(net.state!=='full'&&net.state!=='version')setNet('connected');}
@@ -2061,10 +2159,6 @@ function playerJoined(i){
 }
 /* The host's phone left the game for another app: the others see it in the waiting room's presence, so the first one
    to join asks the server to send the host a notification (waitPush noted the game for the host's account). */
-function hostAway(away){
-  if(!online||!online.host||!net.ch||!net.joined)return;
-  try{net.ch.track(away?{v:PV,away:true}:{v:PV}).catch(()=>{});}catch(e){}
-}
 function waitPush(){
   if(!C||!cloud.uid||!online||!online.host||!G||G.status!=='waiting'||net.waitSent===online.code)return;
   net.waitSent=online.code;
@@ -2073,14 +2167,14 @@ function waitPush(){
 function askJoinPush(){
   if(!C||!online||online.host||!net.ch||net.joinAsked===online.code)return;
   if(onlineReady()&&G.status!=='waiting')return;
-  const h=(net.ch.presenceState()||{}).h;
-  if(h&&h.length&&!h.some(m=>m&&m.away))return;                   /* the host is there and sees it */
+  const b=bestRef(net.ch.presenceState());
+  if(b&&!b.away)return;                                           /* the host is there and sees it */
   net.joinAsked=online.code;
   C.rpc('online_joined',{p_code:online.code,p_name:myName()||''}).then(r=>{if(r&&r.kick)C.pushKick();}).catch(()=>{});
 }
 function connectGuest(){if(!online||online.host)return;if(net.conn&&net.conn.open&&net.ch&&net.joined)return;relayJoin();}
 /* A test or a broken network: drop the line to the server at once (the tests use it to cut a phone off). */
-net.kill=()=>{const keep=online;destroyPeer();if(keep&&!keep.host){net.conn=fakeConn('h',()=>{});net.conn.open=false;}setNet('opening');};
+net.kill=()=>{const keep=online;destroyPeer();if(keep&&!keep.host){guestLink().open=false;}setNet('opening');};
 const sameGame=x=>validG(x)&&x.code===online.code;
 /* The host's phone is the referee. Phones play their own moves at once and send the result; the host takes it only
    if it was built on the game the host has now (hostSubmit), then tells everyone. Anything else is answered with the
@@ -2098,6 +2192,7 @@ function hostSubmit(conn,d){
   if(!(ahead&&may&&table)){sendTo(conn,wire({reject:x.pos.id}));return;}
   fixClock(x,d.now);
   x.players.forEach((p,i)=>{const h=G.players[i];p.cid=h.cid;p.name=h.name;p.char=h.char;});   /* who sits where is the host's call */
+  if(G.ref)x.ref=G.ref;else delete x.ref;
   if(G.paused&&!x.over){const moved=fresh||x.current!==G.current;x.paused=G.paused;x.left=moved?timerSec(x)*1000:G.left;x.deadline=null;}
   else{x.paused=null;x.left=null;}
   x.rev=(G.rev||0)+1;
@@ -2181,6 +2276,7 @@ function applyRemote(x){
       if(old.players[p]&&old.players[p].sheet[c]&&old.players[p].sheet[c][r]===null&&G.players[p].sheet[c][r]!==null){ui.just={p,c,r};A.write();setTimeout(()=>{ui.just=null;},700);if(online.host)react(p,r,G.players[p].sheet[c][r]);}
     }
     if(G.over&&!old.over)finishGame();
+    if(G.ref&&G.ref.cid!==prefs.cid&&(!old.ref||old.ref.cid!==G.ref.cid)){const i=G.players.findIndex(p=>p.cid===G.ref.cid);if(i>=0)toast(t('refBy',{name:name(i)}));}
   }
   if(ui.view==null||!G.players[ui.view])ui.view=G.current;
   if(old&&G.current!==old.current){peekEnds();if(G.status==='playing')sheetSoon();}
@@ -2203,7 +2299,8 @@ setInterval(()=>{
       if(since&&now-since>(cur?16000:45000))c.close();
     });
   }
-  else if(net.conn&&net.conn.open&&now-net.lastPing>=(onlineReady()&&G.status==='playing'&&!G.over&&G.current===mySeat()?4500:14500)){
+  else checkTakeover(now);
+  if(!online.host&&net.conn&&net.conn.open&&now-net.lastPing>=(onlineReady()&&G.status==='playing'&&!G.over&&G.current===mySeat()?4500:14500)){
     net.lastPing=now;
     sendTo(net.conn,onlineReady()&&G.pos?{t:'ping',pos:G.pos.id,rev:G.rev||0}:{t:'ping'});   /* a guest says what it is showing */
   }
@@ -2220,7 +2317,7 @@ function hostGame(){
   takeName();
   if(G&&G.mode==='online')destroyPeer();
   const code=makeCode();
-  online={code,host:true};net.state='idle';
+  online={code,host:true,ep:0};net.state='idle';net.refEp=0;net.refKey='';
   const sec=prefs.onlineTimer==null?60:prefs.onlineTimer;
   const g=makeGame('online',prefs.rules,[{name:myName()||null,cid:prefs.cid,pic:publicPortrait()||null}],{code,status:'waiting',rev:1,timer:sec?{sec}:null});
   openGame(g);saveOnline();startHost();
@@ -2231,11 +2328,11 @@ function joinGame(raw){
   if(!hasPeer()){toast(t('onNoLib'),true);return;}
   takeName();
   if(G&&G.mode==='online')destroyPeer();
-  online={code,host:false};net.state='idle';
+  online={code,host:false,ep:0};net.state='idle';net.refEp=0;net.refKey='';
   openGame(makeGame('online',prefs.rules,[{name:myName()||null,cid:prefs.cid}],{code:'',status:'waiting'}));saveOnline();connectGuest();
 }
 function resumeOnline(s){
-  online={code:s.code,host:!!s.host};net.state='idle';
+  online={code:s.code,host:!!s.host,ep:+s.ep||0};net.state='idle';net.refEp=online.ep;net.refKey='';
   const g=validG(s.G)&&s.G.code===s.code?s.G:makeGame('online',prefs.rules,[{name:myName()||null,cid:prefs.cid}],{code:'',status:'waiting'});
   if(typeof s.seat==='number'&&g.players[s.seat]&&!g.players.some(p=>p.cid===prefs.cid))g.players[s.seat].cid=prefs.cid;
   if(g.code&&!g.pos)stampPos(g);
@@ -2253,9 +2350,9 @@ function startOnlineGame(){
 }
 function statusText(){
   switch(net.state){
-    case 'connected':return online.host?t('connectedN',{n:openConns().length}):t('connected',{name:onlineReady()?name(0):t('player',{n:1})});
+    case 'connected':return online.host?t('connectedN',{n:openConns().length}):t('connected',{name:onlineReady()?name(refSeat()):t('player',{n:1})});
     case 'waiting':return online.host?t('waitingPhones'):t('waitingPhone');
-    case 'hostAway':return onlineReady()?t('hostAway',{name:name(0)}):t('hostLook');   /* never reached the game yet: say what to check */
+    case 'hostAway':return onlineReady()?t('hostAway',{name:name(refSeat())}):t('hostLook');   /* never reached the game yet: say what to check */
     case 'full':return t('tableFull');
     case 'version':return t('verMismatch');
     case 'unsupported':case 'off':return t('notConnected');
@@ -2526,8 +2623,8 @@ function relayBack(why){
   if(!net.ch||!net.joined||away>15000||why==='net')relayJoin(true);
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden'){net.hidAt=Date.now();net.bgAt=net.hidAt;hostAway(true);return;}
-  net.bgAt=Date.now();hostAway(false);relayBack('vis');
+  if(document.visibilityState==='hidden'){net.hidAt=Date.now();net.bgAt=net.hidAt;trackMe();return;}
+  net.bgAt=Date.now();trackMe();relayBack('vis');
 });
 window.addEventListener('pageshow',e=>{if(e.persisted){net.hidAt=net.hidAt||1;relayBack('show');}});
 window.addEventListener('online',()=>{if(!net.joined)relayBack('net');});
@@ -2669,13 +2766,14 @@ function importDailies(list){
     if(!x||typeof x.day!=='string'||x.day<oldest)return;
     const have=stats.daily.results[x.day];
     if(have&&have.done)return;
-    const rp=E.replayMoves(rules,'daily:'+x.day,x.moves);if(!rp)return;
+    const seed=keepSeed(x.day,x.seed)||seedOf(x.day)||'daily:'+x.day;
+    const rp=E.replayMoves(rules,seed,x.moves);if(!rp)return;
     stats.daily.results[x.day]={done:true,score:rp.total,n:E.dailyNumber(x.day),grid:qualityGrid(rules,rp.sheet),prof:null,moves:x.moves,sent:cloud.uid};
     changed=true;
     if(x.day===today){
       const g=loadSlot('daily');
       if(g&&g.daily&&g.daily.day===today&&!(G&&G.mode==='daily'&&screen==='game'))clearSlot('daily');
-      profPlay('daily:'+today,rules,sc=>{const r=stats.daily.results[today];if(r){r.prof=sc;saveStats();}acctUI();});
+      profPlay(seed,rules,sc=>{const r=stats.daily.results[today];if(r){r.prof=sc;saveStats();}acctUI();});
     }
   });
   if(!changed)return;
@@ -2706,7 +2804,8 @@ async function sendDailies(){
       const r=stats.daily.results[day];
       if(!r||!r.done||!Array.isArray(r.moves)||r.sent||r.bad)continue;
       try{
-        const b=await C.rpc('submit_daily',{p_day:day,p_moves:r.moves});
+        /* the new seed goes with the new form, so the server knows these moves were played on the secret dice */
+        const b=await C.rpc('submit_daily',{p_day:day,p_moves:r.seed&&r.seed!=='daily:'+day?{v:2,moves:r.moves}:r.moves});
         if(cloud.uid!==me)return;
         r.sent=me;saveStats();boards['d'+day]={at:Date.now(),data:b,err:false};delete boards['w'+day];ftForget();frAfterDaily(day);
         /* a game just finished that takes the day's top place from someone else: the till rings */
@@ -3673,5 +3772,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||ui.fresh)return;ui.fresh=true;if(screen==='home'&&!ui.modal)location.reload();});
 });
-window.__jamb={frNow:()=>frLoad(true),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
+window.__jamb={frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
 })();

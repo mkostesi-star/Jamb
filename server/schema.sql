@@ -125,12 +125,46 @@ begin
   return 0;
 end $$;
 
+-- v12.8: the Daily's secret. From the day after this is first pasted, a day's dice come from the date and this secret,
+-- so nobody can work out a day before it has begun. The secret is made here, by the database, and never leaves it;
+-- the game asks for a day's seed (public.daily_seed) once that day has started somewhere in the world.
+create table if not exists yamb.daily_secret (
+  id     smallint primary key default 1 check (id = 1),
+  secret text not null,
+  since  date not null
+);
+alter table yamb.daily_secret enable row level security;
+revoke all on yamb.daily_secret from public, anon, authenticated;
+insert into yamb.daily_secret (secret, since)
+  values (encode(sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text || clock_timestamp()::text, 'UTF8')), 'hex'),
+          (now() at time zone 'utc')::date + 1)
+  on conflict (id) do nothing;
+
+-- a day's seed: the old one (from the date alone) for the days before the secret, the secret one from then on
+create or replace function yamb.daily_seed(p_day date) returns text
+language sql stable set search_path = '' as $$
+  select case when x.since is null or p_day < x.since then 'daily:' || to_char(p_day, 'YYYY-MM-DD')
+              else 'daily:' || to_char(p_day, 'YYYY-MM-DD') || ':' || left(encode(sha256(convert_to(x.secret || ':' || to_char(p_day, 'YYYY-MM-DD'), 'UTF8')), 'hex'), 16) end
+  from (select (select d.secret from yamb.daily_secret d) as secret, (select d.since from yamb.daily_secret d) as since) x
+$$;
+revoke all on function yamb.daily_seed(date) from public, anon, authenticated;
+
+-- for the game: a day's seed, once that day has begun in the first time zone (UTC+14)
+create or replace function public.daily_seed(p_day date) returns text
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_day is null or p_day > (now() at time zone 'Pacific/Kiritimati')::date then raise exception 'YC_DAY'; end if;
+  return yamb.daily_seed(p_day);
+end $$;
+revoke all on function public.daily_seed(date) from public;
+grant execute on function public.daily_seed(date) to anon, authenticated;
+
 -- Plays a Daily Yamb again from the player's moves and returns the score.
 -- moves: 13 turns, each [row, kept before 2nd roll, kept before 3rd roll]; "kept" has bit i set when die i stayed.
 create or replace function yamb.daily_replay(p_day date, p_moves jsonb) returns integer
-language plpgsql immutable set search_path = '' as $$
+language plpgsql stable set search_path = '' as $$
 declare
-  seed  text := 'daily:' || to_char(p_day, 'YYYY-MM-DD');
+  seed  text := yamb.daily_seed(p_day);
   sheet integer[] := array_fill(null::integer, array[13]);
   mv jsonb; n integer; ri integer; mask integer; roll integer;
   a bigint; die integer; d integer[];
@@ -258,7 +292,7 @@ begin
                (array_agg(r.day  order by r.score desc, r.finished_at))[1] as best_day
         from public.results r where r.user_id = me group by r.mode, r.rules) x), '[]'::jsonb),
     'dailies', coalesce((
-      select jsonb_agg(jsonb_build_object('day', s.day, 'score', s.score, 'moves', s.moves) order by s.day)
+      select jsonb_agg(jsonb_build_object('day', s.day, 'score', s.score, 'moves', s.moves, 'seed', yamb.daily_seed(s.day)) order by s.day)
       from public.daily_scores s where s.user_id = me and s.day > (now() at time zone 'utc')::date - 70), '[]'::jsonb),
     'daily_days', (select count(*) from public.daily_scores s where s.user_id = me),
     'daily_best', (select max(s.score) from public.daily_scores s where s.user_id = me),
@@ -309,13 +343,18 @@ begin
   return (select jsonb_build_object('name', p.name, 'avatar', p.avatar, 'since', p.created_at, 'wall', p.wall, 'show_plus', p.show_plus) from public.profiles p where p.id = me);
 end $$;
 
--- a Daily Yamb result: checked by playing the moves again; the first result of the day stands
+-- a Daily Yamb result: checked by playing the moves again; the first result of the day stands.
+-- Since v12.8 the game sends {v:2, moves}; a plain list comes from an older version that still makes the dice from the
+-- date alone, so it only counts for the days before the secret (otherwise its score would be for other dice).
 create or replace function public.submit_daily(p_day date, p_moves jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); today date := (now() at time zone 'utc')::date; sc integer; had boolean;
 begin
   if me is null then raise exception 'YC_SIGNIN'; end if;
   if p_day is null or p_day < today - 1 or p_day > today + 1 then raise exception 'YC_DAY'; end if;
+  if jsonb_typeof(p_moves) = 'object' and p_moves ->> 'v' = '2' then p_moves := p_moves -> 'moves';
+  elsif yamb.daily_seed(p_day) <> 'daily:' || to_char(p_day, 'YYYY-MM-DD') then raise exception 'YC_DAY';
+  end if;
   select true into had from public.daily_scores s where s.day = p_day and s.user_id = me;
   if had is null then
     if length(p_moves::text) > 800 then raise exception 'YC_MOVES'; end if;

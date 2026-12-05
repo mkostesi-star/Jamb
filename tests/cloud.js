@@ -18,6 +18,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
   const sql=(q,p)=>cs.S.admin(q,p).then(r=>r.rows);
   const day=today();
   const local=pg=>pg.evaluate(d=>window.__jamb.stats.daily.results[d]||null,day);
+  // v12.8: today is already a day on the secret dice (as from the day after the paste)
+  await sql("update yamb.daily_secret set since = (now() at time zone 'utc')::date - 1");
   const toastText=pg=>pg.evaluate(()=>{const e=document.getElementById('toast');return e&&!e.hidden?e.textContent:'';});
   // open a panel from a button and wait until it is really showing; close it and wait until it is gone
   async function openPanel(pg,k,sel){
@@ -63,6 +65,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     await playDaily(d1);
     const r1=await local(d1);
     ok(r1&&r1.done&&Array.isArray(r1.moves)&&r1.moves.length===13&&r1.moves.some(m=>m.length===3),'a finished Daily keeps its moves (13 turns, with the dice that were kept)');
+    const sd=(await sql('select yamb.daily_seed($1::date) as s',[day]))[0].s;
+    ok(r1.seed===sd&&sd!=='daily:'+day,'it was played on the day\'s secret dice, asked from the server ('+sd.slice(0,17)+'…)');
     await d1.waitForFunction(()=>/No scores yet/.test(document.getElementById('panel').innerText),null,{timeout:10000});
     ok(await d1.$('.gbtn[data-act=signin]:not([disabled])')!==null,'a visitor sees the empty high scores and the Google button under the result');
     ok((await sql('select count(*)::int as n from public.daily_scores'))[0].n===0,'nothing is sent while nobody is signed in');
@@ -121,6 +125,20 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     await d2.evaluate(()=>window.dispatchEvent(new Event('online')));
     await d2.waitForFunction(()=>window.__jamb.cloud.outbox.length===0,null,{timeout:15000});
     ok((await sql('select count(*)::int as n from public.results where game_id = $1',[gid2]))[0].n===1,'when the connection is back it goes up, once');
+
+    // ---- 3b. v12.8: the Daily needs the server once a day, for its dice
+    const d7=await device('new-phone');                 // the home screen asks for today's dice at once
+    await d7.waitForFunction(d=>{try{return !!JSON.parse(localStorage.getItem('jamb4-dseed')||'{}')[d];}catch(e){return false;}},day,{timeout:10000});
+    await post(cs.url+'/__test/down',{down:true});
+    await d7.click('[data-act=daily]');await d7.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily',null,{timeout:8000});
+    ok(true,'a phone that has shown the home screen once today starts the Daily without a connection');
+    const d8=await device('cold-phone');                // opened for the first time while the server is down
+    await d8.click('[data-act=daily]');
+    await d8.waitForFunction(()=>{const e=document.getElementById('toast');return e&&!e.hidden&&/internet/.test(e.textContent);},null,{timeout:25000});
+    ok(await d8.evaluate(()=>!window.__jamb.G||window.__jamb.G.mode!=='daily'),'a phone that never got today\'s dice says it needs the internet, and starts nothing');
+    await post(cs.url+'/__test/down',{down:false});
+    await d8.click('[data-act=daily]');await d8.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily',null,{timeout:20000});
+    ok(true,'with the connection back, one more tap starts it');
 
     // ---- 4. another player; places; a new name
     const d3=await device('ivo-phone');
