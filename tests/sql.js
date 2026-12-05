@@ -38,15 +38,15 @@ function professorMoves(seed){
   const N=arg('games',1500),rnd=mulberry(20261114);let diff=0,first=null;
   for(let g=0;g<N;g++){
     const day=dayStr(new Date(Date.UTC(2026,10,1)+Math.floor(rnd()*900)*864e5)),moves=randomMoves(rnd);
-    const js=E.replayMoves(RULES,'daily:'+day,moves).total;
-    const r=await S.admin('select yamb.daily_replay($1::date, $2::jsonb) as s',[day,JSON.stringify(moves)]);
+    const r=await S.admin('select yamb.daily_replay($1::date, $2::jsonb) as s, yamb.daily_seed($1::date) as seed',[day,JSON.stringify(moves)]);
+    const js=E.replayMoves(RULES,r.rows[0].seed,moves).total;
     if(r.rows[0].s!==js){diff++;first=first||{day,moves,js,sql:r.rows[0].s};}
   }
   ok(diff===0,`${N} random games: the database counts the same score as the game`+(first?' — first difference '+JSON.stringify(first):''));
   let pd=0,psum=0;const PN=60;
   for(let g=0;g<PN;g++){
-    const day=dayStr(new Date(Date.UTC(2026,10,14)+g*864e5)),p=professorMoves('daily:'+day);
-    const viaList=E.replayMoves(RULES,'daily:'+day,p.moves).total;
+    const day=dayStr(new Date(Date.UTC(2026,10,14)+g*864e5)),seed=(await S.admin('select yamb.daily_seed($1::date) as s',[day])).rows[0].s,p=professorMoves(seed);
+    const viaList=E.replayMoves(RULES,seed,p.moves).total;
     const r=await S.admin('select yamb.daily_replay($1::date, $2::jsonb) as s',[day,JSON.stringify(p.moves)]);
     if(r.rows[0].s!==p.total||viaList!==p.total)pd++;psum+=p.total;
   }
@@ -98,7 +98,7 @@ function professorMoves(seed){
   const yest=dayStr(new Date(Date.now()-864e5));
   r=await S.as(ana,'select public.submit_daily($1::date, $2::jsonb) as b',[yest,JSON.stringify(professorMoves('daily:'+yest).moves)]);
   ok(r.rows[0].b.me.rank===1,'yesterday\'s Daily is still accepted (time zones)');
-  let err=null;try{await S.as(ana,'select public.submit_daily($1::date, $2::jsonb)',[dayStr(new Date(Date.now()+864e5)),JSON.stringify(weak.slice(1))]);}catch(e){err=e.message;}
+  let err=null;try{await S.as(ana,'select public.submit_daily($1::date, $2::jsonb)',[dayStr(new Date(Date.now()+864e5)),JSON.stringify({v:2,moves:weak.slice(1)})]);}catch(e){err=e.message;}
   ok(err&&/YC_MOVES/.test(err),'refused through the front door too: a broken move list');
   r=await S.as(ana,'select public.week_board($1::date) as b',[today]);
   const wk=r.rows[0].b;ok(wk.count===3&&wk.me&&wk.me.rank===1&&wk.me.days>=1&&wk.top[0].me===true,'the week\'s table adds up each player\'s days');
@@ -572,5 +572,35 @@ function professorMoves(seed){
   await S.as(ze,'select public.delete_my_account()');
   s=await st(lu);ok(s.friends.length===0,'a deleted account leaves no friend behind');
   }
+  // ---- 4b. v12.8: the Daily's secret seed
+  const sev=await S.addUser('sev@example.com','Sev');
+  const tmrw=dayStr(new Date(Date.now()+864e5)),far=dayStr(new Date(Date.now()+3*864e5));
+  r=await S.as(null,'select public.daily_seed($1::date) as s',[today]);
+  ok(r.rows[0].s==='daily:'+today,'until the day after the paste, a day keeps its old dice (games already started still count)');
+  r=await S.as(null,'select public.daily_seed($1::date) as s',[tmrw]).catch(e=>({err:e.message}));
+  const tz14=(await S.admin("select (now() at time zone 'Pacific/Kiritimati')::date::text as d")).rows[0].d;
+  ok(tz14>=tmrw?(r.rows&&/^daily:\d{4}-\d\d-\d\d:[0-9a-f]{16}$/.test(r.rows[0].s)):/YC_DAY/.test(r.err||''),'from then on a day has a secret seed ('+(r.rows?r.rows[0].s.slice(0,17)+'…':'not begun anywhere yet')+')');
+  err=null;try{await S.as(sev,'select public.daily_seed($1::date)',[far]);}catch(e){err=e.message;}
+  ok(err&&/YC_DAY/.test(err),'a day that has not begun anywhere in the world is not handed out');
+  await denied('nobody can read the secret',sev,'select * from yamb.daily_secret');
+  await denied('a visitor cannot read the secret',null,'select * from yamb.daily_secret');
+  // move the switch to today, as it will be a day after the paste
+  await S.admin("update yamb.daily_secret set since = (now() at time zone 'utc')::date");
+  const sec=(await S.as(null,'select public.daily_seed($1::date) as s',[today])).rows[0].s;
+  ok(sec!=='daily:'+today&&sec.startsWith('daily:'+today+':'),'today now has the secret seed');
+  const leg=(await S.as(null,'select public.daily_seed($1::date) as s',[yest])).rows[0].s;
+  ok(leg==='daily:'+yest,'the days before keep the old one');
+  const pS=professorMoves(sec);
+  await S.admin('delete from public.daily_scores where day = $1::date',[today]);
+  r=await S.as(sev,'select public.submit_daily($1::date, $2::jsonb) as b',[today,JSON.stringify({v:2,moves:pS.moves})]);
+  ok(r.rows[0].b.me.score===pS.total,'a game on the secret dice counts with the database\'s own replay ('+pS.total+')');
+  const st4=(await S.as(sev,'select public.my_state() as s')).rows[0].s;
+  const mine=st4.dailies.find(x=>x.day===today);
+  ok(mine&&mine.seed===sec&&Array.isArray(mine.moves),'Sev\'s other phones get the seed with her moves, to show the same game');
+  err=null;try{await S.as(ivo,'select public.submit_daily($1::date, $2::jsonb)',[today,JSON.stringify(professorMoves('daily:'+today).moves)]);}catch(e){err=e.message;}
+  ok(err&&/YC_DAY/.test(err),'an older version (dice from the date alone) is refused for a secret day, not scored on other dice');
+  r=await S.as(mia,'select public.submit_daily($1::date, $2::jsonb) as b',[yest,JSON.stringify(weak)]);
+  ok(r.rows[0].b.me,'and still accepted for a day before the switch');
+  await S.admin("update yamb.daily_secret set since = (now() at time zone 'utc')::date + 1");
   console.log(bad?`\n${bad} problem(s)`:`\nall good (${Math.round((Date.now()-t0)/1000)} s)`);process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

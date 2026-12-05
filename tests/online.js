@@ -248,6 +248,81 @@ test('host locks the phone for a while',async T=>{
   let s=await agree(pages,20000);assert(s.cur===1&&s.roll===1&&s.held==='00100','after unlock: cur '+s.cur+' roll '+s.roll+' held '+s.held);
   await write(a);await turn(m,1);s=await agree(pages);assert(s.filled==='1/1/1','after unlock round: '+s.filled);
 });
+// v12.8: the host's phone goes quiet in the middle of a game and another phone keeps it going
+// a locked phone: the page says it is hidden (that much gets out), then it stops running altogether
+// (the page's script is stopped in the debugger: no timers, no messages handled, the line to the server stays open)
+const lock=async pg=>{await pg.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'});document.dispatchEvent(new Event('visibilitychange'));});await sleep(300);
+  pg._cdp=await pg.context().newCDPSession(pg);await pg._cdp.send('Debugger.enable');await pg._cdp.send('Debugger.pause');};
+const unlock=async pg=>{await pg._cdp.send('Debugger.resume');await pg._cdp.send('Debugger.disable');await pg._cdp.detach();pg._cdp=null;
+  await pg.evaluate(()=>{delete document.visibilityState;document.dispatchEvent(new Event('visibilitychange'));});};
+const refOf=pg=>pg.evaluate(()=>{const j=window.__jamb;return {host:!!j.online.host,ep:j.online.ep||0,ref:j.G.ref?j.G.ref.cid===j.prefs.cid:null};});
+test('takeover: the host locks the phone mid-game; Ana keeps it going and Ivan sits back down as a player',async T=>{
+  const {pages}=await L.table(T,['Ivan','Ana','Marko']);
+  const [h,a,m]=pages;
+  await turn(h,1);await agree(pages);
+  await lock(h);const t0=Date.now();
+  await roll(a);await hold(a,2);                              // Ana plays on while nobody is checking
+  await a.waitForFunction(()=>window.__jamb.online.host,null,{timeout:45000});
+  console.log('      Ana took over after '+((Date.now()-t0)/1000).toFixed(1)+' s');
+  assert(!(await refOf(m)).host,'Marko took over too');
+  await m.waitForFunction(()=>window.__jamb.net.state==='connected',null,{timeout:15000});
+  let s=await agree([a,m],10000);assert(s.cur===1&&s.roll===1&&s.held==='00100','Ana\'s roll lost: cur '+s.cur+' roll '+s.roll+' held '+s.held);
+  const by=await m.evaluate(()=>{const j=window.__jamb;return j.G.players.find(p=>p.cid===j.G.ref.cid).name;});assert(by==='Ana','Marko thinks the game runs on '+by);
+  await write(a);await turn(m,1);                             // moves now go through Ana's phone
+  s=await agree([a,m]);assert(s.filled==='1/1/1'&&s.cur===0,'after the takeover: '+s.filled+' cur '+s.cur);
+  await a.waitForSelector('[data-act=skipaway]',{timeout:40000}).catch(async e=>{console.log(await a.evaluate(()=>{const j=window.__jamb;return JSON.stringify({cur:j.G.current,now:Date.now(),conns:j.net.conns.map(c=>[c.key,c.open,c._cid,c._seen]),cids:j.G.players.map(p=>p.cid),host:j.online.host,away:j.net.away,cs:j.net.curSince,lc:j.net.lastCur,ui:j.ui.awayShown});}));throw e;});   // Ivan's turn, and his phone is still in the pocket
+  await a.click('[data-act=skipaway]');
+  s=await agree([a,m],8000);assert(s.filled==='2/1/1'&&s.cur===1,'skip: '+s.filled+' cur '+s.cur);
+  await unlock(h);
+  await h.waitForFunction(()=>!window.__jamb.online.host,null,{timeout:20000});
+  await linked(h);
+  s=await agree(pages,20000);assert(s.filled==='2/1/1'&&s.cur===1,'Ivan back: '+s.filled+' cur '+s.cur);
+  const r=await Promise.all(pages.map(refOf));assert(!r[0].host&&r[1].host&&!r[2].host&&r.every(x=>x.ep===1),'who runs it: '+JSON.stringify(r));
+  await turn(a,1);await turn(m,1);await sleep(4500);assert(await myTurn(h),'Ivan is back but his turn was skipped');
+  await turn(h,1);
+  s=await agree(pages);assert(s.filled==='3/2/2','a round after: '+s.filled);
+});
+test('takeover: the host goes quiet on a computer\'s turn; the computers play on from Ana\'s phone',async T=>{
+  const {pages}=await L.table(T,['Ivan','Ana'],{bots:1});
+  const [h,a]=pages;                                          // Ivan, computer, Ana
+  await turn(h,1);
+  await h.waitForFunction(()=>window.__jamb.G.current===1,null,{timeout:10000});
+  L.relay().mute(await h.evaluate(()=>window.__jamb.net.me));  // the host's line dies quietly: the server drops it, the phone hears nothing
+  await a.waitForFunction(()=>window.__jamb.online.host,null,{timeout:45000});
+  await a.waitForFunction(()=>window.__jamb.G.current===2,null,{timeout:30000});
+  const s=await S(a);assert(s.filled==='1/1/0','the computer did not finish on Ana\'s phone: '+s.filled);
+  // the muted line is noticed by Ivan's phone itself: it comes back on a new line and sits down as a player
+  await h.waitForFunction(()=>!window.__jamb.online.host,null,{timeout:40000});
+  await turn(a,1);
+  const s2=await agree(pages,15000);assert(s2.filled==='1/1/1'&&s2.cur===0,'after Ivan is back: '+s2.filled+' cur '+s2.cur);
+  await turn(h,1);await agree(pages);
+});
+test('takeover: two phones take over at the same moment, one stays',async T=>{
+  const {pages}=await L.table(T,['Ivan','Ana','Marko']);
+  const [h,a,m]=pages;
+  await turn(h,1);await agree(pages);
+  await cut(h);
+  await a.waitForFunction(()=>window.__jamb.net.state!=='connected',null,{timeout:25000});
+  await Promise.all([a,m].map(p=>p.evaluate(()=>window.__jamb.takeOverForTest())));
+  await sleep(1500);
+  const r=await Promise.all([a,m].map(refOf));assert(r.filter(x=>x.host).length===1,'referees: '+JSON.stringify(r));
+  const s=await agree([a,m],10000);
+  await turn(a,1);await turn(m,1);
+  const s2=await agree([a,m]);assert(s2.filled==='1/1/1','after: '+s2.filled);
+  await mend(h);await linked(h);
+  await h.waitForFunction(()=>!window.__jamb.online.host,null,{timeout:20000});
+  const s3=await agree(pages,15000);assert(s3.filled==='1/1/1'&&s3.cur===0,'Ivan back: '+s3.filled);
+  await turn(h,1);await agree(pages);
+});
+test('takeover: a host who only checks a message for a few seconds keeps the game',async T=>{
+  const {pages}=await L.table(T,['Ivan','Ana']);
+  const [h,a]=pages;
+  await turn(h,1);await agree(pages);
+  await lock(h);await sleep(9000);await unlock(h);
+  await sleep(16000);                                          // past the takeover time, counted from the lock
+  const r=await Promise.all(pages.map(refOf));assert(r[0].host&&!r[1].host,'the game changed hands: '+JSON.stringify(r));
+  await turn(a,1);await agree(pages);
+});
 test('guest reloads in the middle of a turn',async T=>{
   const {pages}=await L.table(T,['Ivan','Ana','Marko']);
   const [h,a,m]=pages;
@@ -282,7 +357,7 @@ test('a phone cannot move for someone else or rewrite the sheets',async T=>{
   const [h,a,m]=pages;
   await turn(h,1);await agree(pages);                          // Ana is up; Marko tries to cheat
   await m.evaluate(()=>{const j=window.__jamb,G=JSON.parse(JSON.stringify(j.G));G.rev=(G.rev||0)+5;G.players[2].sheet.free.jamb=80;G.current=2;
-    if(G.pos)G.pos={id:'forged',anc:[G.pos.id].concat(G.pos.anc||[])};j.net.conn.send({t:'state',pv:2,now:Date.now(),G});});
+    if(G.pos)G.pos={id:'forged',anc:[G.pos.id].concat(G.pos.anc||[])};j.net.conn.send({t:'state',pv:3,now:Date.now(),G});});
   await sleep(800);
   const s=await agree(pages,8000);assert(s.cur===1&&!/80/.test(s.sheets),'forged state accepted: cur '+s.cur);
   await turn(a,1);await agree(pages);

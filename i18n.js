@@ -1137,6 +1137,14 @@ for(const l in N126)if(D[l])Object.assign(D[l],N126[l]);
 /* v12.7 a short line for friends */
 const N127={"en": {"frLine": "Your coffee buddies"}, "hr": {"frLine": "Tvoje društvo za kavu"}, "sr": {"frLine": "Tvoje društvo za kafu"}, "bs": {"frLine": "Tvoje društvo za kahvu"}, "sl": {"frLine": "Tvoja družba za kavo"}, "de": {"frLine": "Deine Kaffeerunde"}};
 for(const l in N127)if(D[l])Object.assign(D[l],N127[l]);
+/* v12.8: another phone keeps the game going when the host's phone goes quiet */
+const N128={en:{dailyNet:'Today’s Daily Jamb needs the internet to start. Once started, it plays on without it.',refBy:'{name} is keeping the game going',refMine:'Your phone is keeping the game going'},
+hr:{dailyNet:'Današnji Dnevni Jamb treba internet da krene. Kad krene, ide dalje i bez njega.',refBy:'{name} sada vodi igru',refMine:'Tvoj mobitel sada vodi igru'},
+sr:{dailyNet:'Današnjem Dnevnom Jambu treba internet da krene. Kad krene, ide dalje i bez njega.',refBy:'{name} sada vodi igru',refMine:'Tvoj telefon sada vodi igru'},
+bs:{dailyNet:'Današnji Dnevni Jamb treba internet da krene. Kad krene, ide dalje i bez njega.',refBy:'{name} sada vodi igru',refMine:'Tvoj mobitel sada vodi igru'},
+sl:{dailyNet:'Današnji Dnevni Jamb potrebuje internet, da se začne. Ko se začne, gre naprej tudi brez njega.',refBy:'Igro zdaj vodi: {name}',refMine:'Igro zdaj vodi tvoj telefon'},
+de:{dailyNet:'Das heutige Tages-Jamb braucht zum Start Internet. Danach geht es auch ohne weiter.',refBy:'{name} führt das Spiel jetzt weiter',refMine:'Dein Handy führt das Spiel jetzt weiter'}};
+for(const l in N128)if(D[l])Object.assign(D[l],N128[l]);
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},
