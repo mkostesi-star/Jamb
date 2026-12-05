@@ -1152,6 +1152,8 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
    The one playing is ringed in gold; the seat whose sheet is shown has a light plate and a tail pointing down. */
 .gtop .chips.table{justify-content:center;gap:2px;align-items:flex-start;overflow:visible;padding-inline:0}
 .chips.table .chip.seat{flex:0 1 74px;min-width:0;min-height:0;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;padding:3px 2px 4px;margin:0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--cream);transform:translateY(var(--dy,0px));position:relative;transition:background .2s}
+/* v12.6 a seat is a grid (.seat): its column sits in the middle of the bubble, not at its left edge */
+.chips.table .chip.seat{justify-content:center;align-content:start}
 .chips.table .chip.seat .sring{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px rgba(246,238,220,.32),0 4px 8px -3px rgba(0,0,0,.5);transition:box-shadow .25s}
 .chips.table .chip.seat .sface{width:44px;height:44px;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;background:var(--coaster)}
 .chips.table .chip.seat .sface.ptr b{color:var(--pc);font-size:19px}
@@ -1206,6 +1208,32 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
 .invbtns .sbtn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
 @keyframes invIn{from{opacity:0;translate:-50% 14px}to{opacity:1;translate:-50% 0}}
 @media (prefers-reduced-motion:reduce){.invcard{animation:none}}
+/* v12.6 the friends button in the corner and the panel that slides up */
+.frfab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:55;display:flex;align-items:center;gap:8px;
+  min-height:48px;padding:6px 16px 6px 8px;border:0;border-radius:999px;background:var(--text);color:#FBF6EA;font:700 14.5px var(--f-ui);box-shadow:0 10px 24px -8px rgba(0,0,0,.55);cursor:pointer}
+.frfab[hidden]{display:none}
+.frfab .fabico{width:26px;height:26px;margin-left:6px}
+.fabfaces{display:flex}
+.ptr.fab{width:34px;height:34px;margin:0 0 0 -10px;box-shadow:0 0 0 2px var(--text)}
+.fabfaces .ptr.fab:first-child{margin-left:0}
+.ptr.fab b{font-size:15px}
+.fabbadge{position:absolute;top:-4px;right:-2px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--terra,#C25A3C);color:#fff;font:700 12px/20px var(--f-ui);font-style:normal;text-align:center}
+.fabdot{position:absolute;left:34px;bottom:6px;box-shadow:0 0 0 2px var(--text)}
+.panel.k-frpanel{max-height:min(68vh,620px);padding-top:6px;transition:max-height .25s ease}
+.panel.k-frpanel.tall{max-height:calc(100% - 24px - env(safe-area-inset-top,0px))}
+.frgrip{display:block;width:100%;height:20px;border:0;background:none;cursor:pointer;padding:6px 0}
+.frgrip i{display:block;width:44px;height:5px;margin:0 auto;border-radius:3px;background:var(--line-strong)}
+.frlist li.open{border-bottom:0}
+.frpicks{display:block!important;padding:0 0 10px!important}
+.frpicks>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.frpk{display:grid;gap:2px;text-align:left;padding:9px 11px;border:1.5px solid var(--line-strong);border-radius:10px;background:#FBF6EA;color:var(--text);cursor:pointer}
+.frpk b{font:700 14.5px var(--f-ui)}.frpk small{font:500 12.5px/1.3 var(--f-ui);color:var(--muted)}
+.frin li{align-items:center}
+.frinT{flex:1;min-width:0;display:grid;gap:1px}.frinT b{font:700 15px/1.3 var(--f-ui)}.frinT small{font:500 13px var(--f-ui);color:var(--muted)}
+.frlist .sbtn.go{background:var(--terra,#C25A3C);color:#FFF8F0}
+.frasks{display:block;width:100%;margin:4px 0 8px;padding:10px 12px;border:0;border-radius:10px;background:rgba(194,90,60,.12);color:var(--terra,#C25A3C);font:700 14.5px var(--f-ui);text-align:left;cursor:pointer}
+body.atTable .frfab{display:none}
+body:has(.frfab:not([hidden])) .homeIn{padding-bottom:72px}
 </style>
 </head>
 <body>
@@ -1234,15 +1262,15 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1250"></script>
-<script src="ai.js?v=1250"></script>
-<script src="i18n.js?v=1250"></script>
-<script src="audio.js?v=1250"></script>
-<script src="music.js?v=1250"></script>
-<script src="fx.js?v=1250"></script>
-<script src="scan.js?v=1250"></script>
-<script src="vendor/supabase.js?v=1250" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1250"></script>
-<script src="app.js?v=1250"></script>
+<script src="engine.js?v=1260"></script>
+<script src="ai.js?v=1260"></script>
+<script src="i18n.js?v=1260"></script>
+<script src="audio.js?v=1260"></script>
+<script src="music.js?v=1260"></script>
+<script src="fx.js?v=1260"></script>
+<script src="scan.js?v=1260"></script>
+<script src="vendor/supabase.js?v=1260" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1260"></script>
+<script src="app.js?v=1260"></script>
 </body>
 </html>

@@ -55,6 +55,10 @@ w=P.message({kind:'join',lang:'hr',name:'Ana',code:'AB2CD'});ok(w.title==='Igra�
 w=P.message({kind:'join',lang:'en',name:'',code:'x<y>'});ok(w.body==='Someone joined game . You can start.'||w.body.startsWith('Someone joined game'),'a player without a name; the code is only letters and digits');
 w=P.message({kind:'invite',lang:'hr',name:'Luka',code:'AB2CD',rules:'Brzi · 1 stupac'});ok(w.title==='Luka te zove na partiju'&&w.body==='Igra AB2CD · Brzi · 1 stupac. Dodirni i sjedni za stol.'&&w.url==='/?game=AB2CD&inv=1'&&w.tag==='invite-AB2CD','a friend invites you to a game ('+w.body+')');
 w=P.message({kind:'invite',lang:'de',name:'',code:'x<y>',rules:''});ok(w.title.startsWith('Jemand')&&w.body==='Spiel . Tippe, um dich an den Tisch zu setzen.','an invite without a name or rules');
+w=P.message({kind:'invite',ikind:'duel',lang:'hr',name:'Luka',extra:'abcdefghjkmn.quick.231.c.THVrYQ',rules:'231'});ok(w.title==='Luka te izaziva na dvoboj'&&w.body==='Rezultat za pobijediti: 231. Dodirni i igraj.'&&w.url==='/?duel=abcdefghjkmn.quick.231.c.THVrYQ','a duel from a friend ('+w.url+')');
+w=P.message({kind:'invite',ikind:'daily',lang:'sl',name:'Ana',extra:'2026-12-05',rules:'247'});ok(w.title==='Današnji Dnevni Jamb: Ana ima 247'&&w.url==='/?d=daily','today\'s Daily from a friend');
+w=P.message({kind:'invite',ikind:'table',lang:'de',name:'Ana',extra:'K7M2QX',rules:'Kaffee'});ok(w.title==='Ana lädt dich an einen Tisch ein'&&w.body==='Kaffee. Tippe, um dich zu setzen.'&&w.url==='/?stol=K7M2QX','a friends\' table from a friend');
+w=P.message({kind:'invite',ikind:'table',lang:'en',name:'Ana',extra:'bad<',rules:''});ok(w.url.startsWith('/?game='),'a broken table code falls back safely');
 // 4. the function: GET for the key, POST to send what is due
 ENV={SUPABASE_URL:'https://x.supabase.co',SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_abc'})};
 let r=await P.handle(new Request('https://x/functions/v1/push'));let j=await r.json();

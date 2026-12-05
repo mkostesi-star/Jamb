@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.5';
+const VERSION='v12.6';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -544,7 +544,7 @@ function finishGame(){
   recordGame(G);
   if(G.mode==='duel'){stats.duels[G.duel.id]={score:E.total(G.rules,G.players[0].sheet),at:Date.now(),from:G.duel.from||null};}
   saveStats();
-  if(G.mode==='duel'){if(G.duel.from)duelAnswer(G);else duelPost(G);}
+  if(G.mode==='duel'){if(G.duel.from)duelAnswer(G);else{const dg=G;duelPost(G).then(()=>frAfterDuel(dg));}}
   const g=G,gid=G.id;
   setTimeout(()=>{if(G===g&&G.id===gid&&G.over&&screen==='game')openModal('result');},1300);
   startReview(g);
@@ -855,7 +855,8 @@ function duelsHTML(m){
 function showScreen(s){
   if(s==='home'&&ui.fresh&&screen==='game'){ui.fresh=false;prefs.screen='home';savePrefs();location.reload();return;}   /* a newer version arrived during the game */
   if(s!=='game')cupCancel();
-  screen=s;prefs.screen=s;prefs.mode=G?G.mode:null;savePrefs();
+  screen=s;prefs.screen=s;prefs.mode=G?G.mode:null;savePrefs();setTimeout(frFab,0);
+  if(s!=='game'&&acctOn()&&frData())setTimeout(()=>{const d=frData();if(d&&screen!=='game')frTake(Object.assign({},d,{answers:[]}));},400);   /* an invite that waited for the game to end */
   $('home').hidden=s!=='home';$('game').hidden=s!=='game';$('tray').hidden=s!=='game';
   document.body.classList.toggle('atTable',s==='game');   /* the game is played on the dark table; everything else is daylight */
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=s==='game'?'#182729':'#F4EFE6';
@@ -957,6 +958,7 @@ const mdie=v=>`<span class="mdie" aria-hidden="true">${pipsHTML(v)}</span>`;
 /* the sheet's upper rows are labelled with the same painted dice */
 function miniFace(v){return `<img class="mini" src="${FACES[v]}" alt="" aria-hidden="true" width="48" height="48" draggable="false">`;}
 const ICON={
+  friends:'<svg class="fabico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.2-5.4 6.2-5.4s5.6 2 6.2 5.4"/><circle cx="17" cy="9.2" r="2.7"/><path d="M16.4 14.2c2.6.1 4.4 1.8 4.9 4.6"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.6 L10.2 1.7 L13.8 1.7 L14.1 4.6 L15.8 5.3 L18.0 3.5 L20.5 6.0 L18.7 8.2 L19.4 9.9 L22.3 10.2 L22.3 13.8 L19.4 14.1 L18.7 15.8 L20.5 18.0 L18.0 20.5 L15.8 18.7 L14.1 19.4 L13.8 22.3 L10.2 22.3 L9.9 19.4 L8.2 18.7 L6.0 20.5 L3.5 18.0 L5.3 15.8 L4.6 14.1 L1.7 13.8 L1.7 10.2 L4.6 9.9 L5.3 8.2 L3.5 6.0 L6.0 3.5 L8.2 5.3Z"></path><circle cx="12" cy="12" r="3.2"></circle></svg>',
   back:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 3L5 8l5 5"></path></svg>',
   chev:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg>',
@@ -1474,7 +1476,7 @@ function turnFx(){
 
 /* ---------- pages and sheets ----------
    Everything but a few small sheets opens as a full page with a back arrow; the phone's own back gesture closes it. */
-const SHEETS=['install','scan','rulesIn'];
+const SHEETS=['install','scan','rulesIn','frpanel'];
 const MENUCARD=['friends','settings','howto','lang','rules','cpu','pp','table','duel','duelIn','online','account','plus','stoli','stol','stolIn','dar','who','dojam','testeri','dvoboji','obavijesti','prijatelji','prIn'];   /* 'wall' is a cork board of its own */
 const isPage=k=>!!k&&!SHEETS.includes(k);
 window.addEventListener('popstate',()=>{if(ui.modal&&isPage(ui.modal.kind)){if(ui.backs.length)back();else closeModal();}});
@@ -1507,6 +1509,7 @@ function closeModal(){
     ui.closeT=setTimeout(()=>{M.classList.remove('closing');if(!ui.modal){M.hidden=true;$('panel').innerHTML='';}},200);
   }
   if(ui.lastFocus&&ui.lastFocus.isConnected){try{ui.lastFocus.focus();}catch(e){}}
+  frFab();
 }
 function back(){const b=ui.backs.pop();if(b){if(ui.modal&&ui.modal.kind==='scan')SC.close();ui.modal=null;openModal(b.kind,b);}else closeModal();}
 const head=title=>ui.modal&&isPage(ui.modal.kind)
@@ -1610,6 +1613,7 @@ function renderModal(){
     case 'stolIn':h=ftInHTML(m);break;
     case 'prijatelji':h=frHTML(m);break;
     case 'prIn':h=prInHTML(m);break;
+    case 'frpanel':h=frPanelHTML(m);break;
     case 'dar':h=giftHTML(m);break;
     case 'who':h=whoHTML(m);break;
     case 'dojam':h=feedbackHTML(m);break;
@@ -1625,7 +1629,7 @@ function renderModal(){
   }
   /* most pages are a menu card on the café table: the back arrow stays on the wood, the rest is on the card */
   if(MENUCARD.includes(m.kind)&&h.startsWith('<div class="phead pg">')){const k=h.indexOf('</div>')+6;h=h.slice(0,k)+`<div class="menu mcard"><div class="menuIn">`+h.slice(k)+`</div></div>`;}
-  P.innerHTML=h;
+  P.innerHTML=h;P.classList.toggle('tall',m.kind==='frpanel'&&!!m.tall);frFab();
   if(m.kind==='scan'&&!m.started){m.started=true;const v=$('scanV');SC.open(v).catch(()=>{m.msg=t('scanNoCam');const el=$('scanMsg');if(el)el.textContent=m.msg;});}
   else if(m.kind==='scan'&&SC){const v=$('scanV');if(v&&m.started){SC.open(v).catch(()=>{});}}
 }
@@ -2438,6 +2442,11 @@ function act(el,d){
     case 'ftopen':pushBack();openModal('stol',{id:d.id});break;
     case 'frshare':case 'frrm':case 'frrmno':case 'frrmyes':case 'frcall':case 'fradd':case 'frlink':case 'fryes':case 'frno':case 'frask':frAct(d);break;
     case 'invans':frAnswer(d.v);break;
+    case 'frpanel':openModal('frpanel');frSchedule();break;
+    case 'frtall':if(ui.modal){ui.modal.tall=!ui.modal.tall;renderModal();}break;
+    case 'frpick':if(ui.modal){ui.modal.pick=ui.modal.pick===d.r?null:d.r;ui.modal.pickT=null;renderModal();}break;
+    case 'frinv':frInvite(d);break;
+    case 'invgo':{const x=(frData()&&frData().invites||[]).find(v=>String(v.id)===String(d.id));if(x)frAnswer(d.v,x);break;}
     case 'who':{const f=d.f||'';pushBack();openModal('who',{p:{name:d.n||'',avatar:d.a||null,plus:f.includes('p'),heart:f.includes('h'),host:f.includes('s')}});break;}
     case 'fbkind':case 'fbstar':case 'fbsend':case 'fbagain':fbAct(d);break;
     case 'duelsok':duelsSeen().then(()=>{if(screen==='home')renderHome();});renderHome();break;
@@ -2700,7 +2709,7 @@ async function sendDailies(){
       try{
         const b=await C.rpc('submit_daily',{p_day:day,p_moves:r.moves});
         if(cloud.uid!==me)return;
-        r.sent=me;saveStats();boards['d'+day]={at:Date.now(),data:b,err:false};delete boards['w'+day];ftForget();
+        r.sent=me;saveStats();boards['d'+day]={at:Date.now(),data:b,err:false};delete boards['w'+day];ftForget();frAfterDaily(day);
         /* a game just finished that takes the day's top place from someone else: the till rings */
         const top=b&&b.top||[];
         if(day===E.localDay()&&Date.now()-(r.at||0)<120000&&b.me&&b.me.rank===1&&top.length>1&&r.score>top[1].score)A.cash();
@@ -2931,18 +2940,20 @@ function frTake(d){
   });
   /* an invite for me: the card, unless I'm already in that game or in the middle of another online game */
   if(!ui.frCard){
-    const iv=(d.invites||[]).find(x=>!ui.frSeen[x.id]&&!(online&&online.code===x.code));
-    const busy=G&&G.mode==='online'&&G.status==='playing'&&!G.over;
-    if(iv&&!busy){ui.frSeen[iv.id]=1;ui.frCard=iv;frCardShow();}
+    /* a call to a game now may come over a game on this phone (not an online game in play); the others wait off the table */
+    const busy=G&&G.mode==='online'&&G.status==='playing'&&!G.over,atTable=screen==='game'&&G&&!G.over;
+    const iv=(d.invites||[]).find(x=>!ui.frSeen[x.id]&&!(ui.frDone||{})[x.id]&&(x.kind&&x.kind!=='game'?!atTable:!(online&&online.code===x.code)&&!busy));
+    if(iv){ui.frSeen[iv.id]=1;ui.frCard=iv;frCardShow();}
   }
-  if(ui.modal&&['prijatelji','online','prIn'].includes(ui.modal.kind)&&!frTyping())renderModal();
+  if(ui.modal&&['prijatelji','online','prIn','frpanel'].includes(ui.modal.kind)&&!frTyping())renderModal();
   if(screen==='home')frDot();
+  frFab();
 }
 const frTyping=()=>{const f=document.activeElement;return !!(f&&(f.id==='frCode'));};
 function frSchedule(){
   clearTimeout(ui.frT);
   if(!C||!acctOn()||document.visibilityState==='hidden')return;
-  const fast=frWaiting()||(ui.modal&&ui.modal.kind==='prijatelji');
+  const fast=frWaiting()||(ui.modal&&['prijatelji','frpanel'].includes(ui.modal.kind));
   ui.frT=setTimeout(async()=>{await frLoad(true);frSchedule();},window.JAMB_FR_MS||(fast?FR_FAST:FR_SLOW));
 }
 function frStart(){frLoad(true).then(frSchedule);}
@@ -3021,16 +3032,26 @@ function frCardShow(){
   if(!iv){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='invcard';el.className='invcard';el.setAttribute('role','dialog');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
   const av=portraitHTML(iv.avatar&&portraitSrc(iv.avatar)?iv.avatar:null,iv.name||'?','inv');
-  el.innerHTML=`<div class="invtop">${av}<p><b>${esc(t('frInvT',{name:iv.name||t('playerAnon')}))}</b><small>${esc([iv.rules,t('frInvCode',{code:iv.code})].filter(Boolean).join(' · '))}</small></p></div>
-    <div class="invbtns"><button type="button" class="sbtn go" data-act="invans" data-v="yes">${esc(t('frGoYes'))}</button><button type="button" class="sbtn" data-act="invans" data-v="later">${esc(t('frGoLater'))}</button><button type="button" class="sbtn ghost" data-act="invans" data-v="no">${esc(t('frGoNo'))}</button></div>`;
+  const [l1,l2]=frInvLine(iv),game=!iv.kind||iv.kind==='game';
+  el.innerHTML=`<div class="invtop">${av}<p><b>${esc(l1)}</b><small>${esc(l2||'')}</small></p></div>
+    <div class="invbtns"><button type="button" class="sbtn go" data-act="invans" data-v="yes">${esc(frGoWord(iv))}</button><button type="button" class="sbtn" data-act="invans" data-v="later">${esc(game?t('frGoLater'):t('frGoLater2'))}</button><button type="button" class="sbtn ghost" data-act="invans" data-v="no">${esc(game?t('frGoNo'):t('frGoNo2'))}</button></div>`;
   try{A.swish();}catch(e){}
 }
-async function frAnswer(v){
-  const iv=ui.frCard;if(!iv)return;
-  ui.frCard=null;frCardShow();
+async function frAnswer(v,from){
+  const iv=from||ui.frCard;if(!iv)return;
+  if(ui.frCard&&ui.frCard.id===iv.id){ui.frCard=null;frCardShow();}
+  const game=!iv.kind||iv.kind==='game';
+  if(!game&&v==='later'){frFab();return;}   /* it waits in the friends panel */
+  ui.frDone=ui.frDone||{};ui.frDone[iv.id]=1;frFab();if(ui.modal&&ui.modal.kind==='frpanel')renderModal();
   try{await C.rpc('invite_answer',{p_id:iv.id,p_answer:v});}catch(e){}
-  if(v==='yes'){if(ui.modal)closeModal();joinGame(iv.code);}
-  else toast(t(v==='later'?'frToldLater':'frToldNo',{name:iv.name||t('playerAnon')}));
+  if(v==='yes'){
+    if(ui.modal)closeModal();
+    if(game)joinGame(iv.code);
+    else if(iv.kind==='duel'){const o=readDuel(iv.extra);if(o&&o.i&&o.r!=null)acceptDuel(o);else toast(t('badLink'),true);}
+    else if(iv.kind==='daily')startDaily();
+    else if(iv.kind==='table'){prefs.stolRef=iv.extra;savePrefs();openModal('stolIn',{ref:iv.extra,auto:true});}
+  }
+  else if(game)toast(t(v==='later'?'frToldLater':'frToldNo',{name:iv.name||t('playerAnon')}));
   setTimeout(()=>{const d=frData();if(d)frTake(Object.assign({},d,{answers:[]}));},400);   /* a second invite waiting gets its turn */
 }
 async function frAct(d){
@@ -3069,6 +3090,107 @@ async function frAct(d){
     if(m)m.rm=null;
   }catch(e){if(m)m.busy=false;toast(frErr(e),true);}
   if(ui.modal&&ui.modal===m)renderModal();
+}
+/* ---------- v12.6 the friends panel: a button in the corner of the home screen and the menus, a sheet that slides up
+   with who is in the café, and invites from a friend's row: a game now, a duel, today's Daily, a friends' table ---------- */
+function frFab(){
+  let el=$('frfab');
+  const show=!!(C&&C.available())&&screen==='home'&&(!ui.modal||(isPage(ui.modal.kind)&&!['prijatelji','prIn','frpanel'].includes(ui.modal.kind)));
+  if(!show){if(el)el.hidden=true;return;}
+  if(!el){el=document.createElement('button');el.type='button';el.id='frfab';el.className='frfab';el.dataset.act='frpanel';document.body.appendChild(el);}
+  const d=acctOn()&&frData(),here=d?d.friends.filter(f=>f.here):[],asks=d?d.asks.length:0,inv=d?frOpenInvites(d).length:0;
+  const faces=here.slice(0,3).map(f=>portraitHTML(f.avatar&&portraitSrc(f.avatar)?f.avatar:null,f.name||'?','fab')).join('');
+  el.innerHTML=(faces?`<span class="fabfaces">${faces}</span>`:ICON.friends)+`<span class="fabt">${esc(here.length?t('frHereN',{n:here.length}):t('frTitle'))}</span>`+(asks+inv?`<i class="fabbadge">${asks+inv}</i>`:'')+(here.length?'<i class="frdot fabdot" aria-hidden="true"></i>':'');
+  el.setAttribute('aria-label',here.length?t('frHereN',{n:here.length}):t('frTitle'));
+  el.hidden=false;
+}
+/* invites for me that wait in the panel (a duel, the Daily, a table); a game call is answered on its card */
+const frOpenInvites=d=>(d&&d.invites||[]).filter(x=>x.kind&&x.kind!=='game'&&!(ui.frDone||{})[x.id]);
+function frInvLine(x){
+  const nm=x.name||t('playerAnon');
+  if(x.kind==='duel')return [t('frInvDuelT',{name:nm}),t('frInvDuelS',{s:x.rules})];
+  if(x.kind==='daily')return [t('frInvDailyT',{name:nm,s:x.rules}),t('frInvDailyS')];
+  if(x.kind==='table')return [t('frInvTableT',{name:nm}),x.rules];
+  return [t('frInvT',{name:nm}),[x.rules,t('frInvCode',{code:x.code})].filter(Boolean).join(' · ')];
+}
+const frGoWord=x=>x.kind==='table'?t('frGoSit'):x.kind==='game'?t('frGoYes'):t('frGoPlay');
+/* a friend's row with Pozovi; tapped, the row opens the four invites */
+function frRowHTML(m,f,extra){
+  const open=m.pick===f.ref;
+  let h=`<li class="${f.here?'here':''}${open?' open':''}">${whoBtn(f)}${frHereHTML(f)}<button type="button" class="sbtn${open?' ghost':''}" data-act="frpick" data-r="${esc(f.ref)}" aria-expanded="${open}">${esc(t('frInvite'))}</button>${extra||''}</li>`;
+  if(!open)return h;
+  const tabs=(boards.ft&&boards.ft.data&&boards.ft.data.tables)||[];
+  const b=(k,label,sub,id)=>`<button type="button" class="frpk" data-act="frinv" data-k="${k}" data-r="${esc(f.ref)}"${id?` data-id="${esc(id)}"`:''}><b>${esc(label)}</b><small>${esc(sub)}</small></button>`;
+  const dr=stats.daily.results[dailyToday().day];
+  let g=b('game',t('frGame'),frWaiting()?t('frGameHere',{code:online.code}):t('frGameD'))+b('duel',t('frDuel'),t('frDuelD'))+b('daily',t('daily'),dr&&dr.done?t('frDailyDone',{s:fmt(dr.score)}):t('frDailyD'));
+  if(m.pickT===f.ref)g+=tabs.map(x=>b('table',x.name,t('ftSeats',{n:x.seats}),x.id)).join('');
+  else if(tabs.length===1)g+=b('table',t('ftTitle'),tabs[0].name,tabs[0].id);
+  else if(tabs.length>1)g+=b('tablepick',t('ftTitle'),t('frPickTable'));
+  return h+`<li class="frpicks"><div>${g}</div></li>`;
+}
+function frPanelHTML(m){
+  let h=`<button type="button" class="frgrip" data-act="frtall" aria-label="${esc(t(m.tall?'frLess':'frMore'))}"><i></i></button>`+head(t('frTitle'));
+  if(!C||!C.available())return h+`<p class="fine">${esc(t('boardOff'))}</p>`;
+  if(!acctOn())return h+`<p class="fine">${esc(t('frIntro'))}</p><p class="fine">${esc(t('frSignIn'))}</p>`+gbtn();
+  if(!boards.fr||Date.now()-boards.fr.at>FR_FAST)frLoad();
+  loadFT();
+  const d=frData();
+  if(!d)return h+`<p class="fine">${esc(boards.fr&&boards.fr.err?t('boardOff'):t('boardWait'))}</p>`;
+  const iv=frOpenInvites(d);
+  if(iv.length)h+=`<h3>${esc(t('frForYou'))}</h3><ul class="frlist frin">${iv.map(x=>{const [a,b]=frInvLine(x);return `<li><span class="frinT"><b>${esc(a)}</b><small>${esc(b||'')}</small></span><span class="frbtns"><button type="button" class="sbtn go" data-act="invgo" data-id="${x.id}" data-v="yes">${esc(frGoWord(x))}</button><button type="button" class="frrm" data-act="invgo" data-id="${x.id}" data-v="no" aria-label="${esc(t('frGoNo'))}">×</button></span></li>`;}).join('')}</ul>`;
+  if(d.asks.length)h+=`<button type="button" class="frasks" data-act="open" data-k="prijatelji">${esc(t('frAsksN',{n:d.asks.length}))} · ${esc(t('frAsks'))}</button>`;
+  if(d.friends.length)h+=`<ul class="frlist">${d.friends.map(f=>frRowHTML(m,f)).join('')}</ul>`;
+  else h+=`<p class="fine">${esc(t('frNone'))}</p><button type="button" class="btnRed" data-act="frshare">${esc(t('frShare'))}</button>`;
+  return h+`<button type="button" class="btnInk" data-act="open" data-k="prijatelji">${esc(t('frAddMore'))}</button>`;
+}
+/* sending an invite from the panel */
+async function frSend(ref,kind,code,extra,label,quiet){
+  const f=(frData()&&frData().friends.find(x=>x.ref===ref))||{},nm=f.name||t('playerAnon');
+  try{
+    const r=await C.rpc('friend_invite',{p_ref:ref,p_kind:kind,p_code:code||'',p_extra:extra||'',p_label:label||''});
+    if(r&&!r.again&&C)C.stats([['share','inv:'+kind,1]]);
+    if(!quiet)toast(t('frSentTo',{name:nm}));
+    frSchedule();return true;
+  }catch(e){const s=String(e&&e.message||e);
+    toast(/YC_SEATED/.test(s)?t('frSeated',{name:nm}):/YC_NODAILY/.test(s)?t('frDailyWait'):frErr(e),true);return false;}
+}
+async function frInvite(d){
+  const m=ui.modal,ref=d.r;if(!ref||!acctOn())return;
+  if(d.k==='tablepick'){if(m){m.pickT=m.pickT===ref?null:ref;renderModal();}return;}
+  if(d.k==='game'){
+    if(frWaiting()){const k=online.code+':'+ref;ui.frSent=ui.frSent||{};ui.frSent[k]=1;if(m)m.pick=null;frSend(ref,'game',online.code,'',rulesBrief(G.rules).split(' · ')[0]);if(ui.modal)renderModal();return;}
+    if(G&&G.mode==='online'&&!G.over&&G.status==='playing'){toast(t('frInGame'),true);return;}
+    closeModal();hostGame();
+    if(!frWaiting())return;
+    const k=online.code+':'+ref;ui.frSent=ui.frSent||{};ui.frSent[k]=1;
+    frSend(ref,'game',online.code,'',rulesBrief(G.rules).split(' · ')[0]);return;
+  }
+  if(d.k==='duel'){
+    closeModal();startDuel(false);if(G&&G.duel){G.duel.for=[ref];saveGame(true);}
+    toast(t('frDuelAfter',{name:(frData().friends.find(x=>x.ref===ref)||{}).name||t('playerAnon')}));return;
+  }
+  if(d.k==='daily'){
+    const day=dailyToday().day,r=stats.daily.results[day];
+    if(r&&r.done&&r.sent){if(m)m.pick=null;await frSend(ref,'daily','',day,'');if(ui.modal===m)renderModal();return;}
+    prefs.frDaily={day,refs:[...new Set([...((prefs.frDaily&&prefs.frDaily.day===day&&prefs.frDaily.refs)||[]),ref])]};savePrefs();
+    if(r&&r.done){toast(t('frDailyWait'));return;}
+    closeModal();startDaily();toast(t('frDailyAfter',{name:(frData().friends.find(x=>x.ref===ref)||{}).name||t('playerAnon')}));return;
+  }
+  if(d.k==='table'){if(m){m.pick=null;m.pickT=null;}await frSend(ref,'table','',d.id,'');if(ui.modal===m)renderModal();}
+}
+/* after a duel I played for friends: its link goes to them (after duel_post, so the link says the result comes back) */
+function frAfterDuel(g){
+  if(!g||!g.duel||g.duel.from||!g.duel.for||!g.duel.for.length||!acctOn())return;
+  if(G!==g)return;
+  const code=duelLink().split('?duel=')[1]||'',s=String(E.total(g.rules,g.players[0].sheet));
+  const refs=g.duel.for;g.duel.for=[];saveGame(true);
+  refs.forEach(r=>frSend(r,'duel','',code,s));
+}
+/* after today's Daily reaches the server: the friends I promised it to */
+function frAfterDaily(day){
+  const p=prefs.frDaily;if(!p||p.day!==day||!acctOn())return;
+  delete prefs.frDaily;savePrefs();
+  (p.refs||[]).forEach(r=>frSend(r,'daily','',day,''));
 }
 /* a gift link: sign in and Plus is put on the account (a tester's thank-you) */
 function giftHTML(m){
@@ -3444,7 +3566,7 @@ function cloudOut(){
   if(!cloud.uid)return;
   cloud.uid=null;cloud.me=null;cloud.state=null;saveCloud();
   Object.keys(boards).forEach(k=>delete boards[k]);
-  clearTimeout(ui.frT);ui.frCard=null;frCardShow();
+  clearTimeout(ui.frT);ui.frCard=null;frCardShow();delete boards.fr;frFab();
   if(ui.modal&&['stol','stoli','prijatelji','prIn'].includes(ui.modal.kind))renderModal();
   acctUI();
 }

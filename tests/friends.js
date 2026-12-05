@@ -315,8 +315,61 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     ok(/dolazi/.test(await le.$eval('#panel .frlist',e=>e.innerText)),'Lea hears that Max is coming');
     const ans=await sql(`select answer from yamb.game_invites`);ok(ans[0].answer==='yes','the answer is in the database');
     await le.waitForFunction(()=>window.__jamb.G.players.length===2,null,{timeout:15000});ok(true,'and Max is in her waiting room');
-    // Max removes Lea
+    // v12.6: the friends button in the corner, the panel, and invites to today's Daily and to a duel
     await mx.click('.tagcard [data-act=open][data-k=online]');await waitKind(mx,'online');await mx.click('#panel [data-act=endsaved]');
+    if(await kind(le)!=='online'){await le.click('.tagcard [data-act=open][data-k=online]');await waitKind(le,'online');}await le.click('#panel [data-act=endsaved]');
+    await le.evaluate(()=>window.__jamb.frNow());
+    await le.waitForFunction(()=>{const f=document.getElementById('frfab');return f&&!f.hidden&&/u kafiću/.test(f.innerText);},null,{timeout:15000});
+    ok(true,'Lea\'s home screen has the friends button in the corner: 1 in the café');
+    await shot(le,'fr6_fab');
+    await le.click('#frfab');await waitKind(le,'frpanel');await le.waitForSelector('#panel [data-act=frpick]',{timeout:15000});
+    ok(await le.evaluate(()=>document.getElementById('frfab').hidden),'the panel slides up and the button steps aside');
+    await le.click('#panel [data-act=frpick]');await le.waitForSelector('#panel .frpk[data-k=daily]');
+    ok((await le.$$('#panel .frpk')).length>=3,'Pozovi opens the invites: a game now, a duel, today\'s Daily');
+    await shot(le,'fr7_panel_pick');
+    await le.click('#panel .frgrip');ok(await le.evaluate(()=>document.getElementById('panel').classList.contains('tall')),'the handle makes the panel taller');
+    await le.click('#panel .frpk[data-k=daily]');
+    await le.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily'&&!window.__jamb.G.over);
+    ok(await le.evaluate(()=>!!window.__jamb.prefs.frDaily),'not played yet: Lea plays today\'s Daily first');
+    for(let t=0;t<13;t++){await L.roll(le);await L.write(le);}
+    await le.waitForFunction(()=>{const j=window.__jamb,r=j.stats.daily.results[j.G.daily.day];return r&&r.sent;},null,{timeout:15000});
+    await le.waitForFunction(()=>!window.__jamb.prefs.frDaily,null,{timeout:15000});
+    let di=await sql(`select kind, rules from yamb.game_invites where kind='daily'`);
+    const lsc=await le.evaluate(()=>{const j=window.__jamb;return j.stats.daily.results[j.G.daily.day].score;});
+    ok(di.length===1&&di[0].rules===String(lsc),'and Max gets her score as soon as it is checked: '+lsc);
+    await home(mx);await mx.evaluate(()=>window.__jamb.frNow());
+    await mx.waitForSelector('#invcard .invbtns',{timeout:15000});
+    txt=await mx.$eval('#invcard',e=>e.innerText);
+    ok(/Današnji Dnevni Jamb: Lea ima/.test(txt)&&/Igraj/.test(txt)&&/Kasnije/.test(txt),'Max\'s card: Lea\'s score, Igraj, Kasnije',txt);
+    await shot(mx,'fr8_daily_card');
+    await mx.click('#invcard [data-v=later]');
+    await mx.waitForFunction(()=>{const f=document.getElementById('frfab');return f&&/1/.test(f.querySelector('.fabbadge')?.textContent||'');},null,{timeout:15000});
+    ok(true,'"Kasnije" keeps it on the friends button');
+    await mx.click('#frfab');await waitKind(mx,'frpanel');await mx.waitForSelector('#panel .frin [data-act=invgo][data-v=yes]',{timeout:15000});
+    await shot(mx,'fr9_for_you');
+    await mx.click('#panel .frin [data-act=invgo][data-v=yes]');
+    await mx.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily',null,{timeout:15000});
+    ok(true,'and from the panel, Igraj opens today\'s Daily');
+    // a duel: Lea plays one quick column, then Max gets it
+    await home(le);await le.evaluate(()=>{window.__jamb.prefs.rules={cols:['free'],dice:5};});
+    await le.click('#frfab');await waitKind(le,'frpanel');await le.waitForSelector('#panel [data-act=frpick]',{timeout:15000});
+    await le.click('#panel [data-act=frpick]');await le.click('#panel .frpk[data-k=duel]');
+    await le.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='duel'&&!window.__jamb.G.over);
+    for(let t=0;t<13;t++){await L.roll(le);await L.write(le);}
+    await le.waitForFunction(()=>window.__jamb.G.over,null,{timeout:10000});
+    await le.waitForFunction(()=>window.__jamb.G.duel.for&&window.__jamb.G.duel.for.length===0,null,{timeout:15000});
+    di=await sql(`select extra, rules from yamb.game_invites where kind='duel'`);
+    ok(di.length===1&&/\.c\./.test(di[0].extra),'Lea finishes her duel and it goes to Max, as a duel that reports back ('+(di[0]&&di[0].rules)+')');
+    await mx.evaluate(()=>window.__jamb.frNow());await mx.waitForTimeout(1500);
+    ok(await mx.$('#invcard')===null,'while Max plays his Daily, the duel waits');
+    await mx.click('.ibtn[data-act=exit]');
+    await mx.waitForSelector('#invcard .invbtns',{timeout:15000});
+    ok(/izaziva na dvoboj/.test(await mx.$eval('#invcard',e=>e.innerText)),'Max gets the duel card');
+    await mx.click('#invcard [data-v=yes]');
+    await mx.waitForFunction(()=>{const G=window.__jamb.G;return G&&G.mode==='duel'&&G.duel.from&&G.duel.from.c;},null,{timeout:15000});
+    ok(true,'Igraj starts Lea\'s duel on Max\'s phone');
+    await mx.click('.ibtn[data-act=exit]');
+    // Max removes Lea
     await mx.waitForSelector('[data-act=open][data-k=prijatelji]',{timeout:15000});await mx.click('[data-act=open][data-k=prijatelji]');await waitKind(mx,'prijatelji');await mx.waitForSelector('#panel .frrm',{timeout:15000});
     await mx.click('#panel .frrm');await mx.click('#panel [data-act=frrmyes]');
     await mx.waitForFunction(()=>!document.querySelector('#panel .frlist li'),null,{timeout:15000});

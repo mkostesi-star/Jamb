@@ -530,6 +530,35 @@ function professorMoves(seed){
   await S.as(lu,'select public.game_invite($1,$2,$3)',[MA,'QQQQQ','']);await S.admin(`update yamb.game_invites set at = now() - interval '20 minutes' where code = 'QQQQQ'`);
   s=await st(ma);ok(s.invites.length===0,'an invite older than 15 minutes is not shown');
   await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');ok(!r.rows[0].d.some(x=>x.kind==='invite'),'nor sent');
+  // v12.6 invites to a duel, to today's Daily, to a friends' table
+  const inv=(u,k,c,x,l)=>S.as(u,'select public.friend_invite($1,$2,$3,$4,$5) as r',[MA,k,c,x,l]).then(r=>r.rows[0].r);
+  ok((await inv(lu,'duel','','abcdefghjkmn.quick.231.c.THVrYQ','231')).ok,'Luka sends Marta his duel');
+  ok((await inv(lu,'duel','','abcdefghjkmn.quick.231.c.THVrYQ','231')).again,'once');
+  ok(await fail(lu,'select public.friend_invite($1,$2,$3,$4,$5)',[MA,'duel','','<script>','1'],/YC_CODE/),'a duel code is only letters, digits and dots');
+  ok(await fail(lu,'select public.friend_invite($1,$2,$3,$4,$5)',[MA,'daily','','2026-12-03',''],/YC_NODAILY/),'no Daily invite without a checked score that day');
+  await S.admin(`insert into public.daily_scores (day, user_id, score, moves) values ('2026-12-03',$1,247,'[]')`,[lu]);
+  await inv(lu,'daily','','2026-12-03','999');
+  r=await S.admin(`select rules from yamb.game_invites where kind='daily'`);ok(r.rows[0].rules==='247','the Daily invite carries his real score, not what the phone said');
+  ok(await fail(lu,'select public.friend_invite($1,$2,$3,$4,$5)',[MA,'table','',t.id,''],/YC_SEATED/),'Marta is already at that table');
+  ok(await fail(ko,'select public.friend_invite($1,$2,$3,$4,$5)',[LU,'table','',t.id,''],/YC_NOFRIEND/),'only friends');
+  const t3=(await S.as(lu,'select public.make_friend_table($1, $2::date) as t',['Drugi',td2])).rows[0].t;const t3id=t3.made;
+  await inv(lu,'table','',t3id,'x');
+  r=await S.admin(`select extra, rules from yamb.game_invites where kind='table'`);
+  const myref=(await S.admin('select ref from yamb.friend_seats where table_id=$1 and user_id=$2',[t3id,lu])).rows[0].ref;
+  ok(r.rows[0].extra===myref&&r.rows[0].rules==='Drugi','the table invite carries Luka\'s code for it and its name');
+  s=await st(ma);const kinds=s.invites.map(x=>x.kind).sort().join(',');
+  ok(kinds==='daily,duel,table','Marta sees all three ('+kinds+')');
+  await S.admin(`update yamb.game_invites set at = now() - interval '5 hours' where kind <> 'game'`);
+  s=await st(ma);ok(s.invites.length===3,'still there five hours later');
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  ok(!r.rows[0].d.some(x=>x.kind==='invite'),'but too old for a notification by then');
+  await S.admin(`update yamb.game_invites set at = now(), pushed = false where kind <> 'game'`);
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  const ik=r.rows[0].d.filter(x=>x.kind==='invite').map(x=>x.ikind+':'+(x.extra?'x':'')+':'+x.rules).sort().join(',');
+  ok(ik==='daily:x:247,duel:x:231,table:x:Drugi','a fresh one goes out as a notification, each with what it needs ('+ik+')');
+  const did=s.invites.find(x=>x.kind==='duel').id;await S.as(ma,'select public.invite_answer($1,$2)',[did,'yes']);
+  s=await st(lu);ok(s.answers.length===0,'Luka gets no "coming" line for a duel');
+  r=await S.as(lu,'select public.game_invite($1,$2,$3) as r',[MA,'WWWWW','Klasika']);ok(r.rows[0].r.ok,'phones on v12.5 still call friends to a game');
   // removing, closed tables, deleting the account
   await S.as(ma,'select public.friend_remove($1)',[LU]);
   s=await st(lu);ok(s.friends.every(f=>f.ref!==MA),'Marta removes Luka: gone on both sides');

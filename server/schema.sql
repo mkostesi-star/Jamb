@@ -1111,6 +1111,17 @@ create table if not exists yamb.game_invites (
 );
 create index if not exists game_invites_to on yamb.game_invites (to_id, at desc);
 create index if not exists game_invites_from on yamb.game_invites (from_id, at desc);
+-- v12.6: an invite is to a game now (code), a duel (extra: the duel link's code), today's Daily (extra: the day) or a
+-- friends' table (extra: the inviter's code for that table). rules holds what the card shows: rules, a score, a table name.
+alter table yamb.game_invites add column if not exists kind text not null default 'game';
+alter table yamb.game_invites add column if not exists extra text not null default '';
+alter table yamb.game_invites drop constraint if exists game_invites_code_check;
+alter table yamb.game_invites drop constraint if exists game_invites_kind_ok;
+alter table yamb.game_invites add constraint game_invites_kind_ok check (
+  (kind = 'game' and code ~ '^[A-Z0-9]{5}$' and extra = '')
+  or (kind = 'duel' and code = '' and extra ~ '^[A-Za-z0-9._-]{8,160}$')
+  or (kind = 'daily' and code = '' and extra ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+  or (kind = 'table' and code = '' and extra ~ '^[A-HJ-NP-Z2-9]{6}$'));
 revoke all on yamb.friend_refs, yamb.friends, yamb.friend_asks, yamb.here, yamb.game_invites from public, anon, authenticated;
 
 -- the player's friend code, made the first time it is needed
@@ -1166,7 +1177,7 @@ begin
   delete from yamb.game_invites g where g.at < now() - interval '2 days';
   -- answers to my invites, each shown once
   with got as (update yamb.game_invites g set told = true
-               where g.from_id = me and g.answer is not null and not g.told and g.answered_at > now() - interval '1 hour'
+               where g.from_id = me and g.kind = 'game' and g.answer is not null and not g.told and g.answered_at > now() - interval '1 hour'
                returning g.id, g.to_id, g.code, g.answer)
   select coalesce(jsonb_agg(jsonb_build_object('id', got.id, 'code', got.code, 'answer', got.answer) || yamb.friend_card(got.to_id)), '[]'::jsonb)
   into out_ans from got;
@@ -1187,11 +1198,12 @@ begin
               and not exists (select 1 from yamb.friends f where f.a = me and f.b = o.user_id)
               and not exists (select 1 from yamb.friend_asks x where (x.from_id = me and x.to_id = o.user_id) or (x.from_id = o.user_id and x.to_id = me))
             limit 12) s), '[]'::jsonb),
-    -- invites to a game for me, still waiting for an answer (15 minutes)
+    -- invites for me, still waiting for an answer (a game: 15 minutes; a duel, the Daily, a table: 20 hours)
     'invites', coalesce((
-      select jsonb_agg(jsonb_build_object('id', g.id, 'code', g.code, 'rules', g.rules, 'at', g.at) || yamb.friend_card(g.from_id) order by g.at desc)
+      select jsonb_agg(jsonb_build_object('id', g.id, 'kind', g.kind, 'code', g.code, 'extra', g.extra, 'rules', g.rules, 'at', g.at) || yamb.friend_card(g.from_id) order by g.at desc)
       from yamb.game_invites g
-      where g.to_id = me and g.answer is null and g.at > now() - interval '15 minutes'
+      where g.to_id = me and g.answer is null
+        and g.at > now() - case when g.kind = 'game' then interval '15 minutes' else interval '20 hours' end
         and exists (select 1 from yamb.friends f where f.a = me and f.b = g.from_id)), '[]'::jsonb),
     'answers', out_ans);
 end $$;
@@ -1270,21 +1282,49 @@ begin
   return public.friends_state(true);
 end $$;
 
--- a host calls a friend to the game waiting with this code (once a game per friend; at most 40 invites a day)
-create or replace function public.game_invite(p_ref text, p_code text, p_rules text) returns jsonb
+-- an invite to a friend: to the game waiting with this code, to a duel I played (its link), to today's Daily I played
+-- (my score), or to one of my friends' tables. Once per thing per friend; at most 40 invites a day.
+create or replace function public.friend_invite(p_ref text, p_kind text, p_code text, p_extra text, p_label text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); u uuid := yamb.user_of_ref(p_ref); c text := upper(left(coalesce(p_code, ''), 5));
+declare me uuid := auth.uid(); u uuid := yamb.user_of_ref(p_ref); k text := coalesce(p_kind, 'game');
+        c text := ''; x text := ''; lb text := yamb.clean_text(p_label, 40); sc integer; tb record;
 begin
   if me is null then raise exception 'YC_SIGNIN'; end if;
-  if c !~ '^[A-Z0-9]{5}$' then raise exception 'YC_CODE'; end if;
   if u is null or not exists (select 1 from yamb.friends f where f.a = me and f.b = u) then raise exception 'YC_NOFRIEND'; end if;
-  if exists (select 1 from yamb.game_invites g where g.from_id = me and g.to_id = u and g.code = c) then
+  if k = 'game' then
+    c := upper(left(coalesce(p_code, ''), 5));
+    if c !~ '^[A-Z0-9]{5}$' then raise exception 'YC_CODE'; end if;
+  elsif k = 'duel' then
+    x := left(coalesce(p_extra, ''), 160);
+    if x !~ '^[A-Za-z0-9._-]{8,160}$' then raise exception 'YC_CODE'; end if;
+  elsif k = 'daily' then
+    -- my real score for that day, from the checked Daily scores (never what the phone says)
+    begin x := (p_extra::date)::text; exception when others then raise exception 'YC_CODE'; end;
+    select d.score into sc from public.daily_scores d where d.user_id = me and d.day = p_extra::date;
+    if sc is null then raise exception 'YC_NODAILY'; end if;
+    lb := sc::text;
+  elsif k = 'table' then
+    select s.ref, t.name into tb from yamb.friend_seats s join yamb.friend_tables t on t.id = s.table_id
+      where s.user_id = me and s.table_id::text = coalesce(p_extra, '');
+    if tb.ref is null then raise exception 'YC_NOTABLE'; end if;
+    if exists (select 1 from yamb.friend_seats o where o.user_id = u and o.table_id::text = p_extra) then raise exception 'YC_SEATED'; end if;
+    x := tb.ref; lb := tb.name;
+  else raise exception 'YC_CODE';
+  end if;
+  if exists (select 1 from yamb.game_invites g where g.from_id = me and g.to_id = u and g.kind = k and g.code = c and g.extra = x
+             and g.at > now() - interval '1 day') then
     return jsonb_build_object('ok', true, 'again', true);
   end if;
   if (select count(*) from yamb.game_invites g where g.from_id = me and g.at > now() - interval '1 day') >= 40 then raise exception 'YC_TOOMANY'; end if;
-  insert into yamb.game_invites (from_id, to_id, code, rules) values (me, u, c, yamb.clean_text(p_rules, 40));
+  insert into yamb.game_invites (from_id, to_id, kind, code, extra, rules) values (me, u, k, c, x, lb);
   return jsonb_build_object('ok', true);
 end $$;
+
+-- v12.5 phones call this one for a game
+create or replace function public.game_invite(p_ref text, p_code text, p_rules text) returns jsonb
+language sql security definer set search_path = '' as $$
+  select public.friend_invite(p_ref, 'game', p_code, '', p_rules)
+$$;
 
 -- the friend's answer: yes (sits down), later (in about ten minutes), no (not now)
 create or replace function public.invite_answer(p_id bigint, p_answer text) returns jsonb
@@ -1300,10 +1340,12 @@ end $$;
 
 revoke all on function yamb.friend_ref(uuid), yamb.user_of_ref(text), yamb.friend_card(uuid), yamb.make_friends(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.friends_state(boolean), public.friend_peek(text), public.friend_add(text), public.friend_ask(text),
-  public.friend_answer(text, boolean), public.friend_remove(text), public.game_invite(text, text, text), public.invite_answer(bigint, text)
+  public.friend_answer(text, boolean), public.friend_remove(text), public.game_invite(text, text, text), public.invite_answer(bigint, text),
+  public.friend_invite(text, text, text, text, text)
   from public, anon, authenticated;
 grant execute on function public.friends_state(boolean), public.friend_add(text), public.friend_ask(text), public.friend_answer(text, boolean),
-  public.friend_remove(text), public.game_invite(text, text, text), public.invite_answer(bigint, text) to authenticated;
+  public.friend_remove(text), public.game_invite(text, text, text), public.invite_answer(bigint, text),
+  public.friend_invite(text, text, text, text, text) to authenticated;
 grant execute on function public.friend_peek(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------- notifications (web push), for those who switch them on
@@ -1463,11 +1505,11 @@ begin
            'code', g.code, 'name', g.joined_name)), '[]'::jsonb)
   into j from got g join yamb.push_subs s on s.user_id = g.owner and s.fails < 5 where g.joined_at > now() - interval '10 minutes';
   -- a friend's invite to a game (v12.5; only invites of the last 10 minutes: older ones are just marked)
-  with got as (update yamb.game_invites g set pushed = true where not g.pushed returning g.id, g.from_id, g.to_id, g.code, g.rules, g.at, g.answer)
+  with got as (update yamb.game_invites g set pushed = true where not g.pushed returning g.id, g.from_id, g.to_id, g.kind, g.code, g.extra, g.rules, g.at, g.answer)
   select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'lang', s.lang, 'kind', 'invite',
-           'code', g.code, 'rules', g.rules, 'name', coalesce(nullif(p.name, ''), ''))), '[]'::jsonb)
+           'ikind', g.kind, 'code', g.code, 'extra', g.extra, 'rules', g.rules, 'name', coalesce(nullif(p.name, ''), ''))), '[]'::jsonb)
   into v from got g join yamb.push_subs s on s.user_id = g.to_id and s.fails < 5 left join public.profiles p on p.id = g.from_id
-  where g.answer is null and g.at > now() - interval '10 minutes';
+  where g.answer is null and g.at > now() - case when g.kind = 'game' then interval '10 minutes' else interval '2 hours' end;
   return a || b || c || j || v;
 end $$;
 
