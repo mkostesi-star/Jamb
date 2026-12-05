@@ -25,3 +25,5 @@ On a computer with the Postgres 17 tools and the AWS command line (or download t
     pg_restore --clean --if-exists --no-owner --dbname "<connection string>" yamb.dump
 
 Restore into a fresh Supabase project first when in doubt, never straight over the live one without a reason.
+
+The whole launch list (backup, email sign-in, Polar live) is the tab "Launch checklist" in the plan doc.
