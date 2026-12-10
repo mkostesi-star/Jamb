@@ -59,15 +59,20 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 .langs a,.langs b{margin-right:10px;white-space:nowrap}
 .foot{margin-top:10px;font-size:15px;color:var(--muted)}
 .foot a{color:inherit;margin-right:12px}
+.topback{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;padding:8px 14px 8px 10px;border-radius:999px;background:#F3ECE0;color:var(--espresso);text-decoration:none;font-weight:600;font-size:15px}
+.topback:hover{background:#EADFCC}
+.note{background:#F3ECE0;border-radius:8px;padding:10px 14px;font-size:15px;color:var(--muted);margin:0 0 18px}
 .back{display:inline-block;margin-top:30px;padding:12px 22px;border-radius:12px;background:var(--espresso);color:var(--paper);text-decoration:none;font-weight:600}
 .back:hover{filter:brightness(1.25)}
 </style>
 </head>
 <body>
 <main class="card">
+<a class="topback" href="../../" data-back><span aria-hidden="true">‹</span> Nazad u igru</a>
 <div class="top"><img src="../../icons/v10/icon-192.png" alt=""><h1>Kako se igra Jamb</h1></div>
 
-<p class="lead">Jamb je igra kockicama za jednog do šest igrača. Sličan je Yahtzeeju, ali sa jednom razlikom koja ga čini dubljim: listić ima nekoliko kolona, a svaka se popunjava svojim redom.</p>
+
+<p class="lead">Jamb je igra kockicama za jednog do šest igrača. Listić ima nekoliko kolona, a svaka se popunjava svojim redom.</p>
 <h2>Potez</h2>
 <p>Igrači se smenjuju. Baci 5 kockica do tri puta, između bacanja zadrži koje želiš, pa rezultat upiši u jedno polje. Ako kockice ne odgovaraju polju, upisuje se 0. Kad su svi listovi puni, pobeđuje najveći zbir.</p>
 <h2>Kolone</h2>
@@ -107,12 +112,18 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 <li><b>Duel.</b> Nije uživo: ti igraš sada, prijatelj odgovori kad stigne. Iste kockice za oboje, pa odlučuje samo znanje.</li>
 <li><b>Prave kockice.</b> Ponesite prave kockice na druženje. Igra vam je beležnica: vodi listić i sve sabere.</li>
 </ul>
-<a class="go" href="../../?ref=rules-sr">Igraj Yamb Café besplatno</a>
+<a class="go" href="../../#ref=rules-sr">Igraj Yamb Café besplatno</a>
 <p class="fine">U pregledaču na bilo kom uređaju, bez prijave.</p>
 <p class="langs">Ova stranica na: <a href="../../rules/" hreflang="en">English</a> <a href="../../rules/hr/" hreflang="hr">Hrvatski</a> <b>Srpski</b> <a href="../../rules/bs/" hreflang="bs">Bosanski</a> <a href="../../rules/sl/" hreflang="sl">Slovenščina</a> <a href="../../rules/de/" hreflang="de">Deutsch</a></p>
-<p class="foot"><a href="../../privacy/">Privatnost</a><a href="../../terms/">Uslovi</a></p>
+<p class="foot"><a href="../../privacy/sr/">Privatnost</a><a href="../../terms/sr/">Uslovi</a></p>
 </main>
 <script>
+/* v12.9 back to the game: back where the game was if it opened this page in the same tab, closed if it opened a tab of
+   its own (the browser keeps it open if it does not allow that, and the link then opens the game) */
+document.querySelectorAll('a[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);if(r&&r.origin===location.origin&&history.length>1){e.preventDefault();history.back();return;}}catch(x){}
+  if(history.length<=1){try{window.close();}catch(x){}}
+});});
 /* visitor numbers, the same way as in the game: no cookies, nothing kept on this device (see the privacy page) */
 (function(){try{if(!/(^|\.)yambcafe\.com$/.test(location.hostname))return;var r='direct';try{var u=document.referrer&&new URL(document.referrer);if(u&&u.hostname&&u.hostname!==location.hostname)r=u.hostname.replace(/^www\./,'').slice(0,60);}catch(e){}
 fetch('https://ovyoybgtoaahkrcylrkw.supabase.co/rest/v1/rpc/count_visit',{method:'POST',keepalive:true,headers:{apikey:'sb_publishable_KGd1nYui7gP1uP4-RQPcyw_49D9no_F','Content-Type':'application/json'},

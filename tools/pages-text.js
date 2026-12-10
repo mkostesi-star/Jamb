@@ -2,7 +2,7 @@
 // {{game}}, {{privacy}}, {{terms}} and {{rules}} become links to those pages in the same language.
 module.exports={
 privacy:{
-en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about you, where, and why.',date:'Yamb Café · updated 29 November 2026',back:'Back to the game',body:`
+en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about you, where, and why.',date:'Yamb Café · updated 5 December 2026',back:'Back to the game',body:`
 <p>Yamb Café is a dice game made by Ivan Kostešić, Croatia. This page says what the game keeps about you, where, and why. For questions or requests, write to <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>.</p>
 
 <div class="short">
@@ -25,6 +25,7 @@ en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about
 <li>the name you choose for the high scores;</li>
 <li>the painted portrait you pick for your profile, if you pick one, and, if you have Plus, whether you pinned yourself on the regulars' wall;</li>
 <li>the friends' tables you sit at, your invite code for each, and whose invite code first brought you to a table;</li>
+<li>your friends in the game, your friend code, and when you last had the game open;</li>
 <li>your finished games: when, which mode and rules, the score, and whether you won;</li>
 <li>the records this device had before you first signed in, so they are not lost;</li>
 <li>for the Daily Yamb, your moves, so that the server can check your score is possible with that day's dice.</li>
@@ -37,8 +38,11 @@ en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about
 <h2>Friend duels</h2>
 <p>If you are signed in when you finish a duel, we keep it for 30 days: its random code, your score and the rules. Whoever plays it from your link, signed in or not, leaves the name they typed and their score under it, so that you see the result in the game. Of a friend who is not signed in we keep nothing else: only the game's random code for their device, so that playing the same duel twice counts once. Duels without signing in still travel only in the links you send.</p>
 
+<h2>Friends</h2>
+<p>When you are signed in you have a friend code of your own. Someone becomes your friend when they open your friend link or type your code and say yes, or when you both say yes after meeting at a friends' table. Your friends see your name, your portrait and whether you are in the café now: while the game is open, it tells our server about once a minute, and we keep only the time of the last one. When a friend calls you to a game, or sends you a duel, their score in today's Daily Yamb or a seat at their friends' table, we keep who sent what to whom, the code it needs, the rules, score or table name shown on it, and your answer (one of a few fixed answers, never a message you write), and delete it after two days. You can remove a friend at any time, and it removes you from their list too. Deleting your account removes all of it.</p>
+
 <h2>Notifications</h2>
-<p>Notifications are off until you switch them on, on each device separately. When you do, we keep, with your account: the address your browser gives for messages and its two keys, the game's language, your time zone, the hour you picked for the Daily Yamb reminder, and whether you want duel results. The messages go through your browser's own push service (Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox, Microsoft for Edge), which sees only the address and a locked message it cannot read. Switch notifications off, or delete your account, and we delete all of this; if you block them in your phone's settings, we delete it the next time a message cannot be delivered.</p>
+<p>Notifications are off until you switch them on, on each device separately. When you do, we keep, with your account: the address your browser gives for messages and its two keys, the game's language, your time zone, the hour you picked for the Daily Yamb reminder, and whether you want duel results. When a friend calls you to a game, a notification tells you who and which game. The messages go through your browser's own push service (Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox, Microsoft for Edge), which sees only the address and a locked message it cannot read. Switch notifications off, or delete your account, and we delete all of this; if you block them in your phone's settings, we delete it the next time a message cannot be delivered.</p>
 
 <h2>Games on several devices</h2>
 <p>The moves of a game on several devices pass through our server at Supabase in Frankfurt, which hands each one to the other devices in that game. Nothing of it is stored there: when the game ends, nothing of it is left on the server. The devices in the game see the names the players typed and their portraits.</p>
@@ -75,9 +79,10 @@ en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about
 <p>Signing in is for people aged 16 and over. Anyone can play without an account.</p>
 
 <h2>Changes</h2>
-<p>If anything here changes, we update this page and the date at the top. The <a href="{{terms}}">terms and refunds</a> are on their own page.</p>`},
+<p>If anything here changes, we update this page and the date at the top. The <a href="{{terms}}">terms and refunds</a> are on their own page.</p>
+`},
 
-hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva o tebi, gdje i zašto.',date:'Yamb Café · ažurirano 29. studenoga 2026.',back:'Natrag u igru',body:`
+hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva o tebi, gdje i zašto.',date:'Yamb Café · ažurirano 5. prosinca 2026.',back:'Natrag u igru',body:`
 <p>Yamb Café je igra s kockama koju je napravio Ivan Kostešić, Hrvatska. Ova stranica govori što igra čuva o tebi, gdje i zašto. Za pitanja i zahtjeve piši na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>.</p>
 
 <div class="short">
@@ -100,6 +105,7 @@ hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva
 <li>ime koje odabereš za ljestvicu;</li>
 <li>naslikani portret koji odabereš za profil, ako ga odabereš, a ako imaš Plus, i jesi li se prikvačio na zid stalnih gostiju;</li>
 <li>stolove prijatelja za kojima sjediš, tvoj kod za svaki od njih i čiji te kod prvi doveo za stol;</li>
+<li>tvoje prijatelje u igri, tvoj kod za prijatelje i kad si zadnji put imao otvorenu igru;</li>
 <li>tvoje završene igre: kada, koji način i pravila, rezultat i jesi li pobijedio;</li>
 <li>rekorde koje je ovaj uređaj imao prije prve prijave, da se ne izgube;</li>
 <li>za Dnevni Jamb tvoje poteze, da poslužitelj provjeri je li rezultat moguć s kockama tog dana.</li>
@@ -112,8 +118,11 @@ hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva
 <h2>Dvoboji</h2>
 <p>Ako si prijavljen kad završiš dvoboj, čuvamo ga 30 dana: njegov nasumični kod, tvoj rezultat i pravila. Tko ga odigra s tvoje poveznice, prijavljen ili ne, ostavi uz njega ime koje je upisao i svoj rezultat, da ti rezultat vidiš u igri. Za prijatelja koji nije prijavljen ne čuvamo ništa drugo: samo nasumični kod igre za njegov uređaj, da se isti dvoboj odigran dvaput broji jednom. Dvoboji bez prijave i dalje putuju samo u poveznicama koje šalješ.</p>
 
+<h2>Prijatelji</h2>
+<p>Kad si prijavljen, imaš svoj kod za prijatelje. Netko ti postaje prijatelj kad otvori tvoj link za prijatelje ili upiše tvoj kod i kaže da, ili kad oboje kažete da nakon što ste se sreli za stolom prijatelja. Tvoji prijatelji vide tvoje ime, tvoj portret i jesi li sad u kafiću: dok je igra otvorena, javlja se našem serveru otprilike jednom u minuti, a čuvamo samo vrijeme zadnjeg javljanja. Kad te prijatelj pozove na partiju ili ti pošalje dvoboj, svoj rezultat u današnjem Dnevnom Jambu ili mjesto za svojim stolom prijatelja, čuvamo tko je što kome poslao, kod koji za to treba, pravila, rezultat ili ime stola koje piše na pozivu i tvoj odgovor (jedan od nekoliko gotovih odgovora, nikad poruku koju napišeš) i brišemo to nakon dva dana. Prijatelja možeš ukloniti kad god želiš, a time nestaješ i s njegove liste. Brisanjem računa briše se sve to.</p>
+
 <h2>Obavijesti</h2>
-<p>Obavijesti su isključene dok ih ne uključiš, na svakom uređaju posebno. Kad ih uključiš, uz tvoj račun čuvamo: adresu koju tvoj preglednik daje za poruke i njezina dva ključa, jezik igre, tvoju vremensku zonu, sat koji si odabrao za podsjetnik Dnevnog Jamba i želiš li rezultate dvoboja. Poruke idu preko servisa za obavijesti tvog preglednika (Google za Chrome i Android, Apple za Safari i iPhone, Mozilla za Firefox, Microsoft za Edge), koji vidi samo adresu i zaključanu poruku koju ne može pročitati. Isključiš li obavijesti ili obrišeš račun, sve to brišemo; blokiraš li ih u postavkama mobitela, brišemo ih kad sljedeća poruka ne može stići.</p>
+<p>Obavijesti su isključene dok ih ne uključiš, na svakom uređaju posebno. Kad ih uključiš, uz tvoj račun čuvamo: adresu koju tvoj preglednik daje za poruke i njezina dva ključa, jezik igre, tvoju vremensku zonu, sat koji si odabrao za podsjetnik Dnevnog Jamba i želiš li rezultate dvoboja. Kad te prijatelj pozove na partiju, obavijest ti kaže tko te zove i u koju igru. Poruke idu preko servisa za obavijesti tvog preglednika (Google za Chrome i Android, Apple za Safari i iPhone, Mozilla za Firefox, Microsoft za Edge), koji vidi samo adresu i zaključanu poruku koju ne može pročitati. Isključiš li obavijesti ili obrišeš račun, sve to brišemo; blokiraš li ih u postavkama mobitela, brišemo ih kad sljedeća poruka ne može stići.</p>
 
 <h2>Igre na više uređaja</h2>
 <p>Potezi igre na više uređaja idu preko našeg poslužitelja kod Supabasea u Frankfurtu, koji svaki potez predaje ostalim uređajima u toj igri. Tamo se ništa ne sprema: kad igra završi, na poslužitelju od nje ne ostaje ništa. Uređaji u igri vide imena koja su igrači upisali i njihove portrete.</p>
@@ -150,7 +159,8 @@ hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva
 <p>Prijava je za osobe od 16 godina naviše. Bez računa može igrati svatko.</p>
 
 <h2>Promjene</h2>
-<p>Ako se ovdje nešto promijeni, ažuriramo stranicu i datum na vrhu. <a href="{{terms}}">Uvjeti i povrat novca</a> nalaze se na zasebnoj stranici.</p>`}
+<p>Ako se ovdje nešto promijeni, ažuriramo stranicu i datum na vrhu. <a href="{{terms}}">Uvjeti i povrat novca</a> nalaze se na zasebnoj stranici.</p>
+`}
 },
 
 terms:{

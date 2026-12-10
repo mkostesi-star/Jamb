@@ -1103,6 +1103,16 @@ const toYamb=s=>typeof s==='string'?s.replace(/\bJamb/g,'Yamb').replace(/\bJAMB/
 /* v8.4: six languages. Macedonian and Serbian Cyrillic were dropped; the Macedonian texts above are no longer used. */
 delete D.mk;
 
+/* v12.9: a few plain sentences under the home menu, so the page says what it is (search engines read it too) */
+const ABOUT129={
+  en:{homeAbout:"Yamb (Jamb) is a dice game for one to six players: five dice, up to three rolls a turn, and a score sheet with several columns, each filled in its own order. Yamb Café is free in the browser, with the Daily Yamb, games against the computer and duels with friends."},
+  hr:{homeAbout:"Jamb je igra s kockama za jednog do šest igrača: pet kocaka, do tri bacanja u potezu i listić s nekoliko stupaca, a svaki se popunjava svojim redom. Yamb Café je besplatan u pregledniku, s Dnevnim Jambom, igrama protiv računala i dvobojima s prijateljima."},
+  sr:{homeAbout:"Jamb je igra kockicama za jednog do šest igrača: pet kockica, do tri bacanja u potezu i listić sa nekoliko kolona, a svaka se popunjava svojim redom. Yamb Café je besplatan u pregledaču, sa Dnevnim Jambom, igrama protiv računara i duelima sa prijateljima."},
+  bs:{homeAbout:"Jamb je igra kockicama za jednog do šest igrača: pet kockica, do tri bacanja u potezu i listić s nekoliko kolona, a svaka se popunjava svojim redom. Yamb Café je besplatan u pregledniku, s Dnevnim Jambom, igrama protiv računara i duelima s prijateljima."},
+  sl:{homeAbout:"Jamb je igra s kockami za enega do šest igralcev: pet kock, do trije meti na potezo in list z več stolpci, vsak se izpolnjuje po svojem vrstnem redu. Yamb Café je brezplačen v brskalniku, z Dnevnim Jambom, igrami proti računalniku in dvoboji s prijatelji."},
+  de:{homeAbout:"Yamb (Jamb) ist ein Würfelspiel für einen bis sechs Spieler: fünf Würfel, bis zu drei Würfe pro Zug und ein Block mit mehreren Spalten, jede in ihrer eigenen Reihenfolge gefüllt. Yamb Café ist kostenlos im Browser, mit dem Tages-Yamb, Spielen gegen den Computer und Duellen mit Freunden."}};
+for(const l in ABOUT129)if(D[l])Object.assign(D[l],ABOUT129[l]);
+
 /* v12.4: the testers' guide in Serbian, Slovenian and German (until now English there) */
 const N124={
 sr:{tsTitle:'Za testere',tsLine:'Šta isprobati ove nedelje',
