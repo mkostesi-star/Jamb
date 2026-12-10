@@ -64,7 +64,7 @@
 }
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;height:100%}
-body{margin:0;min-height:100%;font-family:var(--f-ui);font-size:16px;color:var(--cream);-webkit-tap-highlight-color:transparent;
+body{margin:0;min-height:100%;font-family:var(--f-ui);font-size:16px;color:var(--cream);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   background-color:var(--wood);
   background-image:linear-gradient(180deg,rgba(40,22,10,.22),rgba(30,16,7,.5)),url(art/table-teal.webp);
   background-size:100% 100%,512px 512px;background-attachment:fixed,scroll}
@@ -763,7 +763,12 @@ button.pressing:not(:disabled){scale:.95;filter:brightness(.93);transition-durat
 .resA .btnInk{color:var(--cream);border-color:var(--cream-line)}
 .onwoodp{color:var(--cream);text-align:center;margin:12px 0 0}
 @media (min-width:1000px){
-  .modal.page .panel.k-result{width:min(1180px,100%)}
+  .modal.page .panel.k-result,.modal.page .panel.k-daily{width:min(1180px,100%)}
+  .dgrid .newsWrap{margin-top:0}
+  .dgrid .resA{position:static}
+  .dgrid .resB{padding-top:24px}
+  .dgrid .resB>.btnRed{margin:0 0 16px}
+  .dgrid .dboard{margin-top:0}
   .resgrid{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:40px;align-items:start}
   .resA{position:sticky;top:84px}
   .resB>.slip:first-child{margin-top:0}
@@ -1072,6 +1077,9 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
 .gtop .ibtn{background:var(--paperw);box-shadow:0 3px 0 rgba(0,0,0,.35),0 6px 10px rgba(0,0,0,.3)}
 .homefoot{margin:14px auto calc(18px + env(safe-area-inset-bottom,0px));width:max-content;max-width:94%;padding:5px 14px;border-radius:999px;background:rgba(255,253,246,.88);text-align:center;font:500 13px var(--f-ui);color:#5A4A3A}
 .homefoot a{color:inherit}
+/* v12.9: the app's text is not selectable (it felt like a web page); typing fields and the codes people copy still are */
+input,textarea,[contenteditable],.ftcode b,.linkbox{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.homeabout{margin:18px auto 0;max-width:34em;padding:10px 16px;border-radius:14px;background:rgba(255,253,246,.88);text-align:center;font:400 13.5px/1.5 var(--f-ui);color:#5A4A3A}
 /* the menu reads like one: today's special in its own frame, à la carte as before, the sides quieter */
 .special{position:relative;display:flex;flex-direction:column;gap:10px;margin:2px -4px 4px;padding:12px 12px 6px;border-radius:12px;background:#FFF7E6;
   border:1.5px solid #D8B98A;box-shadow:inset 0 0 0 4px #FFF7E6,inset 0 0 0 5px rgba(184,138,74,.45),0 4px 10px rgba(90,60,20,.10)}
@@ -1269,15 +1277,15 @@ body:has(.frfab:not([hidden])) .homeIn{padding-bottom:72px}
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1280"></script>
-<script src="ai.js?v=1280"></script>
-<script src="i18n.js?v=1280"></script>
-<script src="audio.js?v=1280"></script>
-<script src="music.js?v=1280"></script>
-<script src="fx.js?v=1280"></script>
-<script src="scan.js?v=1280"></script>
-<script src="vendor/supabase.js?v=1280" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1280"></script>
-<script src="app.js?v=1280"></script>
+<script src="engine.js?v=1290"></script>
+<script src="ai.js?v=1290"></script>
+<script src="i18n.js?v=1290"></script>
+<script src="audio.js?v=1290"></script>
+<script src="music.js?v=1290"></script>
+<script src="fx.js?v=1290"></script>
+<script src="scan.js?v=1290"></script>
+<script src="vendor/supabase.js?v=1290" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1290"></script>
+<script src="app.js?v=1290"></script>
 </body>
 </html>

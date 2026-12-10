@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.8';
+const VERSION='v12.9';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -355,7 +355,7 @@ function cupPour(){cupStop();}
 function cupCancel(){if(ui.cup){cupStop();if(screen==='game'&&G&&!ui.rolling)renderTray();}}
 /* Dice that were thrown rattle on the shaking tray, spin with their faces changing, then settle one by one. Phones set to reduce motion get a quick face flip instead. */
 function rollFx(idx,done){
-  clearInterval(ui.rollT);clearTimeout(ui.cupT);
+  clearInterval(ui.rollT);clearTimeout(ui.cupT);ui.land=null;
   const g=G;
   if(reduce||!idx.length){
     cupCancel();
@@ -409,7 +409,21 @@ function doAnnounce(r){
 /* Each moved die settles with a small squash, one after another, in time with the landing sounds. */
 function landFx(idx){
   if(FX.reduce)return;
+  ui.land={t0:performance.now(),idx:idx.slice()};
   idx.forEach((i,k)=>{const d=document.querySelector(`#dice .die[data-i="${i}"]`);if(!d)return;d.style.animationDelay=(k*LAND_STEP)+'ms';FX.pulse(d,'landed',380+k*LAND_STEP);});
+}
+/* v12.9: keeping a cup while the others are still landing draws the tray again. The cups still landing pick up their
+   landing where it was, instead of snapping still (the glitch when the first cups were picked right after a roll). */
+const LAND_MS=460;
+function landKeep(){
+  const l=ui.land;if(!l||FX.reduce)return;
+  const el=performance.now()-l.t0;if(el>(l.idx.length-1)*LAND_STEP+LAND_MS){ui.land=null;return;}
+  l.idx.forEach((i,k)=>{
+    const d=document.querySelector(`#dice .drow.front .die[data-i="${i}"]`);if(!d)return;
+    const left=k*LAND_STEP+LAND_MS-el;if(left<=0)return;
+    d.style.animationDelay=(k*LAND_STEP-el)+'ms';const im=d.querySelector('img.dface');if(im)im.style.animationDelay=(-el)+'ms';
+    FX.pulse(d,'landed',left);
+  });
 }
 /* The written score floats up from the sheet; a Jamb throws confetti and nudges the table. */
 function writeFx(p,r,s){
@@ -1112,6 +1126,7 @@ function renderHome(){
         </div>
         ${testerOn()?mline('testeri',t('tsTitle'),t('tsLine'),0,`<span class="tempnote">${esc(t('tsTemp',{date:testEndLabel()}))}</span>`,'temp'):''}
       </div></section>${nudgeHTML()}
+      <p class="homeabout">${esc(t('homeAbout'))}</p>
       <p class="homefoot">Yamb Café · ${siteLinks()}</p>
     </main></div>`;
   fitSign();
@@ -1393,7 +1408,7 @@ function renderTray(){
   const side=sideLayout()&&hasBots()?`<div class="bubbleRow fixed side" id="bubbleRow">${bubbleHTML()}</div>`:'';
   const before=trayPlaces();
   $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}<p class="hint" aria-live="polite">${hint}</p><div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
-  trayGlide(before);
+  trayGlide(before);landKeep();
   stabTray();
 }
 /* the lobby: who has sat down, and empty chairs for the seats still free (up to four shown) */
@@ -1700,8 +1715,8 @@ function rulesModalHTML(){
 /* the site's own pages, in the game's language where they exist */
 function siteLinks(){
   const l=prefs.lang,a=(href,txt)=>`<a href="${href}" target="_blank" rel="noopener" style="color:inherit">${esc(txt)}</a>`;
-  const ln=l==='hr'?'hr/':'',rl=l==='en'||!['hr','sr','bs','sl','de'].includes(l)?'':l+'/';
-  return a('privacy/'+ln,t('privacy'))+' · '+a('terms/'+ln,t('termsLink'))+' · '+a('rules/'+rl,t('rulesLink'));
+  const ln=l==='en'||!['hr','sr','bs','sl','de'].includes(l)?'':l+'/';   /* every page is in all six languages since v12.9 */
+  return a('privacy/'+ln,t('privacy'))+' · '+a('terms/'+ln,t('termsLink'))+' · '+a('rules/'+ln,t('rulesLink'));
 }
 function howtoHTML(r){
   r=E.normRules(r);
@@ -1735,7 +1750,7 @@ function stampCardHTML(n){
   const k=n>0?((n-1)%10)+1:0;
   return `<span class="stampcard" role="img" aria-label="${esc(t('streak',{n}))}">${STAMP_AT.slice(0,k).map(([x,y],i)=>`<i style="left:${x}%;top:${y}%;--sr:${((i*53)%21)-10}deg"></i>`).join('')}</span>`;
 }
-function newsHTML(day){
+function newsHTML(day,split){
   const r=stats.daily.results[day],done=!!(r&&r.done),streak=stats.daily.streak||0;
   const first=firstRoll(day)||[0,0,0,0,0];
   const q=['#C9C2B5','#2A1A12','#B5851D'];
@@ -1749,13 +1764,22 @@ function newsHTML(day){
     h+=`<section class="nlead play"><div class="minidice" role="img" aria-label="${esc(first.join(' '))}">${first.map(mdie).join('')}</div>
       <button type="button" class="btnRed" data-act="daily">${esc(inprog&&!inprog.over&&inprog.daily&&inprog.daily.day===day?t('dailyResume'):t('dailyPlay'))}</button><p class="nsub">${esc(t('dailyHow'))}</p></section>`;
   }
-  h+=`<section class="nboard">${boardHTML(day)}</section>`+ftNewsHTML();
+  if(!split)h+=`<section class="nboard">${boardHTML(day)}</section>`+ftNewsHTML();
   h+=`<section class="nstreak">${stampCardHTML(streak)}<div><b>${esc(streak>=1?t('streak',{n:streak}):t('streakShort'))}</b><p>${esc(t('dailyNext'))}</p></div></section>`;
   h+=`</article></div>`;
-  if(done)h+=`<button type="button" class="btnRed onwood" data-act="sharedaily" data-day="${day}">${esc(t('shareResult'))}</button>`;
-  return h+practiceHTML(day);
+  if(done&&!split)h+=shareDailyBtn(day);
+  return h+(split?'':practiceHTML(day));
 }
-function dailyModalHTML(day){return head(t('daily'))+newsHTML(day);}
+/* v12.9 desktop: the newspaper on the left, the high scores, friends' tables and practice on the right, like the
+   results page, so the wide screen is used instead of one long column to scroll */
+const DESK=matchMedia('(min-width:1000px)');
+const shareDailyBtn=day=>`<button type="button" class="btnRed onwood" data-act="sharedaily" data-day="${day}">${esc(t('shareResult'))}</button>`;
+function dailyModalHTML(day){
+  if(!DESK.matches)return head(t('daily'))+newsHTML(day);
+  const r=stats.daily.results[day];
+  return head(t('daily'))+`<div class="resgrid dgrid"><div class="resA">${newsHTML(day,true)}</div><div class="resB">${r&&r.done?shareDailyBtn(day):''}<div class="slip dboard">${boardHTML(day)}${ftNewsHTML()}</div>${practiceHTML(day)}</div></div>`;
+}
+try{DESK.addEventListener('change',()=>{if(ui.modal&&ui.modal.kind==='daily')renderModal();});}catch(e){}
 function resultHTML(){
   if(!G)return head(t('results'));
   const st=standings(G),me=mySeat(),win=st.length>1&&st[0].score>st[1].score?st[0].i:-1;
@@ -2402,22 +2426,23 @@ function setupMotion(){
   if(!prefs.shake||!A.motion.supported()||screen!=='game')return;
   A.motion.start(()=>{if(canRoll()){ui.shaking=true;A.rattleStart();cupStart(freeIdx());const g=document.querySelector('.glass');if(g)g.classList.add('shaking');}},()=>{if(ui.shaking){ui.shaking=false;A.rattleStop();doRoll();if(!ui.rolling)cupCancel();}});
 }
+/* iPhones ask for motion only from a tap (a click or the end of a touch), once per visit; if it was not a tap, ask again at the next one */
 async function askMotion(){
-  if(ui.motionAsked||!prefs.shake)return;ui.motionAsked=true;
-  const ok=await A.motion.request();if(ok)setupMotion();
+  if(ui.motionAsked||!prefs.shake||!A.motion.supported())return;ui.motionAsked=true;
+  const r=await A.motion.request();
+  if(r==='granted')setupMotion();else if(r==='later')ui.motionAsked=false;
 }
 function syncPlayers(m){(m.players||[]).forEach((p,i)=>{if(p.kind!=='cpu'){const el=$('pl'+i);if(el)p.name=el.value.trim().slice(0,16);}});return m.players;}
 function nextChar(list,from){const used=list.filter(p=>p.kind==='cpu').map(p=>p.char);let i=from?CHAR_ORDER.indexOf(from):-1;for(let k=0;k<CHAR_ORDER.length;k++){i=(i+1)%CHAR_ORDER.length;if(!charLocked(CHAR_ORDER[i])&&!used.includes(CHAR_ORDER[i])||CHAR_ORDER[i]===from)return CHAR_ORDER[i];}return CHAR_ORDER[(i+1)%CHAR_ORDER.length];}
 
 /* ---------- events ---------- */
-['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>A.unlock(),{capture:true,passive:true}));
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{A.unlock();if(ev!=='keydown'&&screen==='game')askMotion();},{capture:true,passive:true}));
 document.addEventListener('pointerdown',e=>{
   A.unlock();
   const btn=e.target.closest('button');
   if(btn&&!btn.disabled&&!btn.matches('.die,.cell,.glass,.picker button'))A.press();
   const gl=e.target.closest('.glass[data-act="roll"]');
   if(gl&&canRoll()){
-    askMotion();
     ui.shaking=true;ui.pressAt=Date.now();A.rattleStart();gl.classList.add('shaking');cupStart(freeIdx());
     try{gl.setPointerCapture(e.pointerId);}catch(err){}
   }
@@ -3731,7 +3756,9 @@ function visitSource(q,gameCode,duel,rules){
   if(q.get&&q.get('d'))return 'push';
   if(gameCode)return 'link:table';if(duel)return 'link:duel';if(rules)return 'link:rules';
   if(q.get&&q.get('stol'))return 'link:stol';if(q.get&&q.get('pr'))return 'link:friend';if(q.get&&q.get('inv'))return 'push';if(q.get&&q.get('dar'))return 'link:dar';
-  const ref=String(q.get&&q.get('ref')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);if(ref)return 'ref:'+ref;
+  /* the rules pages tag their link with #ref= (v12.9), so search engines only ever see the plain home page; older links use ?ref= */
+  const hr=/^#ref=/.test(location.hash)?location.hash.slice(5):'';
+  const ref=String(q.get&&q.get('ref')||hr||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);if(ref)return 'ref:'+ref;
   try{const r=document.referrer&&new URL(document.referrer);if(r&&r.hostname&&r.hostname!==location.hostname)return r.hostname.replace(/^www\./,'').slice(0,60);}catch(e){}
   return 'direct';
 }
@@ -3742,7 +3769,8 @@ function start(){
   if(plusQ==='test'){prefs.plusTest=true;savePrefs();}
   const stolQ=String(q.get&&q.get('stol')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),darQ=String(q.get&&q.get('dar')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,32);
   if(C)C.count('game',visitSource(q,gameCode,duel,rules),prefs.lang,isStandalone());
-  if(location.search){try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}
+  const tagHash=/^#ref=/.test(location.hash);
+  if(location.search||tagHash){try{history.replaceState(null,'',location.pathname+(tagHash?'':location.hash));}catch(e){}}
   const prQ=String(q.get&&q.get('pr')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
   if(prQ.length===6){prefs.prRef=prQ;savePrefs();showScreen('home');openModal('prIn',{ref:prQ});return;}
   if(stolQ.length===6){prefs.stolRef=stolQ;savePrefs();showScreen('home');openModal('stolIn',{ref:stolQ});return;}

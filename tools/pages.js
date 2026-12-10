@@ -1,4 +1,4 @@
-// Builds the site's own pages: the rules in each language, the privacy page and the terms page (English and Croatian).
+// Builds the site's own pages: the rules, the privacy page and the terms page, in each language of the game.
 // The rules take their wording from the game itself (i18n.js, engine.js), so the pages always say what the game does.
 //   node tools/pages.js        (writes rules/, privacy/, terms/)
 const fs=require('fs'),path=require('path');
@@ -43,10 +43,14 @@ th{font-weight:600;white-space:nowrap;color:var(--espresso);width:34%}
 .langs a,.langs b{margin-right:10px;white-space:nowrap}
 .foot{margin-top:10px;font-size:15px;color:var(--muted)}
 .foot a{color:inherit;margin-right:12px}
+.topback{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;padding:8px 14px 8px 10px;border-radius:999px;background:#F3ECE0;color:var(--espresso);text-decoration:none;font-weight:600;font-size:15px}
+.topback:hover{background:#EADFCC}
+.note{background:#F3ECE0;border-radius:8px;padding:10px 14px;font-size:15px;color:var(--muted);margin:0 0 18px}
 .back{display:inline-block;margin-top:30px;padding:12px 22px;border-radius:12px;background:var(--espresso);color:var(--paper);text-decoration:none;font-weight:600}
 .back:hover{filter:brightness(1.25)}`;
 
-function page({lang,file,title,desc,h1,date,body,alts}){
+const BACK={en:'Back to the game',hr:'Natrag u igru',sr:'Nazad u igru',bs:'Nazad u igru',sl:'Nazaj v igro',de:'Zurück zum Spiel'};
+function page({lang,file,title,desc,h1,date,note,body,alts}){
   const depth=file.split('/').length-1,up='../'.repeat(depth);
   const url=SITE+'/'+file.replace(/index\.html$/,'');
   const alt=(alts||[]).map(a=>`<link rel="alternate" hreflang="${a.lang}" href="${SITE}/${a.file.replace(/index\.html$/,'')}">`).join('\n');
@@ -76,11 +80,19 @@ ${CSS}
 </head>
 <body>
 <main class="card">
+<a class="topback" href="${up}" data-back><span aria-hidden="true">‹</span> ${esc(BACK[lang])}</a>
 <div class="top"><img src="${up}icons/v10/icon-192.png" alt=""><h1>${esc(h1)}</h1></div>
 ${date?`<p class="date">${esc(date)}</p>`:''}
+${note?`<p class="note">${note}</p>`:''}
 ${body}
 </main>
 <script>
+/* v12.9 back to the game: back where the game was if it opened this page in the same tab, closed if it opened a tab of
+   its own (the browser keeps it open if it does not allow that, and the link then opens the game) */
+document.querySelectorAll('a[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);if(r&&r.origin===location.origin&&history.length>1){e.preventDefault();history.back();return;}}catch(x){}
+  if(history.length<=1){try{window.close();}catch(x){}}
+});});
 /* visitor numbers, the same way as in the game: no cookies, nothing kept on this device (see the privacy page) */
 (function(){try{if(!/(^|\\.)yambcafe\\.com$/.test(location.hostname))return;var r='direct';try{var u=document.referrer&&new URL(document.referrer);if(u&&u.hostname&&u.hostname!==location.hostname)r=u.hostname.replace(/^www\\./,'').slice(0,60);}catch(e){}
 fetch('https://ovyoybgtoaahkrcylrkw.supabase.co/rest/v1/rpc/count_visit',{method:'POST',keepalive:true,headers:{apikey:'sb_publishable_KGd1nYui7gP1uP4-RQPcyw_49D9no_F','Content-Type':'application/json'},
@@ -95,43 +107,43 @@ body:JSON.stringify({p_page:${JSON.stringify(file.replace(/\/?index\.html$/,'')|
 const R={
   en:{file:'rules/index.html',title:'How to play Yamb · Yamb Café',h1:'How to play Yamb',
     desc:'The rules of Yamb (Jamb), the dice game with five dice and a score sheet of columns: a turn, the columns, the scoring, and where to play it free.',
-    lead:'Yamb, called Jamb in Croatia, Serbia, Bosnia and Herzegovina and Slovenia, is a dice game for one to six players. It is close to Yahtzee, with one twist that makes it deeper: the score sheet has several columns, and each column is filled in its own order.',
+    lead:'Yamb is a dice game for one to six players. The score sheet has several columns, and each column is filled in its own order.',
     turn:'A turn',cols:'The columns',colsIntro:'Yamb Café starts with four columns. Each one holds the same boxes, from the ones down to Yamb.',
     more:'More columns for house rules',moreIntro:'These can be added under “{rules}”:',modes:'Ways to play in Yamb Café',
     go:'Play Yamb Café, free',goNote:'In the browser on any device. No sign-in needed.',langs:'This page in:',terms:'Terms'},
   hr:{file:'rules/hr/index.html',title:'Pravila igre Jamb · Yamb Café',h1:'Kako se igra Jamb',
     desc:'Pravila Jamba, igre s pet kocaka i listićem sa stupcima: potez, stupci, bodovanje i gdje ga besplatno igrati.',
-    lead:'Jamb je igra s kockama za jednog do šest igrača. Sličan je Yahtzeeju, ali s jednom razlikom koja ga čini dubljim: listić ima nekoliko stupaca, a svaki se popunjava svojim redom.',
+    lead:'Jamb je igra s kockama za jednog do šest igrača. Listić ima nekoliko stupaca, a svaki se popunjava svojim redom.',
     turn:'Potez',cols:'Stupci',colsIntro:'Yamb Café počinje s četiri stupca. U svakom su ista polja, od jedinica do Jamba.',
     more:'Dodatni stupci za kućna pravila',moreIntro:'Ovi se stupci mogu dodati pod „{rules}“:',modes:'Načini igre u Yamb Caféu',
     go:'Igraj Yamb Café besplatno',goNote:'U pregledniku na bilo kojem uređaju, bez prijave.',langs:'Ova stranica na:',terms:'Uvjeti'},
   sr:{file:'rules/sr/index.html',title:'Pravila igre Jamb · Yamb Café',h1:'Kako se igra Jamb',
     desc:'Pravila Jamba, igre sa pet kockica i listićem sa kolonama: potez, kolone, bodovanje i gde da ga besplatno igrate.',
-    lead:'Jamb je igra kockicama za jednog do šest igrača. Sličan je Yahtzeeju, ali sa jednom razlikom koja ga čini dubljim: listić ima nekoliko kolona, a svaka se popunjava svojim redom.',
+    lead:'Jamb je igra kockicama za jednog do šest igrača. Listić ima nekoliko kolona, a svaka se popunjava svojim redom.',
     turn:'Potez',cols:'Kolone',colsIntro:'Yamb Café počinje sa četiri kolone. U svakoj su ista polja, od jedinica do Jamba.',
     more:'Dodatne kolone za kućna pravila',moreIntro:'Ove kolone mogu da se dodaju pod „{rules}“:',modes:'Načini igre u Yamb Caféu',
     go:'Igraj Yamb Café besplatno',goNote:'U pregledaču na bilo kom uređaju, bez prijave.',langs:'Ova stranica na:',terms:'Uslovi'},
   bs:{file:'rules/bs/index.html',title:'Pravila igre Jamb · Yamb Café',h1:'Kako se igra Jamb',
     desc:'Pravila Jamba, igre sa pet kockica i listićem s kolonama: potez, kolone, bodovanje i gdje ga besplatno igrati.',
-    lead:'Jamb je igra kockicama za jednog do šest igrača. Sličan je Yahtzeeju, ali s jednom razlikom koja ga čini dubljim: listić ima nekoliko kolona, a svaka se popunjava svojim redom.',
+    lead:'Jamb je igra kockicama za jednog do šest igrača. Listić ima nekoliko kolona, a svaka se popunjava svojim redom.',
     turn:'Potez',cols:'Kolone',colsIntro:'Yamb Café počinje s četiri kolone. U svakoj su ista polja, od jedinica do Jamba.',
     more:'Dodatne kolone za kućna pravila',moreIntro:'Ove kolone se mogu dodati pod „{rules}“:',modes:'Načini igre u Yamb Caféu',
     go:'Igraj Yamb Café besplatno',goNote:'U pregledniku na bilo kojem uređaju, bez prijave.',langs:'Ova stranica na:',terms:'Uslovi'},
   sl:{file:'rules/sl/index.html',title:'Pravila igre Jamb · Yamb Café',h1:'Kako se igra Jamb',
     desc:'Pravila Jamba, igre s petimi kockami in listom s stolpci: poteza, stolpci, točkovanje in kje ga igrati brezplačno.',
-    lead:'Jamb je igra s kockami za enega do šest igralcev. Podoben je Yahtzeeju, a z eno razliko, ki ga naredi globljega: list ima več stolpcev in vsak se izpolnjuje po svojem vrstnem redu.',
+    lead:'Jamb je igra s kockami za enega do šest igralcev. List ima več stolpcev in vsak se izpolnjuje po svojem vrstnem redu.',
     turn:'Poteza',cols:'Stolpci',colsIntro:'Yamb Café se začne s štirimi stolpci. V vsakem so ista polja, od enic do Jamba.',
     more:'Dodatni stolpci za hišna pravila',moreIntro:'Te stolpce lahko dodate pod „{rules}“:',modes:'Načini igre v Yamb Caféju',
     go:'Igraj Yamb Café brezplačno',goNote:'V brskalniku na kateri koli napravi, brez prijave.',langs:'Ta stran v jeziku:',terms:'Pogoji'},
   de:{file:'rules/de/index.html',title:'Yamb Spielregeln · Yamb Café',h1:'So spielt man Yamb',
     desc:'Die Regeln von Yamb (Jamb), dem Würfelspiel mit fünf Würfeln und einem Block mit Spalten: ein Zug, die Spalten, die Wertung und wo man es kostenlos spielt.',
-    lead:'Yamb, in Kroatien, Serbien, Bosnien und Herzegowina und Slowenien Jamb genannt, ist ein Würfelspiel für einen bis sechs Spieler. Es ähnelt Kniffel, mit einem Unterschied, der es tiefer macht: Der Block hat mehrere Spalten, und jede wird in ihrer eigenen Reihenfolge gefüllt.',
+    lead:'Yamb ist ein Würfelspiel für einen bis sechs Spieler. Der Block hat mehrere Spalten, und jede wird in ihrer eigenen Reihenfolge gefüllt.',
     turn:'Ein Zug',cols:'Die Spalten',colsIntro:'Yamb Café beginnt mit vier Spalten. In jeder stehen dieselben Felder, von den Einsern bis zum Yamb.',
     more:'Weitere Spalten für Hausregeln',moreIntro:'Diese Spalten lassen sich unter „{rules}“ hinzufügen:',modes:'So spielt man in Yamb Café',
     go:'Yamb Café kostenlos spielen',goNote:'Im Browser auf jedem Gerät, ohne Anmeldung.',langs:'Diese Seite auf:',terms:'Bedingungen'}
 };
-const privFile=l=>l==='hr'?'privacy/hr/index.html':'privacy/index.html';
-const termsFile=l=>l==='hr'?'terms/hr/index.html':'terms/index.html';
+const privFile=l=>l==='en'?'privacy/index.html':'privacy/'+l+'/index.html';
+const termsFile=l=>l==='en'?'terms/index.html':'terms/'+l+'/index.html';
 const rel=(from,to)=>{const d=from.split('/').length-1;return '../'.repeat(d)+to.replace(/index\.html$/,'');};
 
 function rulesPage(l){
@@ -167,27 +179,34 @@ ${extra}
 <ul>
 ${modes.map(([a,b])=>`<li><b>${esc(a)}.</b> ${esc(cap(b))}</li>`).join('\n')}
 </ul>
-<a class="go" href="${rel(W.file,'index.html')}?ref=rules-${l}">${esc(W.go)}</a>
+<a class="go" href="${rel(W.file,'index.html')}#ref=rules-${l}">${esc(W.go)}</a>
 <p class="fine">${esc(W.goNote)}</p>
 <p class="langs">${esc(W.langs)} ${langs}</p>
 <p class="foot"><a href="${rel(W.file,privFile(l))}">${esc(t('privacy'))}</a><a href="${rel(W.file,termsFile(l))}">${esc(W.terms)}</a></p>`;
   return page({lang:l,file:W.file,title:W.title,desc:W.desc,h1:W.h1,body,alts:LANGS.map(x=>({lang:x,file:R[x].file})).concat([{lang:'x-default',file:R.en.file}])});
 }
 
-// ------------------------------------------------------------------ privacy and terms (English and Croatian)
-const DOCS=require('./pages-text.js');
+// ------------------------------------------------------------------ privacy and terms, in every language of the game (v12.9)
+// English is the official text; the others are translations for convenience and say so at the top.
+const DOCS=require('./pages-text.js'),MORE=require('./pages-text-more.js');
+for(const k of ['privacy','terms'])Object.assign(DOCS[k],MORE[k]);
+const NOTE={hr:'Ovo je prijevod radi lakšeg čitanja. Mjerodavna je <a href="{{en}}" hreflang="en">engleska inačica</a>.',
+  sr:'Ovo je prevod radi lakšeg čitanja. Merodavna je <a href="{{en}}" hreflang="en">engleska verzija</a>.',
+  bs:'Ovo je prijevod radi lakšeg čitanja. Mjerodavna je <a href="{{en}}" hreflang="en">engleska verzija</a>.',
+  sl:'To je prevod za lažje branje. Veljavna je <a href="{{en}}" hreflang="en">angleška različica</a>.',
+  de:'Diese Übersetzung dient dem leichteren Lesen. Maßgeblich ist die <a href="{{en}}" hreflang="en">englische Fassung</a>.'};
 function docPage(kind,l){
-  const d=DOCS[kind][l],file=kind==='privacy'?privFile(l):termsFile(l);
-  const other=l==='hr'?'en':'hr',otherFile=kind==='privacy'?privFile(other):termsFile(other);
+  const d=DOCS[kind][l],fileOf=kind==='privacy'?privFile:termsFile,file=fileOf(l);
   const body=d.body.replace(/\{\{(\w+)\}\}/g,(m,k)=>({
-    privacy:rel(file,privFile(l)),terms:rel(file,termsFile(l)),rules:rel(file,R[l==='hr'?'hr':'en'].file),game:rel(file,'index.html')}[k]||m))+
-    `\n<p class="langs"><a href="${rel(file,otherFile)}" hreflang="${other}">${other==='hr'?'Hrvatski':'English'}</a></p>\n<a class="back" href="${rel(file,'index.html')}">${esc(d.back)}</a>`;
-  return page({lang:l,file,title:d.title,desc:d.desc,h1:d.h1,date:d.date,body,
-    alts:[{lang:'en',file:kind==='privacy'?privFile('en'):termsFile('en')},{lang:'hr',file:kind==='privacy'?privFile('hr'):termsFile('hr')}]});
+    privacy:rel(file,privFile(l)),terms:rel(file,termsFile(l)),rules:rel(file,R[l].file),game:rel(file,'index.html')}[k]||m));
+  const langs=LANGS.map(x=>x===l?`<b>${esc(I.name(x))}</b>`:`<a href="${rel(file,fileOf(x))}" hreflang="${x}">${esc(I.name(x))}</a>`).join(' ');
+  const tail=`\n<p class="langs">${esc(R[l].langs)} ${langs}</p>\n<a class="back" href="${rel(file,'index.html')}" data-back>${esc(d.back)}</a>`;
+  return page({lang:l,file,title:d.title,desc:d.desc,h1:d.h1,date:d.date,note:NOTE[l]?NOTE[l].replace('{{en}}',rel(file,fileOf('en'))):'',body:body+tail,
+    alts:LANGS.map(x=>({lang:x,file:fileOf(x)})).concat([{lang:'x-default',file:fileOf('en')}])});
 }
 
 const out=[];
 const write=(file,html)=>{const f=path.join(ROOT,file);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,html);out.push(file);};
 for(const l of LANGS)write(R[l].file,rulesPage(l));
-for(const kind of ['privacy','terms'])for(const l of ['en','hr'])write(kind==='privacy'?privFile(l):termsFile(l),docPage(kind,l));
+for(const kind of ['privacy','terms'])for(const l of LANGS)write(kind==='privacy'?privFile(l):termsFile(l),docPage(kind,l));
 console.log(out.join('\n'));

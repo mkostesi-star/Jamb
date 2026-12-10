@@ -278,29 +278,41 @@ function sleep(){stopAmbience();const M=root.JambMusic;if(M)M.stop();}
 /* Shake to roll: a burst of strong movement starts the rattle, a pause throws the dice. */
 const motion={on:false,shaking:false,last:0,prev:null,onStart:null,onEnd:null,timer:0,handler:null};
 function motionSupported(){return typeof root.DeviceMotionEvent!=='undefined';}
+/* 'granted', 'denied', or 'later' when the browser wants the question asked from a tap (iPhone) and it was not */
 async function motionRequest(){
-  if(!motionSupported())return false;
+  if(!motionSupported())return 'denied';
   if(typeof DeviceMotionEvent.requestPermission==='function'){
-    try{return (await DeviceMotionEvent.requestPermission())==='granted';}catch(e){return false;}
+    try{return (await DeviceMotionEvent.requestPermission())==='granted'?'granted':'denied';}catch(e){return 'later';}
   }
-  return true;
+  return 'granted';
 }
+/* v12.9: a shake is the phone's own movement (gravity taken out) above about 1.2 g, twice within 0.4 s, so that a bump
+   on the table does not roll. Phones that only report movement with gravity use the change between two readings.
+   (Until v12.8 one reading had to jump by more than 16 m/s², which most phones never reach.) */
+const SHAKE_LIN=12,SHAKE_DELTA=11;
 function motionStart(onStart,onEnd){
   motionStop();
   if(!motionSupported())return;
-  motion.onStart=onStart;motion.onEnd=onEnd;motion.on=true;
+  motion.onStart=onStart;motion.onEnd=onEnd;motion.on=true;motion.hits=[];
   motion.handler=e=>{
-    const a=e.accelerationIncludingGravity||e.acceleration;if(!a||a.x===null)return;
-    const p=motion.prev;motion.prev={x:a.x,y:a.y,z:a.z};
-    if(!p)return;
-    const d=Math.abs(a.x-p.x)+Math.abs(a.y-p.y)+Math.abs(a.z-p.z);
-    const now=Date.now();
-    if(d>16){
-      motion.last=now;
-      if(!motion.shaking){motion.shaking=true;if(motion.onStart)motion.onStart();}
-      clearTimeout(motion.timer);
-      motion.timer=setTimeout(()=>{if(motion.shaking&&Date.now()-motion.last>=400){motion.shaking=false;if(motion.onEnd)motion.onEnd();}},450);
+    let strong=false;
+    const l=e.acceleration;
+    if(l&&l.x!=null&&l.y!=null&&l.z!=null){strong=Math.hypot(l.x,l.y,l.z)>SHAKE_LIN;}
+    else{
+      const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+      const p=motion.prev;motion.prev={x:a.x,y:a.y,z:a.z};if(!p)return;
+      strong=Math.abs(a.x-p.x)+Math.abs(a.y-p.y)+Math.abs(a.z-p.z)>SHAKE_DELTA;
     }
+    if(!strong)return;
+    const now=Date.now();
+    if(!motion.shaking){
+      motion.hits=motion.hits.filter(t=>now-t<400);motion.hits.push(now);
+      if(motion.hits.length<2)return;
+      motion.hits=[];motion.shaking=true;if(motion.onStart)motion.onStart();
+    }
+    motion.last=now;
+    clearTimeout(motion.timer);
+    motion.timer=setTimeout(()=>{if(motion.shaking&&Date.now()-motion.last>=400){motion.shaking=false;if(motion.onEnd)motion.onEnd();}},450);
   };
   root.addEventListener('devicemotion',motion.handler);
 }
