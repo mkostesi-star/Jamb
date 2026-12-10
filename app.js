@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.9.2';
+const VERSION='v12.9.3';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -339,10 +339,19 @@ function freeIdx(){const t=G&&G.turn;if(!t)return [];const h=t.roll===0?t.held.m
 function cupStart(idx){
   if(reduce||!idx||!idx.length||screen!=='game'||ui.cup)return !!ui.cup;
   const el=$('dice');if(!el)return false;
-  ui.cup={idx:idx.slice(),t0:performance.now()};
+  ui.cup={idx:idx.slice(),t0:performance.now()};ui.spin0=document.timeline?document.timeline.currentTime:null;
   el.classList.add('shaking');
   el.querySelectorAll('.die').forEach(d=>{const i=+d.dataset.i;if(idx.includes(i)){d.classList.add('incup');if(!d.querySelector('.spin'))d.innerHTML=spinHTML(i);}});
+  cupSync();
   return true;
+}
+/* v12.9.3: the tray is drawn again while the cups shake and spin (letting go of Roll, a tap, a message from another
+   phone). The new cups and the tray carry on from where the shake was, instead of starting it over (the hiccup). */
+const CUP_ANIMS=['trayshake','cupwobble','cupframes'];
+function cupSync(){
+  const s=ui.spin0,el=$('dice');
+  if(s==null||!(ui.cup||ui.rolling)||!el||!el.getAnimations)return;
+  try{el.getAnimations({subtree:true}).forEach(a=>{if(CUP_ANIMS.includes(a.animationName)&&a.startTime!==s)a.startTime=s;});}catch(e){}
 }
 function cupStop(){
   ui.cup=null;
@@ -1410,7 +1419,7 @@ function renderTray(){
   const side=sideLayout()&&hasBots()?`<div class="bubbleRow fixed side" id="bubbleRow">${bubbleHTML()}</div>`:'';
   const before=trayPlaces();
   $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}<p class="hint" aria-live="polite">${hint}</p><div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
-  trayGlide(before);landKeep();
+  trayGlide(before);landKeep();cupSync();
   stabTray();
 }
 /* the lobby: who has sat down, and empty chairs for the seats still free (up to four shown) */
