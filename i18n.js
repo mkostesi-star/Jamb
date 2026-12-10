@@ -1105,13 +1105,28 @@ delete D.mk;
 
 /* v12.9: a few plain sentences under the home menu, so the page says what it is (search engines read it too) */
 const ABOUT129={
-  en:{homeAbout:"Yamb (Jamb) is a dice game for one to six players: five dice, up to three rolls a turn, and a score sheet with several columns, each filled in its own order. Yamb Café is free in the browser, with the Daily Yamb, games against the computer and duels with friends."},
-  hr:{homeAbout:"Jamb je igra s kockama za jednog do šest igrača: pet kocaka, do tri bacanja u potezu i listić s nekoliko stupaca, a svaki se popunjava svojim redom. Yamb Café je besplatan u pregledniku, s Dnevnim Jambom, igrama protiv računala i dvobojima s prijateljima."},
-  sr:{homeAbout:"Jamb je igra kockicama za jednog do šest igrača: pet kockica, do tri bacanja u potezu i listić sa nekoliko kolona, a svaka se popunjava svojim redom. Yamb Café je besplatan u pregledaču, sa Dnevnim Jambom, igrama protiv računara i duelima sa prijateljima."},
-  bs:{homeAbout:"Jamb je igra kockicama za jednog do šest igrača: pet kockica, do tri bacanja u potezu i listić s nekoliko kolona, a svaka se popunjava svojim redom. Yamb Café je besplatan u pregledniku, s Dnevnim Jambom, igrama protiv računara i duelima s prijateljima."},
-  sl:{homeAbout:"Jamb je igra s kockami za enega do šest igralcev: pet kock, do trije meti na potezo in list z več stolpci, vsak se izpolnjuje po svojem vrstnem redu. Yamb Café je brezplačen v brskalniku, z Dnevnim Jambom, igrami proti računalniku in dvoboji s prijatelji."},
-  de:{homeAbout:"Yamb (Jamb) ist ein Würfelspiel für einen bis sechs Spieler: fünf Würfel, bis zu drei Würfe pro Zug und ein Block mit mehreren Spalten, jede in ihrer eigenen Reihenfolge gefüllt. Yamb Café ist kostenlos im Browser, mit dem Tages-Yamb, Spielen gegen den Computer und Duellen mit Freunden."}};
+  en:{homeAbout:"Yamb (Jamb), the classic dice game with five dice and a score sheet of columns. Free to play: the Daily Yamb, the computer or friends."},
+  hr:{homeAbout:"Jamb, klasična igra s pet kocaka i listićem sa stupcima. Igraj besplatno: Dnevni Jamb, protiv računala ili s prijateljima."},
+  sr:{homeAbout:"Jamb, klasična igra sa pet kockica i listićem sa kolonama. Igraj besplatno: Dnevni Jamb, protiv računara ili sa prijateljima."},
+  bs:{homeAbout:"Jamb, klasična igra s pet kockica i listićem s kolonama. Igraj besplatno: Dnevni Jamb, protiv računara ili s prijateljima."},
+  sl:{homeAbout:"Jamb, klasična igra s petimi kockami in listom s stolpci. Igraj brezplačno: Dnevni Jamb, proti računalniku ali s prijatelji."},
+  de:{homeAbout:"Yamb (Jamb), das klassische Würfelspiel mit fünf Würfeln und einem Block mit Spalten. Kostenlos: Tages-Yamb, gegen den Computer oder mit Freunden."}};
 for(const l in ABOUT129)if(D[l])Object.assign(D[l],ABOUT129[l]);
+/* v12.9.2: the computer's lines to the player work for a woman as well as a man (no "mladiću", "jadan", "kume", "mein Freund") */
+const NEUTRAL1292={
+  hr:{'ch.ema.yourJamb':['Vau, kako ti je to uspjelo?'],'ch.joza.greet':['Ajmo! Da vidimo što znaš.','Natoči nešto, ovo će potrajati.'],
+    'ch.joza.yourJamb':['E, sad ćeš se hvaliti cijeli tjedan.'],'ch.mira.lose':['Sreća je bila na tvojoj strani. Revanš, ozbiljno.'],
+    'ch.mira.yourBig':['Gle ti sreće!'],'ch.mira.yourZero':['Ajoj, šteta.'],'ch.nono.win':['Iskustvo, dijete moje. Iskustvo.'],'ch.nono.yourBig':['Nije loše za mlade ruke.']},
+  sr:{'ch.ema.yourJamb':['Vau, kako ti je to uspelo?'],'ch.joza.greet':['Ajde! Da vidimo šta znaš.','Sipaj nešto, ovo će potrajati.'],
+    'ch.joza.yourJamb':['E, sad ćeš da se hvališ celu nedelju.'],'ch.mira.lose':['Sreća je bila na tvojoj strani. Revanš, ozbiljno.'],
+    'ch.mira.yourBig':['Gle ti sreće!'],'ch.mira.yourZero':['Joj, šteta.'],'ch.nono.win':['Iskustvo, dete moje. Iskustvo.'],'ch.nono.yourBig':['Nije loše za mlade ruke.']},
+  bs:{'ch.ema.yourJamb':['Vau, kako ti je to uspjelo?'],'ch.joza.greet':['Ajde! Da vidimo šta znaš.','Sipaj nešto, ovo će potrajati.'],
+    'ch.joza.yourJamb':['E, sad ćeš se hvaliti cijelu sedmicu.'],'ch.mira.lose':['Sreća je bila na tvojoj strani. Revanš, ozbiljno.'],
+    'ch.mira.yourBig':['Gle ti sreće!'],'ch.mira.yourZero':['Ajoj, šteta.'],'ch.nono.win':['Iskustvo, dijete moje. Iskustvo.'],'ch.nono.yourBig':['Nije loše za mlade ruke.']},
+  sl:{'ch.joza.greet':['No, dajmo! Poglejmo, kaj znaš.','Natoči kaj, to bo trajalo.'],'ch.mira.yourBig':['Glej no, kakšna sreča!'],
+    'ch.mira.yourZero':['Joj, škoda.'],'ch.nono.win':['Izkušnje, otrok moj. Izkušnje.']},
+  de:{'ch.joza.greet':['Na dann! Zeig mal, was du kannst.','Schenk was ein, das dauert.'],'ch.nono.win':['Erfahrung, mein Kind. Erfahrung.']}};
+for(const l in NEUTRAL1292)if(D[l])Object.assign(D[l],NEUTRAL1292[l]);
 
 /* v12.4: the testers' guide in Serbian, Slovenian and German (until now English there) */
 const N124={
