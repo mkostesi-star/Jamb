@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.9';
+const VERSION='v12.9.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -990,8 +990,10 @@ function rematch(){
    The score sheet's row labels keep the small painted die faces (art/dice): at that size they read better. */
 const DICE=[0,1,2,3,4,5,6].map(v=>v?`art/cup/${v}.webp`:'');
 const FACES=[0,1,2,3,4,5,6].map(v=>v?`art/dice/${v}.webp`:'');
-DICE.forEach(s=>{if(s){const im=new Image();im.decoding='async';im.src=s;}});
-['art/tray.webp','art/saucer.webp','art/cup/spin.webp'].forEach(s=>{const im=new Image();im.decoding='async';im.src=s;});
+/* v12.9.1: the loaded pictures are kept (a picture nobody holds can be dropped from memory by the phone, and the next
+   roll then showed an empty spot until it was decoded again) and decoded before the first roll */
+const KEEP=[];
+DICE.concat(['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
 /* the column arrows, drawn: phones draw ↕ in their own font or as an emoji (iPhone), and the game's fonts draw them unevenly */
 const ARW=(x,down,w)=>down?`<path d="M${x} 4v16M${x-w} ${20-w}l${w} ${w} ${w} -${w}"/>`:`<path d="M${x} 20V4M${x-w} ${4+w}l${w} -${w} ${w} ${w}"/>`;
 const COLSVG={down:ARW(12,1,5),up:ARW(12,0,5),free:'<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>',
@@ -1002,7 +1004,7 @@ function colIcon(c){
 }
 function pipsHTML(v){
   if(!v)return '';
-  return `<img class="dface" src="${DICE[v]}" alt="" width="192" height="169" draggable="false">`;
+  return `<img class="dface" src="${DICE[v]}" alt="" width="192" height="169" decoding="sync" draggable="false">`;
 }
 const mdie=v=>`<span class="mdie" aria-hidden="true">${pipsHTML(v)}</span>`;
 /* the sheet's upper rows are labelled with the same painted dice */
