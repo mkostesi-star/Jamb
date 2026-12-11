@@ -331,13 +331,19 @@ begin
   return public.my_state();
 end $$;
 
+-- v13: the game is free and everything in it is open to everyone: the Plus portraits and the regulars' wall too.
+-- Plus is switched off until it comes back with new extras; then this returns true and the old checks apply again.
+create or replace function yamb.plus_on() returns boolean
+language sql immutable set search_path = '' as $$ select false $$;
+revoke all on function yamb.plus_on() from public, anon, authenticated;
+
 create or replace function public.save_profile(p_name text, p_avatar text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); nm text := yamb.clean_name(p_name);
         av text := case when p_avatar ~ '^[a-z0-9_-]{1,24}$' then p_avatar else null end;
 begin
   if me is null then raise exception 'YC_SIGNIN'; end if;
-  if av ~ '^p[0-9]+$' and not yamb.has_plus(me) then av := null; end if;
+  if av ~ '^p[0-9]+$' and yamb.plus_on() and not yamb.has_plus(me) then av := null; end if;
   insert into public.profiles (id, name, avatar) values (me, nm, av)
   on conflict (id) do update set name = excluded.name, avatar = excluded.avatar, updated_at = now();
   return (select jsonb_build_object('name', p.name, 'avatar', p.avatar, 'since', p.created_at, 'wall', p.wall, 'show_plus', p.show_plus) from public.profiles p where p.id = me);
@@ -717,7 +723,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'YC_SIGNIN'; end if;
-  if coalesce(p_on, false) and not yamb.has_plus(me) then raise exception 'YC_PLUS'; end if;
+  if coalesce(p_on, false) and yamb.plus_on() and not yamb.has_plus(me) then raise exception 'YC_PLUS'; end if;
   insert into public.profiles (id, wall) values (me, coalesce(p_on, false))
   on conflict (id) do update set wall = excluded.wall, updated_at = now();
   return jsonb_build_object('wall', coalesce(p_on, false));
@@ -734,16 +740,18 @@ begin
   return jsonb_build_object('show_plus', coalesce(p_on, true));
 end $$;
 
--- the regulars' wall: Plus owners who chose to be on it, oldest first (names and portraits only)
+-- the regulars' wall: players who chose to be on it (only Plus owners while Plus is on), oldest first (names and portraits only)
 create or replace function public.regulars_wall() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('name', w.name, 'avatar', w.avatar, 'since', w.since, 'me', w.id = auth.uid(),
                                                'pin', w.pin, 'host', w.host) order by w.since), '[]'::jsonb)
-  from (select p.id, coalesce(nullif(p.name, ''), '') as name, p.avatar, (x.p ->> 'since')::timestamptz as since,
-               coalesce((x.p ->> 'pin')::boolean, false) and coalesce(p.show_plus, true) as pin,
+  from (select p.id, coalesce(nullif(p.name, ''), '') as name, p.avatar,
+               case when yamb.plus_on() then (x.p ->> 'since')::timestamptz else p.created_at end as since,
+               yamb.plus_on() and coalesce((x.p ->> 'pin')::boolean, false) and coalesce(p.show_plus, true) as pin,
                exists (select 1 from yamb.badges b where b.user_id = p.id and b.badge = 'host') as host
         from public.profiles p cross join lateral (select yamb.plus_of(p.id) as p) x
-        where p.wall and yamb.has_plus(p.id)
+        where p.wall and (not yamb.plus_on() or yamb.has_plus(p.id))
+        order by 4
         limit 300) w
 $$;
 

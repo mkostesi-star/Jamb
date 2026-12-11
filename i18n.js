@@ -1170,6 +1170,47 @@ bs:{dailyNet:'Današnji Dnevni Jamb treba internet da krene. Kad krene, ide dalj
 sl:{dailyNet:'Današnji Dnevni Jamb potrebuje internet, da se začne. Ko se začne, gre naprej tudi brez njega.',refBy:'Igro zdaj vodi: {name}',refMine:'Igro zdaj vodi tvoj telefon'},
 de:{dailyNet:'Das heutige Tages-Jamb braucht zum Start Internet. Danach geht es auch ohne weiter.',refBy:'{name} führt das Spiel jetzt weiter',refMine:'Dein Handy führt das Spiel jetzt weiter'}};
 for(const l in N128)if(D[l])Object.assign(D[l],N128[l]);
+/* v13: the game is free, with everything open to everyone; Plus is out of sight (app.js PLUS_ON). Gift links now only
+   put a tester on the list. Lines toward the player stay gender neutral (see NEUTRAL1292). */
+const FREE13={
+en:{homeAbout:'Yamb (Jamb), the classic dice game with five dice and a score sheet of columns. Free, with everything open: the Daily Yamb, the computer or friends.',
+  tsLead:'Thank you for helping! Each week brings a few things to try, no pressure: play as much as you like, whenever suits you. If something gets stuck or you don\'t like it, tell me through Send feedback.',
+  tsW3:'Everything in the café is open to you. Try the Professor|Replay today\'s Daily, or play a day you missed|Pick a portrait you like|If you like, pin yourself on the regulars\' wall|Tell me what you would like to see next in the café',
+  wallIntro:'Regulars who pinned themselves up.',wallOff:'Take me off the wall',wallSignIn:'Sign in to pin yourself on the wall.',
+  giftFreeT:'Thank you for testing!',giftFreeD:'Yamb Café is free, with everything open to everyone. Sign in and you join the testers, with a short guide of what to try each week.',
+  giftFreeSignIn:'Sign in with Google to join the testers.',giftFreeDone:'You are on the testers\' list. Thank you!',giftBad:'This tester link has been used up or has run out.'},
+hr:{homeAbout:'Jamb, klasična igra s pet kocaka i listićem sa stupcima. Besplatno i sve otvoreno: Dnevni Jamb, protiv računala ili s prijateljima.',
+  tsLead:'Hvala što pomažeš! Svaki tjedan donosi par stvari za isprobati, bez obaveze: igraj koliko i kad ti paše. Ako nešto zapne ili ti se ne sviđa, javi preko Pošalji dojam.',
+  tsW3:'Sve u kafiću ti je otvoreno. Probaj Profesora|Ponovi današnji Dnevni Jamb ili odigraj neki propušteni dan|Odaberi portret koji ti se sviđa|Ako želiš, prikvači se na zid stalnih gostiju|Javi što ti još nedostaje u kafiću',
+  wallIntro:'Stalni gosti koji su se prikvačili na zid.',wallOff:'Skini me sa zida',wallSignIn:'Prijavi se da se prikvačiš na zid.',
+  giftFreeT:'Hvala što testiraš!',giftFreeD:'Yamb Café je besplatan i sve je otvoreno svima. Prijavi se i ulaziš među testere, s kratkim vodičem što isprobati svaki tjedan.',
+  giftFreeSignIn:'Prijavi se Googleom da uđeš među testere.',giftFreeDone:'Na popisu testera si. Hvala!',giftBad:'Ova poveznica za testere je već potrošena ili je istekla.'},
+sr:{homeAbout:'Jamb, klasična igra sa pet kockica i listićem sa kolonama. Besplatno i sve otvoreno: Dnevni Jamb, protiv računara ili sa prijateljima.',
+  tsLead:'Hvala što pomažeš! Svake nedelje ima par stvari za isprobati, bez obaveze: igraj koliko i kad ti odgovara. Ako nešto zapne ili ti se ne sviđa, javi preko Pošalji utisak.',
+  tsW3:'Sve u kafiću ti je otvoreno. Probaj Profesora|Ponovi današnji Dnevni Jamb ili odigraj neki propušteni dan|Izaberi portret koji ti se sviđa|Ako želiš, zakači se na Zid stalnih gostiju|Javi šta ti još nedostaje u kafiću',
+  wallIntro:'Stalni gosti koji su se okačili na zid.',wallOff:'Skini me sa zida',wallSignIn:'Prijavi se da se okačiš na zid.',
+  giftFreeT:'Hvala što testiraš!',giftFreeD:'Yamb Café je besplatan i sve je otvoreno svima. Prijavi se i ulaziš među testere, sa kratkim vodičem šta isprobati svake nedelje.',
+  giftFreeSignIn:'Prijavi se preko Google-a da uđeš među testere.',giftFreeDone:'Na spisku testera si. Hvala!',giftBad:'Ovaj link za testere je već potrošen ili je istekao.'},
+bs:{homeAbout:'Jamb, klasična igra s pet kockica i listićem s kolonama. Besplatno i sve otvoreno: Dnevni Jamb, protiv računara ili s prijateljima.',
+  tsLead:'Hvala što pomažeš! Svaki tjedan donosi par stvari za isprobati, bez obaveze: igraj koliko i kad ti paše. Ako nešto zapne ili ti se ne sviđa, javi preko Pošalji dojam.',
+  tsW3:'Sve u kafiću ti je otvoreno. Probaj Profesora|Ponovi današnji Dnevni Jamb ili odigraj neki propušteni dan|Odaberi portret koji ti se sviđa|Ako želiš, okači se na zid stalnih gostiju|Javi šta ti još nedostaje u kafiću',
+  wallIntro:'Stalni gosti koji su se okačili na zid.',wallOff:'Skini me sa zida',wallSignIn:'Prijavi se da se okačiš na zid.',
+  giftFreeT:'Hvala što testiraš!',giftFreeD:'Yamb Café je besplatan i sve je otvoreno svima. Prijavi se i ulaziš među testere, s kratkim vodičem šta isprobati svaki tjedan.',
+  giftFreeSignIn:'Prijavi se Googleom da uđeš među testere.',giftFreeDone:'Na spisku testera si. Hvala!',giftBad:'Ovaj link za testere je već potrošen ili je istekao.'},
+sl:{homeAbout:'Jamb, klasična igra s petimi kockami in listom s stolpci. Brezplačno in vse odprto: Dnevni Jamb, proti računalniku ali s prijatelji.',
+  tsLead:'Hvala, da pomagaš! Vsak teden prinese nekaj stvari za preizkus, brez obveznosti: igraj, kolikor in kadar ti ustreza. Če se kaj zatakne ali ti ni všeč, mi sporoči prek Pošlji mnenje.',
+  tsW3:'V kavarni ti je vse odprto. Preizkusi Profesorja|Ponovi današnji Dnevni Jamb ali odigraj zamujen dan|Izberi portret, ki ti je všeč|Če želiš, se pripni na Steno stalnih gostov|Sporoči, kaj ti v kavarni še manjka',
+  wallIntro:'Stalni gostje, ki so se pripeli na steno.',wallOff:'Odpni me s stene',wallSignIn:'Prijavi se, da se pripneš na steno.',
+  giftFreeT:'Hvala za testiranje!',giftFreeD:'Yamb Café je brezplačen in vse je odprto za vse. Prijavi se in se pridružiš testerjem, s kratkim vodnikom, kaj preizkusiti vsak teden.',
+  giftFreeSignIn:'Prijavi se z Googlom in se pridruži testerjem.',giftFreeDone:'Na seznamu testerjev si. Hvala!',giftBad:'Ta povezava za testerje je že porabljena ali je potekla.'},
+de:{homeAbout:'Yamb (Jamb), das klassische Würfelspiel mit fünf Würfeln und einem Block mit Spalten. Kostenlos und alles offen: Tages-Yamb, gegen den Computer oder mit Freunden.',
+  tsLead:'Danke, dass du hilfst! Jede Woche gibt es ein paar Dinge zum Ausprobieren, ganz ohne Druck: Spiel so viel und wann du magst. Wenn etwas hakt oder dir nicht gefällt, sag es mir über Feedback senden.',
+  tsW3:'Im Café ist alles für dich offen. Probier den Professor|Spiel den heutigen Tages-Yamb noch einmal oder einen verpassten Tag|Such dir ein Porträt aus, das dir gefällt|Wenn du magst, pinn dich an die Wand der Stammgäste|Sag mir, was du als Nächstes im Café sehen möchtest',
+  wallIntro:'Stammgäste, die sich an die Wand gehängt haben.',wallOff:'Nimm mich von der Wand',wallSignIn:'Melde dich an, um dich an die Wand zu hängen.',
+  giftFreeT:'Danke fürs Testen!',giftFreeD:'Yamb Café ist kostenlos, und alles ist für alle offen. Melde dich an, dann bist du bei den Testern, mit einer kurzen Anleitung, was du jede Woche ausprobieren kannst.',
+  giftFreeSignIn:'Melde dich mit Google an, um bei den Testern mitzumachen.',giftFreeDone:'Du stehst auf der Testerliste. Danke!',giftBad:'Dieser Tester-Link ist aufgebraucht oder abgelaufen.'}};
+for(const l in FREE13)if(D[l])Object.assign(D[l],FREE13[l]);
+
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},

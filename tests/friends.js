@@ -94,33 +94,43 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await home(a);await a.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d&&s.d.host&&s.d.plus&&s.d.plus.pin;},null,{timeout:20000}).catch(()=>{});
     await a.evaluate(()=>window.__jamb.cloud.state&&0);
     await a.click('[data-act=open][data-k=account]');await waitKind(a,'account');
-    ok(await a.$('.proftop .plaque')!==null&&await a.$('.proftop .ppin.onprint')!==null&&await a.$('.proftop .pmark')!==null,'Ana\'s profile: the heart and Plus on her print, the Šef sale plaque under it');
+    ok(await a.$('.proftop .plaque')!==null&&await a.$('.proftop .ppin.onprint')===null&&await a.$('.proftop .pmark')===null,'Ana\'s profile: the Šef sale plaque under her print; no Plus and no heart in the free game');
     await shot(a,'f08_profile');
-    await home(a);await a.waitForSelector('.mline.plusline',{timeout:15000}).catch(()=>{});
-    ok(await a.$('.icons .ptr.hdr')!==null&&await a.$('.mline.plusline')!==null&&await a.$('.mline.temp')!==null,'Ana\'s home: her portrait in the circle, Plus set apart, the testers\' line at the bottom');
+    await home(a);await a.waitForSelector('.mline.temp',{timeout:15000}).catch(()=>{});
+    ok(await a.$('.icons .ptr.hdr')!==null&&await a.$('.mline.plusline')===null&&await a.$('[data-k=plus]')===null&&await a.$('.mline.temp')!==null,'Ana\'s home: her portrait in the circle, no Plus on the menu, the testers\' line at the bottom');
     await a.evaluate(()=>window.scrollTo(0,0));await shot(a,'f08c_top');
     await a.evaluate(()=>document.querySelector('.sides').scrollIntoView({block:'center'}));await shot(a,'f08b_menu');
     await home(a);await a.click('[data-act=open][data-k=records]');await waitKind(a,'records');await shot(a,'f09_records');
     await home(a);await a.click('[data-act=daily]');await waitKind(a,'daily');
     await a.evaluate(()=>{Object.keys(window.__jamb.boards).forEach(k=>delete window.__jamb.boards[k]);});await a.click('[data-act=boardtab][data-v=w]').catch(()=>{});await a.click('[data-act=boardtab][data-v=d]').catch(()=>{});
-    await a.waitForSelector('.nboard .pdot',{timeout:15000}).catch(()=>{});
-    ok(await a.$('.nboard .pmark')===null&&await a.$('.nboard .pdot')!==null,'the Daily\'s high scores: no Plus beside Ana\'s name, only the tiny heart on her portrait');
+    await a.waitForSelector('.nboard .who',{timeout:15000}).catch(()=>{});
+    ok(await a.$('.nboard .who')!==null&&await a.$('.nboard .pmark')===null&&await a.$('.nboard .pdot')===null,'the Daily\'s high scores: no Plus and no heart beside Ana');
     await shot(a,'f09b_news');
     await i.evaluate(()=>{Object.keys(window.__jamb.boards).forEach(k=>delete window.__jamb.boards[k]);window.__jamb.ui.modal&&0;});
     await i.click('[data-act=fttab][data-v=d]').catch(()=>{});
     await i.waitForSelector('.ftboard .plaque',{timeout:15000});
-    ok(await i.$('.ftboard .pdot')!==null&&await i.$('.ftboard .pmark')===null,'at the table Ivo sees Ana\'s plaque and the tiny heart, but no Plus beside her name');
+    ok(await i.$('.ftboard .pdot')===null&&await i.$('.ftboard .pmark')===null,'at the table Ivo sees Ana\'s plaque, and no Plus or heart');
     await shot(i,'f10_table_badges');
     await i.click('.ftboard button.who[data-f*=s]');await waitKind(i,'who');
-    ok(await i.$('.whocard .pmark.onprint')!==null&&await i.$('.whocard .ppin.onprint')!==null&&await i.$('.whocard .plaque')!==null,'tapping Ana opens her card: Plus and the heart on her portrait, Šef sale under it');
+    ok(await i.$('.whocard .pmark')===null&&await i.$('.whocard .ppin')===null&&await i.$('.whocard .plaque')!==null&&!/Plus/.test(await panel(i)),'tapping Ana opens her card: Šef sale under her portrait, no Plus and no heart');
     await shot(i,'f10b_card');
     await i.click('#panel .x');await waitKind(i,'stol');
-    await home(a);await a.click('[data-act=open][data-k=plus]');await waitKind(a,'plus');await a.waitForSelector('[data-act=plusShow]',{timeout:15000});
-    await shot(a,'f10c_plus_switches');
-    await a.click('[data-act=plusShow]');await a.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d.profile&&s.d.profile.show_plus===false;},null,{timeout:15000});
-    await i.evaluate(()=>{Object.keys(window.__jamb.boards).forEach(k=>delete window.__jamb.boards[k]);});await i.click('[data-act=fttab][data-v=w]');await i.click('[data-act=fttab][data-v=d]');
-    await i.waitForFunction(()=>!document.querySelector('.ftboard .pdot'),null,{timeout:15000}).then(()=>ok(true,'Ana hides her Plus: the heart is gone from her portrait at the table'),()=>ok(false,'Ana hides her Plus'));
-    await a.click('[data-act=plusShow]');
+    // the regulars' wall is free: Ana (pinned up) takes herself off, Ivo (no Plus) pins himself up, right on the wall
+    await home(a);await a.click('[data-act=open][data-k=records]');await waitKind(a,'records');await a.click('[data-act=open][data-k=wall]');await waitKind(a,'wall');
+    await a.waitForSelector('.wallgrid figure',{timeout:15000});await a.waitForSelector('[data-act=wallpin]',{timeout:15000});
+    ok(/Skini me/.test(await panel(a)),'Ana is on the wall and can take herself off');
+    await shot(a,'f10c_wall');
+    await a.click('[data-act=wallpin]');await a.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d.profile&&s.d.profile.wall===false;},null,{timeout:15000});
+    ok(true,'Ana takes herself off the wall');
+    await home(i);await i.waitForSelector('[data-act=open][data-k=records]',{state:'attached',timeout:15000});await i.evaluate(()=>{const m=window.__jamb.ui.modal;document.querySelector('[data-act=open][data-k=records]').click();});await waitKind(i,'records');await i.click('[data-act=open][data-k=wall]');await waitKind(i,'wall');
+    await i.waitForSelector('[data-act=wallpin]',{timeout:15000});await i.click('[data-act=wallpin]');
+    await i.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d.profile&&s.d.profile.wall===true;},null,{timeout:15000}).then(()=>ok(true,'Ivo, without Plus, pins himself on the wall'),()=>ok(false,'Ivo pins himself on the wall'));
+    const wl=await sql(`select public.regulars_wall() as w`);ok(wl[0].w.length===1&&wl[0].w[0].name==='Ivo','the wall now shows Ivo');
+    await i.click('[data-act=wallpin]');await i.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d.profile&&s.d.profile.wall===false;},null,{timeout:15000}).catch(()=>{});
+    // every portrait is open: none locked in the picker, and a former Plus one can be picked
+    await home(i);await i.waitForSelector('[data-act=open][data-k=account]',{state:'attached',timeout:15000});await i.evaluate(()=>document.querySelector('[data-act=open][data-k=account]').click());await waitKind(i,'account');
+    ok((await i.$$('.ppick button[data-act=pickava]')).length>=24&&(await i.$$('.ppick button.locked')).length===0&&await i.$('.ppick .pmark')===null,'all portraits are open in the picker, none marked Plus');
+    await i.click('.ppick [data-v=p05]');await i.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d.profile&&s.d.profile.avatar==='p05';},null,{timeout:15000}).then(()=>ok(true,'Ivo picks a former Plus portrait and the server keeps it'),()=>ok(false,'Ivo picks a former Plus portrait'));
     await home(a);await a.click('[data-act=open][data-k=stoli]');await waitKind(a,'stoli');await a.waitForSelector('.hostcard',{timeout:15000});
     await a.waitForFunction(()=>!document.querySelector('.hostcard .hostfr'),null,{timeout:15000}).catch(()=>{});
     await shot(a,'f11_list_badge');
@@ -129,16 +139,16 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await sql(`insert into yamb.gift_codes (code, why, uses_left, until) values ('TEST-DAR-2026', 'tester', 3, current_date + 30)`);
     const m=await device('mia');
     await home(m,'?dar=test-dar-2026');await waitKind(m,'dar');
-    ok(/Plus/.test(await panel(m))&&await m.$('.gbtn[data-act=signin]')!==null,'the gift link asks for sign-in');
+    ok(!/Plus/.test(await panel(m))&&/testira/.test(await panel(m))&&await m.$('.gbtn[data-act=signin]')!==null,'the tester link thanks for testing, says nothing of Plus, and asks for sign-in');
     await shot(m,'f12_gift');
     await signIn(m,'mia@example.com','Mia');
     await waitKind(m,'dar');await m.waitForFunction(()=>window.__jamb.ui.modal&&window.__jamb.ui.modal.done,null,{timeout:15000});
     const mp=await sql(`select yamb.has_plus(id) as p from auth.users where email='mia@example.com'`);
-    ok(mp[0].p===true,'Mia has Plus on her account');
-    ok(await m.evaluate(()=>{const s=window.__jamb.cloud.state;return !!(s&&s.d&&s.d.plus&&s.d.plus.plus);}),'and the game knows it at once');
+    ok(mp[0].p===true,'Mia is on the testers\' list (kept as Plus in the database)');
+    ok(/Na popisu testera/.test(await panel(m))&&await m.$('#panel [data-k=testeri]')!==null&&await m.$('#panel [data-k=plus]')===null,'the game says she is a tester, with the testers\' guide one tap away');
     await shot(m,'f13_gift_done');
     await home(m,'?dar=NO-SUCH-GIFT');await waitKind(m,'dar');await m.waitForFunction(()=>window.__jamb.ui.modal&&(window.__jamb.ui.modal.bad||window.__jamb.ui.modal.done),null,{timeout:15000});
-    ok(await m.evaluate(()=>!!window.__jamb.ui.modal.done),'a second gift link on an account that has Plus changes nothing');
+    ok(await m.evaluate(()=>!!window.__jamb.ui.modal.done),'a second tester link on a tester\'s account changes nothing');
 
     // ---- 6. a wrong code, then Ivo gets up from the table
     await home(m,'?stol=ZZZZZZ');await waitKind(m,'stolIn');await m.waitForFunction(()=>{const p=window.__jamb.ui.modal.peek;return p&&p.none;},null,{timeout:15000});
@@ -164,25 +174,22 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     ok((await a.$$('.tsweek')).length===4&&(await a.$$('.tsweek[open]')).length===1,'four weeks, one open');
     await shot(a,'f17_testers');
     await home(i);ok(await i.$('[data-act=open][data-k=testeri]')===null&&await i.$('[data-act=open][data-k=dojam]')!==null,'Ivo, without Plus, sees feedback but not the testers\' guide');
-    // ---- 8. Plus shown to everyone before the sale; a tester whose Plus starts in week 3
+    // ---- 8. the free game: no Plus anywhere; a tester whose (old) Plus date is later
     await home(i);
-    ok(await i.$('.mline.plusline[data-k=plus]')!==null,'a free player sees Yamb Café Plus on the menu before the sale');
-    await i.click('[data-act=open][data-k=plus]');await waitKind(i,'plus');
-    ok(await i.$('.btnRed.soon[disabled]')!==null&&await i.$('[data-act=plusbuy]')===null&&/Uskoro/i.test(await panel(i)),'but the button says Uskoro and nothing can be bought');
-    await shot(i,'f18_plus_soon');
-    ok(await i.evaluate(()=>window.__jamb.ui&&document.querySelector('#panel .pamts')!==null),'the prices are there to see');
+    ok(await i.$('.mline.plusline')===null&&await i.$('[data-k=plus]')===null&&!/Plus|Uskoro/.test(await i.$eval('#home',e=>e.innerText)),'a free player sees no Plus and no Uskoro on the home screen');
+    await home(i,'?plus=back');await i.waitForTimeout(600);
+    ok(await i.evaluate(()=>!(window.__jamb.ui.modal&&window.__jamb.ui.modal.kind==='plus')),'an old Plus link opens the game, not a Plus page');
+    await shot(i,'f18_free_home');
     await sql(`insert into yamb.gift_codes (code, why, uses_left, until, starts) values ('LATER-TEST', 'tester', 5, current_date + 60, current_date + 14)`);
     const z=await device('zoe');
     await home(z,'?dar=LATER-TEST');await waitKind(z,'dar');await signIn(z,'zoe@example.com','Zoe');
     await waitKind(z,'dar');await z.waitForFunction(()=>window.__jamb.ui.modal&&window.__jamb.ui.modal.done,null,{timeout:15000});
-    ok(/uključuje sam/.test(await panel(z)),'a tester whose Plus starts later is told when',await panel(z));
+    ok(/Na popisu testera/.test(await panel(z))&&!/Plus/.test(await panel(z)),'a tester whose old gift date is later is simply welcomed as a tester',await panel(z));
     await shot(z,'f19_gift_later');
     const zp=await sql(`select yamb.has_plus(id) as p from auth.users where email='zoe@example.com'`);ok(zp[0].p===false,'no Plus yet in the database');
     await home(z);
     ok(await z.$('[data-act=open][data-k=testeri]')!==null,'but she has the testers\' guide from day one');
-    ok(await z.evaluate(()=>!!document.querySelector('.mline.plusline'))&&await z.evaluate(()=>!window.__jamb.cloud.state.d.plus.plus),'and plays the free game');
-    await z.click('[data-act=open][data-k=plus]');await waitKind(z,'plus');ok(/stiže/.test(await panel(z))&&await z.$('.btnRed.soon')===null,'her Plus page says when it arrives, with nothing to buy');
-    await shot(z,'f20_plus_coming');
+    ok(await z.$('.mline.plusline')===null,'and no Plus on her menu');
 
     // ---- 9. a duel kept for the challenger: Ana sends it, a signed-out friend plays it, Ana sees the result
     const playDuel=async pg=>{for(let k=0;k<40;k++){if(await pg.evaluate(()=>window.__jamb.G.over))break;await L.roll(pg);await L.write(pg);}await pg.waitForFunction(()=>window.__jamb.G.over,null,{timeout:10000});};

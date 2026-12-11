@@ -249,6 +249,8 @@ function professorMoves(seed){
   const pl=(r.rows[0].n.plus||[]).reduce((q,x)=>q+x.n,0);
   ok(pl===2,'Plus buyers on the Numbers page: Tom and Lea, each once; no refunds, no sandbox, not the admin ('+pl+')');
   // ---- 9. Plus parts: Plus portraits, the wall and the mark on the high scores, only for owners who choose it
+  //      (v13: Plus is switched off and all of it is free; these first checks switch it on, as it would be after a return)
+  await S.admin(`create or replace function yamb.plus_on() returns boolean language sql immutable set search_path = '' as $$ select true $$`);
   r=await S.as(tom,'select public.save_profile($1, $2) as p',['Tom','p04']);ok(r.rows[0].p.avatar==='p04','a Plus owner may take a Plus portrait');
   const noa=await S.addUser('noa@example.com','Noa');
   r=await S.as(noa,'select public.save_profile($1, $2) as p',['Noa','p04']);ok(r.rows[0].p.avatar===null,'a player without Plus may not');
@@ -267,6 +269,13 @@ function professorMoves(seed){
   await S.as(tom,'select public.set_show_plus(true)');
   r=await S.as(tom,'select public.my_state() as s');ok(r.rows[0].s.profile.wall===true,'the player sees their own choice');
   await S.as(tom,'select public.set_wall(false)');r=await S.as(null,'select public.regulars_wall() as w');ok(r.rows[0].w.length===0,'and can take it back');
+  // v13: with Plus switched off (as the schema ships), the Plus portraits and the wall are everyone's
+  await S.admin(`create or replace function yamb.plus_on() returns boolean language sql immutable set search_path = '' as $$ select false $$`);
+  r=await S.as(noa,'select public.save_profile($1, $2) as p',['Noa','p07']);ok(r.rows[0].p.avatar==='p07','free game: any player may take a former Plus portrait');
+  await S.as(noa,'select public.set_wall(true)');
+  r=await S.as(null,'select public.regulars_wall() as w');ok(r.rows[0].w.length===1&&r.rows[0].w[0].name==='Noa'&&r.rows[0].w[0].pin===false,'free game: any signed-in player can go on the wall, with no heart');
+  await S.as(noa,'select public.set_wall(false)');r=await S.as(null,'select public.regulars_wall() as w');ok(r.rows[0].w.length===0,'and come off it again');
+  r=await S.admin('select yamb.plus_on() as x');ok(r.rows[0].x===false,'the schema ships with Plus switched off');
   await S.as(null,'select public.count_event($1, $2)',['start','dailyp']);
   r=await S.admin(`select count(*)::int as n from yamb.events where ev='start' and mode='dailyp'`);ok(r.rows[0].n===1,'a practice game of the Daily is counted as its own kind');
 

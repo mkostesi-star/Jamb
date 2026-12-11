@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v12.9.3';
+const VERSION='v13.0';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -562,7 +562,7 @@ function finishGame(){
   if(me>=0&&st[0].i===me)setTimeout(()=>{A.win();if(many&&screen==='game')FX.confetti(true);},700);
   if(G.mode==='daily')finishDaily();
   if(G.mode==='dailyp')finishPractice();
-  /* Plus is offered once, on the bill after the 10th finished game, and never again */
+  /* Plus is offered once, on the bill after the 10th finished game, and never again (only while Plus is switched on) */
   if(plusLocked()&&plusBuy()&&!prefs.plusAsked&&stats.played>=10){prefs.plusAsked=true;savePrefs();ui.plusAsk=G.id;}
   recordGame(G);
   if(G.mode==='duel'){stats.duels[G.duel.id]={score:E.total(G.rules,G.players[0].sheet),at:Date.now(),from:G.duel.from||null};}
@@ -665,7 +665,7 @@ function qualityGrid(rules,sheet){
   });
   return out;
 }
-/* Plus: the Daily again for practice, today's after playing it, or a missed day of the last 30. Never sent, never ranked. */
+/* the Daily again for practice (free for everyone since v13), today's after playing it, or a missed day of the last 30. Never sent, never ranked. */
 /* k calendar days back (by date, not by 24-hour steps, which slip a day near midnight across a clock change) */
 const daysAgo=k=>{const n=new Date();return E.localDay(new Date(n.getFullYear(),n.getMonth(),n.getDate()-k,12));};
 function practiceDays(){
@@ -690,7 +690,6 @@ function finishPractice(){
   if(p.prof==null)profPlay(G.seed,G.rules,sc=>{const q=(stats.daily.practice||{})[day];if(q){q.prof=sc;saveStats();}if(ui.modal&&ui.modal.kind==='result')renderModal();});
 }
 function practiceHTML(day){
-  if(!plusOpen())return '';
   const today=E.localDay(),r=stats.daily.results[day],P=stats.daily.practice||{},lock=plusLocked()?'<i class="pmark xs" aria-hidden="true">Plus</i>':'';
   let h='';
   if(day===today&&r&&r.done)h+=`<button type="button" class="btnInk plusbtn" data-act="dailyp" data-day="${day}">${esc(t('plusDaily'))}${lock}</button>${P[day]?`<p class="fine" style="text-align:center">${esc(t('practiceBest',{s:fmt(P[day].best)}))}</p>`:''}`;
@@ -1919,7 +1918,8 @@ function recordsHTML(){
   let h=head(t('records'))+`<div class="cork"><div class="pinme"><button type="button" class="print big" data-act="open" data-k="account" aria-label="${esc(t('profile'))}">${portraitHTML(myPortrait(),me,'full')}${pinOnPrint(myPin())}</button>
     <div class="pinlabel"><b>${esc(me)}</b><span>${esc(t('recGames'))}: ${games}${best?` · ${esc(t('menuBest',{s:fmt(best)}))}`:''}</span></div></div>`;
   const modes=['cpu','pp','online','duel','table','daily'],mt={cpu:t('playChar'),pp:t('modePP'),online:t('modeOnline'),duel:t('modeDuel'),table:t('modeTable'),daily:t('daily')};
-  if(!recs.length)return h+`<p class="pnote none">${esc(t('recNone'))}</p></div>`+(where?`<div class="slip">${where}</div>`:'');
+  const wallBtn=`<button type="button" class="btnInk wallbtn" data-act="open" data-k="wall">${esc(t('wallTitle'))}</button>`;
+  if(!recs.length)return h+`<p class="pnote none">${esc(t('recNone'))}</p>${wallBtn}</div>`+(where?`<div class="slip">${where}</div>`:'');
   modes.forEach(m=>{
     const list=recs.filter(r=>r.mode===m).sort((a,b)=>(b.best?b.best.s:0)-(a.best?a.best.s:0));if(!list.length)return;
     h+=`<h3 class="corkh">${esc(mt[m])}</h3><div class="pnotes">`;
@@ -1931,7 +1931,7 @@ function recordsHTML(){
     if(m==='daily')h+=`<div class="pnote"><span class="pr">${esc(t('recStreak'))}</span><b>${Math.max(stats.daily.maxStreak||0,stats.daily.streak||0,av?av.maxStreak:0)}</b></div>`;
     h+=`</div>`;
   });
-  if(plusOpen())h+=`<button type="button" class="btnInk wallbtn" data-act="open" data-k="wall">${esc(t('wallTitle'))}</button>`;
+  h+=wallBtn;
   return h+`</div>`+(where?`<div class="slip">${where}</div>`:'');
 }
 
@@ -2570,6 +2570,7 @@ function act(el,d){
     case 'boardtab':ui.boardTab=d.v==='w'?'w':'d';renderModal();break;
     case 'signin':case 'signout':case 'acsave':case 'acdel':case 'acdelno':case 'acdelyes':accountAct(d.act);break;
     case 'plusamt':case 'plusbuy':case 'plusWall':case 'plusShow':plusAct(d);break;
+    case 'wallpin':wallPin();break;
     case 'ftmake':case 'ftjoin':case 'ftsit':case 'ftleave':case 'ftleaveyes':case 'ftleaveno':case 'ftinvite':ftAct(d);break;
     case 'ftopen':pushBack();openModal('stol',{id:d.id});break;
     case 'frshare':case 'frrm':case 'frrmno':case 'frrmyes':case 'frcall':case 'fradd':case 'frlink':case 'fryes':case 'frno':case 'frask':frAct(d);break;
@@ -2693,8 +2694,8 @@ function takeName(){const f=$('fName');if(f){prefs.name=f.value.trim().slice(0,1
 const PORTRAITS=['r01','r02','r03','r04','r05','r06','r07','r08','r09','r10','r11','r12'];
 const PLUS_PORTRAITS=['p01','p02','p03','p04','p05','p06','p07','p08','p09','p10','p11','p12'];
 const ALL_PORTRAITS=PORTRAITS.concat(PLUS_PORTRAITS);
-/* a Plus portrait counts as yours only while you have Plus */
-const okPortrait=id=>PORTRAITS.includes(id)||(PLUS_PORTRAITS.includes(id)&&hasPlus());
+/* every portrait is everyone's while Plus is off; with Plus on, the Plus ones only while you have it */
+const okPortrait=id=>PORTRAITS.includes(id)||(PLUS_PORTRAITS.includes(id)&&(!PLUS_ON||hasPlus()));
 /* Your own photo stays on this device (a 256px square in localStorage): you see it wherever you appear, while other
    players see the painted portrait you picked, so nobody's picture reaches the public high scores unchecked. */
 const PHOTO_KEY='jamb4-photo';
@@ -2885,7 +2886,7 @@ function boardHTML(day){
 }
 function portraitPicker(){
   const cur=myPortrait(),ph=myPhoto();
-  const list=plusOpen()?ALL_PORTRAITS:PORTRAITS;
+  const list=ALL_PORTRAITS;
   return `<h3>${esc(t('pickPortrait'))}</h3><div class="ppick">${list.map(id=>{const lk=!okPortrait(id);return `<button type="button" data-act="pickava" data-v="${id}" aria-pressed="${cur===id}"${lk?' class="locked"':''} aria-label="${esc(t('pickPortrait'))} ${+id.slice(1)}${lk?' · Plus':''}"><img src="${portraitSrc(id)}" alt="" decoding="async" loading="lazy">${lk?'<i class="pmark xs" aria-hidden="true">Plus</i>':''}</button>`;}).join('')}
     <button type="button" class="phototile" data-act="photo" aria-pressed="${cur==='photo'}" aria-label="${esc(t('usePhoto'))}">${ph?`<img src="${ph}" alt="">`:CAMERA}</button></div>
     <input type="file" id="photoIn" accept="image/*" hidden>
@@ -3329,14 +3330,14 @@ function frAfterDaily(day){
 }
 /* a gift link: sign in and Plus is put on the account (a tester's thank-you) */
 function giftHTML(m){
-  let h=head(t('giftTitle'))+`<div class="slip plusask"><i class="pmark sm">Plus</i><b>Yamb Café Plus</b><p>${esc(t('giftLead'))}</p></div>`;
+  let h=head(t(PLUS_ON?'giftTitle':'tsTitle'))+(PLUS_ON?`<div class="slip plusask"><i class="pmark sm">Plus</i><b>Yamb Café Plus</b><p>${esc(t('giftLead'))}</p></div>`:`<div class="slip plusask"><b>${esc(t('giftFreeT'))}</b><p>${esc(t('giftFreeD'))}</p></div>`);
   if(!C||!C.available())return h+`<p class="fine">${esc(t('acNoNet'))}</p>`;
-  if(m.done)return h+`<p class="fine" style="text-align:center">${esc(plusPending()?t('giftLater',{date:dateLabel(String(plusOf().from).slice(0,10))}):t('giftDone'))}</p>${testerOn()?`<button type="button" class="btnRed" data-act="open" data-k="testeri">${esc(t('tsLine'))}</button>`:''}<button type="button" class="btnInk" data-act="open" data-k="plus">${esc(t('giftSee'))}</button>`;
+  if(m.done)return h+`<p class="fine" style="text-align:center">${esc(!PLUS_ON?t('giftFreeDone'):plusPending()?t('giftLater',{date:dateLabel(String(plusOf().from).slice(0,10))}):t('giftDone'))}</p>${testerOn()?`<button type="button" class="btnRed" data-act="open" data-k="testeri">${esc(t('tsLine'))}</button>`:''}${PLUS_ON?`<button type="button" class="btnInk" data-act="open" data-k="plus">${esc(t('giftSee'))}</button>`:''}`;
   if(m.bad)return h+`<p class="fine" style="text-align:center">${esc(t('giftBad'))}</p>`;
-  if(!acctOn())return h+`<p class="fine">${esc(t('giftSignIn'))}</p>`+gbtn();
+  if(!acctOn())return h+`<p class="fine">${esc(t(PLUS_ON?'giftSignIn':'giftFreeSignIn'))}</p>`+gbtn();
   if(!m.tried){m.tried=true;setTimeout(()=>{if(ui.modal===m)giftAct();},0);}
   if(m.err)return h+`<p class="fine">${esc(t('acNoNet'))}</p>`;
-  return h+`<p class="fine" style="text-align:center">${esc(t('plusWait'))}</p>`;
+  return h+`<p class="fine" style="text-align:center">${esc(t(PLUS_ON?'plusWait':'boardWait'))}</p>`;
 }
 async function giftAct(){
   const m=ui.modal;if(!m||m.kind!=='dar'||m.busy)return;
@@ -3535,32 +3536,35 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const PLUS_AMTS=[499,699,899,1299];
 /* Plus is shown to everyone (locked where it is not bought); it can be bought once it is on sale (PLUS_LIVE), and before
    that only on a device opened once with ?plus=test (the test shop). Until then the button says it is coming soon. */
-const plusOpen=()=>true;
+/* v13: the game is free, everything in it is open to everyone, and Plus is out of sight (its page, marks, heart and
+   offers). The shop code stays, so a later Plus with NEW extras is one switch away: set PLUS_ON and bring the text back. */
+const PLUS_ON=false;
+const plusOpen=()=>PLUS_ON;
 const plusBuy=()=>PLUS_LIVE||!!prefs.plusTest;
 const plusPending=()=>{const p=plusOf();return !!(p&&!p.plus&&p.gift&&p.from);};
 const plusLocked=()=>plusOpen()&&!hasPlus();
 const charLocked=k=>k==='profesor'&&plusLocked();
-const pinOnPrint=on=>on?`<i class="ppin onprint" title="${esc(t('whoHeart'))}"></i>`:'';
-const plusOnPrint=on=>on?'<i class="pmark xs onprint" title="Yamb Café Plus">Plus</i>':'';
-const myPin=()=>hasPlus()&&!!plusOf().pin;
+const pinOnPrint=on=>on&&PLUS_ON?`<i class="ppin onprint" title="${esc(t('whoHeart'))}"></i>`:'';
+const plusOnPrint=on=>on&&PLUS_ON?'<i class="pmark xs onprint" title="Yamb Café Plus">Plus</i>':'';
+const myPin=()=>PLUS_ON&&hasPlus()&&!!plusOf().pin;
 const myHost=()=>{const d=acctState();return !!(d&&d.host);};
 const KEY='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M11.5 12H21M17.5 12v3.5M20.5 12v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const plaque=sm=>`<span class="plaque${sm?' sm':''}" title="${esc(t('hostName'))}">${KEY}<span>${esc(t('hostName'))}</span></span>`;
 /* a small portrait in a list, with the thank-you pin as a dot on it */
 function rowFace(x){
   const av=x.me&&myPortrait()==='photo'?'photo':x.avatar;
-  return portraitSrc(av)?`<span class="rface">${portraitHTML(av,x.name,'sm')}${x.pin?'<i class="pdot" aria-hidden="true"></i>':''}</span>`:'';
+  return portraitSrc(av)?`<span class="rface">${portraitHTML(av,x.name,'sm')}${x.pin&&PLUS_ON?'<i class="pdot" aria-hidden="true"></i>':''}</span>`:'';
 }
 /* a player in a list: portrait and name as one button that opens their card; extra marks go after the name */
 function whoBtn(x,extra){
   const av=x.me&&myPortrait()==='photo'?'photo':(x.avatar||'');
-  const f=(x.plus?'p':'')+(x.pin?'h':'')+(x.host?'s':'');
+  const f=(x.plus&&PLUS_ON?'p':'')+(x.pin&&PLUS_ON?'h':'')+(x.host?'s':'');
   return `<button type="button" class="who" data-act="who" data-n="${esc(x.name||'')}" data-a="${esc(av)}" data-f="${f}">${rowFace(x)}<span class="wn">${esc(x.name||t('playerAnon'))}</span>${extra||''}</button>`;
 }
 /* the player's card: the portrait as a print, the heart and Plus on it, Šef sale under it */
 function whoHTML(m){
   const p=m.p||{};
-  const marks=[p.plus?`<li><i class="pmark xs">Plus</i><span>Yamb Café Plus</span></li>`:'',p.heart?`<li><i class="ppin inl" aria-hidden="true"></i><span>${esc(t('whoHeart'))}</span></li>`:'',
+  const marks=[p.plus&&PLUS_ON?`<li><i class="pmark xs">Plus</i><span>Yamb Café Plus</span></li>`:'',p.heart&&PLUS_ON?`<li><i class="ppin inl" aria-hidden="true"></i><span>${esc(t('whoHeart'))}</span></li>`:'',
     p.host?`<li>${plaque(true)}<span>${esc(t('whoHost'))}</span></li>`:''].join('');
   return head(p.name||t('playerAnon'))+`<div class="whocard"><span class="print big">${portraitHTML(p.avatar||null,p.name||'?','full')}${pinOnPrint(p.heart)}${plusOnPrint(p.plus)}</span>${p.host?plaque():''}
     <b class="whoname">${esc(p.name||t('playerAnon'))}</b>${marks?`<ul class="whomarks">${marks}</ul>`:''}</div>`;
@@ -3587,9 +3591,21 @@ function wallHTML(){
   const w=boards.wall&&boards.wall.data;
   if(!w)h+=`<p class="pnote none">${esc(boards.wall&&boards.wall.err?t('boardOff'):t('boardWait'))}</p>`;
   else if(!w.length)h+=`<p class="pnote none">${esc(t('wallEmpty'))}</p>`;
-  else h+=`<div class="wallgrid">${w.map((x,i)=>`<figure style="--tilt:${((i*37)%7)-3}deg"><button type="button" class="who wallwho" data-act="who" data-n="${esc(x.name||'')}" data-a="${esc(x.avatar||'')}" data-f="p${x.pin?'h':''}${x.host?'s':''}"><span class="print">${portraitHTML(x.avatar,x.name,'full')}${pinOnPrint(x.pin)}</span><figcaption>${esc(x.name||t('playerAnon'))}</figcaption></button></figure>`).join('')}</div>`;
-  if(hasPlus()&&!(acctState().profile&&acctState().profile.wall))h+=`<button type="button" class="btnInk" data-act="open" data-k="plus">${esc(t('wallSwitch'))}</button>`;
+  else h+=`<div class="wallgrid">${w.map((x,i)=>`<figure style="--tilt:${((i*37)%7)-3}deg"><button type="button" class="who wallwho" data-act="who" data-n="${esc(x.name||'')}" data-a="${esc(x.avatar||'')}" data-f="${PLUS_ON?'p':''}${x.pin&&PLUS_ON?'h':''}${x.host?'s':''}"><span class="print">${portraitHTML(x.avatar,x.name,'full')}${pinOnPrint(x.pin)}</span><figcaption>${esc(x.name||t('playerAnon'))}</figcaption></button></figure>`).join('')}</div>`;
+  if(PLUS_ON){if(hasPlus()&&!(acctState().profile&&acctState().profile.wall))h+=`<button type="button" class="btnInk" data-act="open" data-k="plus">${esc(t('wallSwitch'))}</button>`;}
+  else if(acctOn()&&acctState()){const on=!!(acctState().profile&&acctState().profile.wall);
+    h+=`<button type="button" class="btnInk" data-act="wallpin"${ui.modal&&ui.modal.busy?' disabled':''}>${esc(t(on?'wallOff':'wallSwitch'))}</button>`;}
+  else if(C&&C.available())h+=`<p class="pnote none">${esc(t('wallSignIn'))}</p>`+gbtn();
   return h+`</div>`;
+}
+/* on or off the regulars' wall, from the wall itself (free for everyone) */
+async function wallPin(){
+  const m=ui.modal,st=acctState();if(!m||m.kind!=='wall'||m.busy||!st)return;
+  const on=!(st.profile&&st.profile.wall);
+  m.busy=true;renderModal();
+  try{const r=await C.rpc('set_wall',{p_on:on});st.profile=Object.assign({},st.profile||{},{wall:!!(r&&r.wall)});saveCloud();
+    Object.keys(boards).forEach(k=>delete boards[k]);}catch(e){toast(t('acFail'),true);}
+  m.busy=false;if(ui.modal===m)renderModal();
 }
 function plusHTML(m){
   if(!m.seen){m.seen=true;if(C)C.event('plus_view');}
@@ -3686,7 +3702,7 @@ function cloudIn(u,fresh){
     const d=dailyToday(),res=stats.daily.results[d.day];
     if((after==='daily'||after==='result')&&res&&res.done)openModal('daily',{day:d.day});
     else if(after==='records')openModal('records');
-    else if(after==='plus')openModal('plus');
+    else if(after==='plus'&&plusOpen())openModal('plus');
     else if(after==='stolIn'&&prefs.stolRef)openModal('stolIn',{ref:prefs.stolRef,auto:true});
     else if(after==='prIn'&&prefs.prRef)openModal('prIn',{ref:prefs.prRef,auto:true});
     else if(after==='prijatelji')openModal('prijatelji');
@@ -3794,7 +3810,7 @@ function start(){
   const dQ=q.get&&q.get('d');   /* opened from a notification */
   if(dQ==='duels'){showScreen('home');openModal('dvoboji');return;}
   if(dQ==='daily'){showScreen('home');startDaily();return;}
-  if(plusQ==='done'||plusQ==='back'||plusQ==='test'){showScreen('home');openModal('plus',{waiting:plusQ==='done'});if(plusQ==='done')plusWait();return;}
+  if(plusOpen()&&(plusQ==='done'||plusQ==='back'||plusQ==='test')){showScreen('home');openModal('plus',{waiting:plusQ==='done'});if(plusQ==='done')plusWait();return;}
   if(prefs.screen==='game'&&prefs.mode){
     if(prefs.mode==='online'&&sess){resumeOnline(sess);return;}
     const g=loadSlot(prefs.mode);if(g&&!g.over){openGame(g);return;}
