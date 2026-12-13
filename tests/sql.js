@@ -187,6 +187,14 @@ function professorMoves(seed){
   const after=await S.admin(`select (select count(*) from yamb.day_key)::int as keys, (select count(*) from yamb.seen where day < current_date)::int as old,
                                     (select people from yamb.visits where day = (now() at time zone 'utc')::date and page='game' and src='google.com')::int as p`);
   ok(after.rows[0].keys===1&&after.rows[0].old===0&&after.rows[0].p===2,'a new day: yesterday\'s key and codes are gone, and the same visitor counts again');
+  // v13.1: coming back once a week, and a new device's first steps
+  await hdr('4.4.4.4','Phone D');
+  for(const m of ['new','back','gap','nonsense'])await S.as(null,'select public.count_event($1, $2)',['week',m]);
+  await S.as(null,'select public.count_stats($1::jsonb)',[JSON.stringify([['first','visit',1],['first','start',1],['quit','cpu-q2',1],['age','1',1],['age','<x>',1]])]);
+  const wkr=await S.admin(`select mode, n from yamb.events where ev = 'week' order by mode`);
+  ok(wkr.rows.map(x=>x.mode+x.n).join()==="back1,gap1,new1","week counts take new, back and gap, nothing else: "+JSON.stringify(wkr.rows));
+  const fsr=await S.admin(`select k, v, n from yamb.stats where k in ('first','quit','age') order by k, v`);
+  ok(fsr.rows.map(x=>x.k+':'+x.v).join()==='age:1,first:start,first:visit,quit:cpu-q2','first steps, games left and weeks played are counted, strange values dropped');
   // robots are not counted; the admin's device learns it is the admin's
   const before=await S.admin(`select (select coalesce(sum(views),0) from yamb.visits)::int as v, (select coalesce(sum(n),0) from yamb.events)::int as e, (select coalesce(sum(n),0) from yamb.stats)::int as s`);
   for(const ua of ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)','Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 (compatible; Googlebot/2.1)',

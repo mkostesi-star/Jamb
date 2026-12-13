@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v13.0';
+const VERSION='v13.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -40,9 +40,12 @@ if(prefs.lang==='sr-Cyrl'||prefs.lang==='mk')prefs.lang='sr';
 if(!I.has(prefs.lang))prefs.lang='en';
 /* v6.5: the sheet fits the screen by default; the bigger sizes are now Large and Huge */
 if(prefs.zoomV!==2){prefs.zoom='fit';prefs.zoomV=2;store.set(PKEY,JSON.stringify(prefs));}
+/* a device seen for the first time (no id yet): from v13.1 its first steps are counted for the numbers (see firstStep) */
+const FIRST_VISIT=!prefs.cid;
 if(!prefs.cid){prefs.cid=uid()+uid();store.set(PKEY,JSON.stringify(prefs));}
 let stats=Object.assign({daily:{results:{},streak:0,last:null},duels:{},played:0,wins:0,best:0},jget(SKEY,{}));
 if(!stats.daily||!stats.daily.results)stats.daily={results:{},streak:0,last:null};
+if(FIRST_VISIT&&!stats.nv&&!stats.played){stats.nv=1;store.set(SKEY,JSON.stringify(stats));}
 let G=null,screen='home';
 const ui={sel:null,rolling:false,just:null,botPick:null,tip:null,tipText:'',bubble:null,bubbleT:0,modal:null,back:null,draft:null,setup:{},pick:-1,shaking:false,skipClick:false,msgT:0,endAsk:null,review:{},motionAsked:false,lastFocus:null};
 
@@ -554,6 +557,7 @@ function finishGame(){
   if(G.mode==='online'&&(stats.recIds||[]).includes(G.id))return;   /* already counted on this phone */
   const st=standings(G),me=mySeat();
   if(C&&(G.mode!=='online'||(online&&online.host))){C.event('finish',G.mode);finishStats(G);}   /* several phones: counted once, by the host */
+  firstStep('finish');
   stats.played=(stats.played||0)+1;
   if(G.mode==='cpu'&&!prefs.guideDone){prefs.guideDone=true;savePrefs();ui.guideEnd=true;}
   if(me>=0){const ms=E.total(G.rules,G.players[me].sheet);if(ms>(stats.best||0))stats.best=ms;if(st[0].i===me&&G.players.length>1&&st[0].score>st[1].score)stats.wins=(stats.wins||0)+1;}
@@ -923,6 +927,49 @@ function showScreen(s){
   if(s==='home'){A.motion.stop();renderHome();FX.enter($('home'));}else{render();setupMotion();FX.enter($('game'));FX.enter($('tray'),'trayin');}
   try{window.scrollTo(0,0);}catch(e){}
 }
+/* visitor numbers, coming back (v13.1). The game keeps with its own stats the Monday of the week it was last played
+   (stats.wk) and of the week it was first played (stats.wk0). The first time it is played in a week it sends one count:
+   new (never played before), back (played last week too) or gap (played before, not last week), and how many weeks
+   ago it was first played. Nothing that tells one device from another is sent. */
+function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return E.localDay(x);}
+function weeksApart(a,b){return Math.round((Date.parse(b)-Date.parse(a))/(7*864e5));}
+function weekMark(){
+  const now=new Date(),wk=monday(now);
+  if(stats.wk===wk)return;
+  const prev=monday(new Date(now.getFullYear(),now.getMonth(),now.getDate()-7));
+  const mode=!stats.wk?(stats.nv&&!stats.played?'new':'gap'):stats.wk===prev?'back':'gap';
+  if(!stats.wk0)stats.wk0=stats.nv&&!stats.played?wk:'pre';
+  const n=stats.wk0==='pre'?-1:weeksApart(stats.wk0,wk);
+  stats.wk=wk;saveStats();
+  if(C){C.event('week',mode);C.stats([['age',n<0?'pre':n>=8?'8plus':n>=4?'4to7':String(n),1]]);}
+  if(mode==='back'&&n===1)firstStep('week2');
+}
+/* a new device's first steps, each counted once: first visit, first game, first game finished, another game, another day,
+   the week after the first. Only for devices first seen from v13.1 (stats.nv), so older ones never look new. */
+function firstStep(k){
+  if(!stats.nv)return;
+  stats.fsteps=stats.fsteps||{};
+  if(stats.fsteps[k])return;
+  stats.fsteps[k]=1;saveStats();
+  if(C)C.stats([['first',k,1]]);
+}
+/* a game is being played on this device (any mode, also a guest at a game on several phones) */
+function played(g){
+  if(!g||g.over)return;
+  weekMark();
+  if(!stats.nv)return;
+  const fs=stats.fsteps||{},day=E.localDay();
+  if(fs.start&&fs.finish&&g.id!==stats.g1)firstStep('again');
+  if(!fs.start){stats.g1=g.id;firstStep('start');}
+  if(!stats.d0){stats.d0=day;saveStats();}else if(stats.d0!==day)firstStep('day2');
+}
+/* a game left before its end: how far it got (the player's own sheet, or the first one's), by quarter */
+function countQuit(g){
+  if(!C||!g||g.over||g.mode==='online')return;
+  const me=g.mode==='cpu'?g.players.findIndex(p=>p.kind==='human'):0,p=g.players[me>=0?me:0];if(!p)return;
+  const f=E.filled(g.rules,p.sheet),all=E.boxes(g.rules),q=f===0?'none':'q'+Math.min(4,1+Math.floor(4*f/all));
+  C.stats([['quit',g.mode+'-'+q,1]]);
+}
 /* visitor numbers: what was chosen for this game (once per game, by the device that runs it) and what was used in it */
 function rulesTag(g){if(g.mode==='daily'||g.mode==='dailyp')return 'daily';for(const p of ['classic','quick','family','six','full'])if(E.sameRules(g.rules,E.presetRules(p)))return p;return 'custom';}
 /* A start counts once for each game, even if it is opened again later without a move made (kept on the device).
@@ -930,6 +977,7 @@ function rulesTag(g){if(g.mode==='daily'||g.mode==='dailyp')return 'daily';for(c
    not a waiting room nobody came to, not each phone that joins, not a phone that comes back to it. */
 function countStart(g){
   if(!g||!g.id)return;
+  played(g);
   stats.startIds=stats.startIds||[];
   if(stats.startIds.includes(g.id))return;
   stats.startIds.push(g.id);while(stats.startIds.length>40)stats.startIds.shift();saveStats();
@@ -950,6 +998,8 @@ function finishStats(g){
 }
 function openGame(g){
   cancelBot();
+  if(g.mode!=='online'&&!g.over&&!(g.log&&g.log.length)){const old=loadSlot(g.mode);if(old&&old.id!==g.id&&!old.over&&progress(old)>0)countQuit(old);}
+  played(g);
   if(G&&G.mode==='online'&&g.mode!=='online'){destroyPeer();online=null;}
   if(g.mode!=='online'&&!g.over&&!(g.log&&g.log.length))countStart(g);
   G=g;ui.sel=null;ui.tip=null;ui.tipText='';ui.botPick=null;ui.just=null;ui.view=null;ui.peek=null;ui.pick=-1;ui.bubble=null;
@@ -970,6 +1020,7 @@ function goHome(){
   closeModal();showScreen('home');
 }
 function endSaved(m){
+  if(m!=='online')countQuit(loadSlot(m));
   if(m==='online'){clearOnline();if(G&&G.mode==='online'){destroyPeer();online=null;}}
   else clearSlot(m);
   ui.endAsk=null;
@@ -3796,6 +3847,7 @@ function start(){
   if(plusQ==='test'){prefs.plusTest=true;savePrefs();}
   const stolQ=String(q.get&&q.get('stol')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),darQ=String(q.get&&q.get('dar')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,32);
   if(C)C.count('game',visitSource(q,gameCode,duel,rules),prefs.lang,isStandalone());
+  if(FIRST_VISIT)firstStep('visit');
   const tagHash=/^#ref=/.test(location.hash);
   if(location.search||tagHash){try{history.replaceState(null,'',location.pathname+(tagHash?'':location.hash));}catch(e){}}
   const prQ=String(q.get&&q.get('pr')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);

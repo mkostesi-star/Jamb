@@ -21,7 +21,7 @@ h2{font:700 21px/1.25 Alegreya,Georgia,serif;margin:28px 0 8px;color:var(--coffe
 .range{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
 .range button{font:700 15px 'Alegreya Sans',sans-serif;border:0;border-radius:999px;padding:7px 14px;background:#EFE3CC;color:var(--espresso);cursor:pointer}
 .range button[aria-pressed=true]{background:var(--espresso);color:#F0E1C2}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
 .tile{background:#F3EAD8;border-radius:6px;padding:12px 14px;border-left:5px solid #CDBFA5}
 .tile.ok{border-left-color:var(--ok)}.tile.no{border-left-color:var(--no)}
 .tile b{display:block;font:800 30px/1.1 Alegreya,Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
@@ -43,18 +43,23 @@ th{color:var(--coffee);font-weight:700}
 .hours i{flex:1;background:var(--coffee);border-radius:2px 2px 0 0;min-height:1px}
 .hl{display:flex;justify-content:space-between;font-size:13px;color:#6B5A45;padding:2px 8px}
 .msg{background:#F3EAD8;border-left:4px solid var(--brass);padding:12px 16px;border-radius:4px}
+.msg.test{border-left-color:var(--red);background:#F7E2D8}
+h2.big{font-size:26px;margin-top:40px;border-bottom:2px solid var(--brass)}
+h3{font:700 17px/1.3 Alegreya,Georgia,serif;margin:20px 0 6px;color:var(--coffee)}
+.jump{font-size:15px;line-height:1.9}
+td.ok{color:var(--ok);font-weight:700}td.no{color:var(--no);font-weight:700}
 a{color:var(--red)}
 </style>
 </head>
 <body>
 <main class="card">
 <h1>Numbers</h1>
-<p class="sub">Yamb Café visitor and game counts. Totals only: the counter never knows who anyone is.</p>
+<p class="sub">Yamb Café visitor and game counts. Totals only: the counter never knows who anyone is. The count for the April review starts at the launch on 11 Jan 2027.</p>
 <div class="range" id="range"></div>
 <div id="out"><p class="msg">Loading…</p></div>
 </main>
 <script src="../vendor/supabase.js"></script>
-<script src="../cloud.js?v=1220"></script>
+<script src="../cloud.js?v=1310"></script>
 <script>
 (function(){
 'use strict';
@@ -63,87 +68,186 @@ const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 const day=d=>d.toISOString().slice(0,10);
 const fmt=n=>n==null||isNaN(n)?'–':(Math.round(n*10)/10).toLocaleString('en-GB');
 const pct=n=>n==null||isNaN(n)?'–':Math.round(n*100)+'%';
-let span=30;
-const RANGES=[[7,'7 days'],[30,'30 days'],[90,'90 days'],[365,'A year']];
-function drawRange(){rangeEl.innerHTML=RANGES.map(([n,l])=>`<button type="button" data-n="${n}" aria-pressed="${n===span}">${l}</button>`).join('');}
-rangeEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;span=+b.dataset.n;drawRange();load();});
+/* The count for the April review starts on launch day. Everything before it (from 17 Nov) is the test phase: mostly
+   Ivan and the testers. It is kept, but shown only under "Test phase", in a box that says so. */
+const LAUNCH='2027-01-11',TEST_FROM='2026-11-17',COMEBACK_FROM='2026-12-13';
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return day(d);};
+const todayS=()=>day(new Date());
+const launched=()=>todayS()>=LAUNCH;
+let range=launched()?'launch':'test';
+const RANGES=[['launch','Since launch'],['7','Last 7 days'],['30','Last 30 days'],['test','Test phase']];
+function period(){
+  const t=todayS();
+  if(range==='test')return{from:TEST_FROM,to:launched()?addDays(LAUNCH,-1):t};
+  if(range==='launch')return{from:LAUNCH,to:t};
+  const from=addDays(t,1-(+range));
+  return{from:launched()&&from<LAUNCH?LAUNCH:from,to:t};
+}
+function drawRange(){rangeEl.innerHTML=RANGES.map(([n,l])=>`<button type="button" data-n="${n}" aria-pressed="${n===range}">${l}</button>`).join('');}
+rangeEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.n;drawRange();load();});
 drawRange();
 function msg(h){out.innerHTML=`<p class="msg">${h}</p>`;}
+const mondayOf=s=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return day(d);};
+const nice=s=>new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
 
-// the KPIs from the plan: value, go sign, and whether it is met
+// a go sign from the plan: value, the goal, and whether it is met
 function tile(label,value,shown,goal,goalText,note){
   const cls=value==null||isNaN(value)?'':value>=goal?'ok':'no';
-  return `<div class="tile ${cls}"><span>${esc(label)}</span><b>${shown}</b><small>Go sign: ${esc(goalText)}${note?' · '+esc(note):''}</small></div>`;
+  return `<div class="tile ${cls}"><span>${esc(label)}</span><b>${shown}</b><small>${goalText?'Go sign: '+esc(goalText):''}${goalText&&note?' · ':''}${note?esc(note):''}</small></div>`;
 }
-function render(N){
-  const by={};const get=d=>by[d]||(by[d]={day:d,visitors:0,views:0,app:0,players:0,started:0,finished:0,daily:0});
+function plain(label,shown,note){return `<div class="tile"><span>${esc(label)}</span><b>${shown}</b><small>${esc(note||'')}</small></div>`;}
+const sec=(id,title,intro)=>`<h2 class="big" id="${id}">${title}</h2>${intro?`<p class="sub">${intro}</p>`:''}`;
+const tbl=(head,rows,empty)=>`<div class="wrap"><table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.length?rows.join(''):`<tr><td colspan="${head.length}">${empty||'None yet.'}</td></tr>`}</table></div>`;
+const tr=cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+const MODES=[['cpu','The computer'],['daily','Daily Yamb'],['dailyp','Daily practice'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['table','Real dice']];
+const modeName=m=>(MODES.find(x=>x[0]===m)||[0,m])[1];
+const WITH_OTHERS=['pp','online','duel','table'];
+function srcName(s){
+  const L={direct:'Typed in or a bookmark',push:'A notification','link:table':'Game link (several devices)','link:duel':'Duel link','link:rules':'House rules link',
+           'link:stol':'Friends\' table link','link:friend':'Friend invite link','link:dar':'Tester gift link',other:'Other'};
+  if(L[s])return L[s];
+  if(/^ref:rules/.test(s))return 'The rules page'+(s.length>9?' ('+s.slice(10)+')':'');
+  if(/^ref:/.test(s))return 'Tag: '+s.slice(4);
+  return s;
+}
+
+function render(N,P){
+  const t=todayS(),last=P.to<t?P.to:t;
+  // every day of the period, also the ones with nothing counted
+  const by={};const get=d=>by[d]||(by[d]={day:d,visitors:0,views:0,app:0,players:0,started:0,finished:0,daily:0,others:0,wk:{new:0,back:0,gap:0}});
+  for(let d=P.from;d<=last;d=addDays(d,1))get(d);
   N.days.forEach(x=>{const r=get(x.day);r.visitors=x.people;r.views=x.views;r.app=x.app||0;});
   const evs={};
   N.events.forEach(x=>{
     const r=get(x.day);
     if(x.ev==='start'&&x.mode==='all'){r.players=x.people;r.started=x.n;}
     if(x.ev==='finish'&&x.mode==='all')r.finished=x.n;
+    if(x.ev==='start'&&WITH_OTHERS.includes(x.mode))r.others+=x.n;
+    if(x.ev==='week'&&r.wk[x.mode]!=null)r.wk[x.mode]+=x.n;
     const k=x.ev+':'+x.mode;evs[k]=evs[k]||{n:0,people:0};evs[k].n+=x.n;evs[k].people+=x.people;
   });
   N.daily.forEach(x=>{get(x.day).daily=x.players;});
-  const rows=Object.values(by).sort((a,b)=>a.day<b.day?1:-1);
-  const live=rows.filter(r=>r.visitors>0||r.players>0);
-  const avg=f=>live.length?live.reduce((s,r)=>s+f(r),0)/live.length:null;
-  const sum=f=>rows.reduce((s,r)=>s+f(r),0);
-  const started=sum(r=>r.started),finished=sum(r=>r.finished),visitors=sum(r=>r.visitors),app=sum(r=>r.app);
-  const others=['pp','online','duel','table'].reduce((s,m)=>s+((evs['start:'+m]||{}).n||0),0);
-  const today=day(new Date());
-  const weeks=(N.weeks||[]).filter(w=>{const end=new Date(w.week);end.setUTCDate(end.getUTCDate()+14);return day(end)<=today;});
-  const lastWeek=weeks[weeks.length-1];
-  const since30=day(new Date(Date.now()-30*864e5));
-  // real orders in the live shop, without refunds and the admin's own test purchases (older database script: the game's own count)
-  const plus30=Array.isArray(N.plus)?N.plus.filter(x=>x.day>=since30).reduce((s,x)=>s+x.n,0)
-    :N.events.filter(x=>x.ev==='plus_buy'&&x.mode!=='all'&&x.day>=since30).reduce((s,x)=>s+x.n,0);
-  const ret=lastWeek&&lastWeek.players?lastWeek.back/lastWeek.players:null;
-  let h=`<h2>The numbers that mean the game sticks</h2><div class="tiles">`+
-    tile('Players a day',avg(r=>r.players),fmt(avg(r=>r.players)),100,'100 or more','average of days with visits')+
+  const rows=Object.values(by).sort((a,b)=>a.day<b.day?1:-1),asc=rows.slice().reverse();
+  const sum=(arr,f)=>arr.reduce((s,r)=>s+f(r),0);
+  const avg=(arr,f)=>arr.length?sum(arr,f)/arr.length:null;
+  const st={};(N.stats||[]).forEach(x=>{(st[x.k]=st[x.k]||[]).push(x);});
+  const sv=(k,v)=>((st[k]||[]).find(x=>x.v===v)||{}).n||0;
+
+  // week by week (Monday to Sunday, UTC)
+  const W={};
+  asc.forEach(r=>{const m=mondayOf(r.day);const w=W[m]||(W[m]={week:m,days:[],wk:{new:0,back:0,gap:0}});w.days.push(r);['new','back','gap'].forEach(k=>w.wk[k]+=r.wk[k]);});
+  const weeks=Object.values(W).sort((a,b)=>a.week<b.week?-1:1);
+  weeks.forEach(w=>{w.done=addDays(w.week,6)<t;w.full=w.days.length===7;w.active=w.wk.new+w.wk.back+w.wk.gap;});
+  weeks.forEach((w,i)=>{
+    const nx=weeks[i+1];
+    w.backRate=nx&&w.active?nx.wk.back/w.active:null;w.backDone=!!(nx&&nx.done&&w.full);
+  });
+  const backWeek=weeks.filter(w=>w.backDone&&w.backRate!=null).pop();
+  const started=sum(rows,r=>r.started),finished=sum(rows,r=>r.finished),visitors=sum(rows,r=>r.visitors),app=sum(rows,r=>r.app),others=sum(rows,r=>r.others);
+
+  let h='';
+  if(P.from<LAUNCH)h+=`<p class="msg test"><b>Test phase.</b> These days are before the launch on ${nice(LAUNCH)}: mostly you and the testers, not real players. The count for the April review starts at the launch. Coming back and first steps are counted only from ${nice(COMEBACK_FROM)}.</p>`;
+  h+=`<p class="jump">Jump to: <a href="#reach">Reach</a> · <a href="#finish">Finishing</a> · <a href="#back">Coming back</a> · <a href="#spread">Bringing others</a> · <a href="#choices">In the game</a> · <a href="#fb">Feedback</a> · <a href="#errs">Errors</a> · <a href="#days">Day by day</a></p>`;
+
+  // 1. the go signs from the plan
+  h+=sec('goals','April goals',`${nice(P.from)} to ${nice(last)}. Green means the go sign from the plan is met.`)+`<div class="tiles">`+
+    tile('Players a day',avg(rows,r=>r.players),fmt(avg(rows,r=>r.players)),100,'100 or more','people who start a game, daily average')+
+    tile('Back the next week',backWeek?backWeek.backRate:null,pct(backWeek?backWeek.backRate:null),0.25,'25% or more',backWeek?`of the ${backWeek.active} who played in the week of ${nice(backWeek.week)}`:'all players; needs two full weeks')+
     tile('Started games finished',started?finished/started:null,pct(started?finished/started:null),0.5,'50% or more',fmt(started)+' started')+
-    tile('Back the next week',ret,pct(ret),0.25,'25% or more',lastWeek?'signed-in, week of '+lastWeek.week+' ('+lastWeek.players+')':'signed-in players')+
-    tile('Daily Yamb entries a day',avg(r=>r.daily),fmt(avg(r=>r.daily)),30,'30 or more','')+
+    tile('Daily Yamb entries a day',avg(rows,r=>r.daily),fmt(avg(rows,r=>r.daily)),30,'30 or more','signed-in players')+
     tile('Visitors in the installed app',visitors?app/visitors:null,pct(visitors?app/visitors:null),0.2,'20% or more','')+
     tile('Games with other people',started?others/started:null,pct(started?others/started:null),0.2,'20% or more','hot seat, multiplayer, duel, real dice')+
-    tile('Plus buyers, last 30 days',plus30,fmt(plus30),20,'20 or more',Array.isArray(N.plus)?'live shop, no refunds or test buys':'')+
     `</div>`;
-  // trend: visitors and players a day
-  const asc=rows.slice().reverse();
+
+  // 2. the same, week by week
+  const gc=(v,g)=>v==null?'':v>=g?' class="ok"':' class="no"';
+  const wrows=weeks.slice().reverse().map(w=>{
+    const pl=avg(w.days,r=>r.players),s=sum(w.days,r=>r.started),f=sum(w.days,r=>r.finished),vi=sum(w.days,r=>r.visitors),ap=sum(w.days,r=>r.app),ot=sum(w.days,r=>r.others),dl=avg(w.days,r=>r.daily);
+    const fr=s?f/s:null,ia=vi?ap/vi:null,wo=s?ot/s:null;
+    const br=w.backRate==null?'–':pct(w.backRate)+(w.backDone?'':' so far');
+    return `<tr><td>${nice(w.week)}${w.done?'':' (so far)'}</td><td${gc(pl,100)}>${fmt(pl)}</td><td>${w.wk.new}</td><td>${w.active}</td><td${w.backDone?gc(w.backRate,0.25):''}>${br}</td><td${gc(fr,0.5)}>${pct(fr)}</td><td${gc(dl,30)}>${fmt(dl)}</td><td${gc(ia,0.2)}>${pct(ia)}</td><td${gc(wo,0.2)}>${pct(wo)}</td></tr>`;
+  });
+  h+=`<h2>Week by week</h2><p class="sub">Weeks run Monday to Sunday. "Back next week" is the share of that week's players who played again the week after.</p>`+
+    tbl(['Week of','Players a day','New players','Players that week','Back next week','Finished','Daily a day','Installed','With others'],wrows);
+
+  // 3. new players' first steps
+  const fv=sv('first','visit');
+  const steps=[['First visit','visit'],['Started a game','start'],['Finished a game','finish'],['Played another game','again'],['Came back another day','day2'],['Came back the next week','week2']];
+  h+=`<h2>New players: first steps</h2><p class="sub">Devices that opened the game for the first time in this period, and how far they got. The last steps fill in over the following days.</p><div class="funnel">${steps.map(([l,k])=>{const n=sv('first',k);return `<div><span>${l}</span><span class="bar" style="width:${fv?Math.max(0.3,100*n/fv):0}%"></span><b>${n} · ${pct(fv?n/fv:null)}</b></div>`;}).join('')}</div>`;
+
+  // 4. reach
+  const newSum=sum(rows,r=>r.wk.new),fullWeeks=weeks.filter(w=>w.full);
+  h+=sec('reach','Reach','How many people find the game, and from where.')+`<div class="tiles">`+
+    plain('Visitors',fmt(visitors),'counted once a day each')+
+    plain('Players a week',fmt(avg(fullWeeks,w=>w.active)),fullWeeks.length?'average of full weeks':'needs a full week')+
+    plain('New players',fmt(newSum),'played for the first time')+
+    plain('New accounts',fmt(N.accounts.new),`${N.accounts.all} accounts in all`)+
+    `</div>`;
   if(asc.length>1){
-    const W=900,H=200,P=28,mx=Math.max(1,...asc.map(r=>Math.max(r.visitors,r.players)));
-    const pt=f=>asc.map((r,i)=>(P+i*(W-2*P)/(asc.length-1)).toFixed(1)+','+(H-P-f(r)*(H-2*P)/mx).toFixed(1)).join(' ');
-    h+=`<h2>Trend</h2><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitors and players a day"><text x="6" y="${P+4}" font-size="12" fill="#6B5A45">${mx}</text><text x="6" y="${H-P+4}" font-size="12" fill="#6B5A45">0</text><text x="${P}" y="${H-8}" font-size="12" fill="#6B5A45">${asc[0].day}</text><text x="${W-P}" y="${H-8}" font-size="12" fill="#6B5A45" text-anchor="end">${asc[asc.length-1].day}</text><polyline fill="none" stroke="#C9A24B" stroke-width="2.5" points="${pt(r=>r.visitors)}"/><polyline fill="none" stroke="#522E16" stroke-width="2.5" points="${pt(r=>r.players)}"/></svg><p class="legend"><i style="background:#C9A24B;margin-left:0"></i>Visitors<i style="background:#522E16"></i>Players</p>`;
+    const Wd=900,H=210,Pd=28,mx=Math.max(1,...asc.map(r=>Math.max(r.visitors,r.players)));
+    const x=i=>Pd+i*(Wd-2*Pd)/(asc.length-1);
+    const pt=f=>asc.map((r,i)=>x(i).toFixed(1)+','+(H-Pd-f(r)*(H-2*Pd)/mx).toFixed(1)).join(' ');
+    const li=asc.findIndex(r=>r.day===LAUNCH);
+    const launchMark=li>0?`<line x1="${x(li).toFixed(1)}" x2="${x(li).toFixed(1)}" y1="${Pd-8}" y2="${H-Pd}" stroke="#C33426" stroke-dasharray="4 4"/><text x="${x(li)+4}" y="${Pd}" font-size="12" fill="#C33426">Launch</text>`:'';
+    h+=`<h3>Visitors and players a day</h3><svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Visitors and players a day"><text x="6" y="${Pd+4}" font-size="12" fill="#6B5A45">${mx}</text><text x="6" y="${H-Pd+4}" font-size="12" fill="#6B5A45">0</text><text x="${Pd}" y="${H-8}" font-size="12" fill="#6B5A45">${nice(asc[0].day)}</text><text x="${Wd-Pd}" y="${H-8}" font-size="12" fill="#6B5A45" text-anchor="end">${nice(asc[asc.length-1].day)}</text>${launchMark}<polyline fill="none" stroke="#C9A24B" stroke-width="2.5" points="${pt(r=>r.visitors)}"/><polyline fill="none" stroke="#522E16" stroke-width="2.5" points="${pt(r=>r.players)}"/></svg><p class="legend"><i style="background:#C9A24B;margin-left:0"></i>Visitors<i style="background:#522E16"></i>Players</p>`;
   }
-  // funnel: of the visitors, how many go on (visitor-days: one person on two days counts twice)
-  const ppl=k=>(evs[k]||{}).people||0;
-  const fun=[['Visited',visitors],['Started a game',ppl('start:all')],['Finished a game',ppl('finish:all')],['Signed in',ppl('signin:-')],['Looked at Plus',ppl('plus_view:-')],['Bought Plus',ppl('plus_buy:-')]];
-  h+=`<h2>From visit to Plus</h2><div class="funnel">${fun.map(([l,n])=>`<div><span>${l}</span><span class="bar" style="width:${visitors?Math.max(0.3,100*n/visitors):0}%"></span><b>${n} · ${pct(visitors?n/visitors:null)}</b></div>`).join('')}</div>`;
-  h+=`<h2>Day by day</h2><div class="wrap"><table><tr><th>Day</th><th>Visitors</th><th>Page views</th><th>Players</th><th>Games started</th><th>Finished</th><th>In the app</th><th>Daily Yamb</th></tr>`+
-    (rows.length?rows.map(r=>`<tr><td>${r.day}</td><td>${r.visitors}</td><td>${r.views}</td><td>${r.players}</td><td>${r.started}</td><td>${r.finished}</td><td>${r.app}</td><td>${r.daily}</td></tr>`).join(''):`<tr><td colspan="8">No visits counted yet.</td></tr>`)+`</table></div>`;
-  const list=(title,arr,key)=>`<div><h2>${title}</h2><table><tr><th></th><th>Visitors</th><th>Views</th></tr>${arr.length?arr.map(x=>`<tr><td>${esc(x[key])}</td><td>${x.people}</td><td>${x.views}</td></tr>`).join(''):'<tr><td colspan="3">None yet.</td></tr>'}</table></div>`;
-  const modes=[['cpu','The computer'],['daily','Daily Yamb'],['dailyp','Daily practice (Plus)'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['table','Real dice']];
-  const modeT=`<div><h2>Games by mode</h2><table><tr><th></th><th>Started</th><th>Finished</th><th>Players</th></tr>${modes.map(([m,l])=>{const s=evs['start:'+m]||{},f=evs['finish:'+m]||{};return `<tr><td>${l}</td><td>${s.n||0}</td><td>${f.n||0}</td><td>${s.people||0}</td></tr>`;}).join('')}</table></div>`;
-  const langs=Object.entries(N.langs||{}).sort((a,b)=>b[1]-a[1]);
-  const other=[['install','Installed'],['signin','Signed in'],['plus_view','Looked at Plus'],['plus_buy','Bought Plus'],['tip_buy','Gave a tip']];
-  const otherT=`<div><h2>Other things done</h2><table><tr><th></th><th>Times</th></tr>${other.map(([k,l])=>`<tr><td>${l}</td><td>${(evs[k+':-']||{}).n||0}</td></tr>`).join('')}<tr><td>Accounts, all / new</td><td>${N.accounts.all} / ${N.accounts.new}</td></tr></table>
-    <h2>Languages</h2><table><tr><th></th><th>Visitors</th></tr>${langs.length?langs.map(([l,n])=>`<tr><td>${esc(l)}</td><td>${n}</td></tr>`).join(''):'<tr><td colspan="2">None yet.</td></tr>'}</table></div>`;
-  const weekT=`<div><h2>Signed-in players, week by week</h2><table><tr><th>Week of</th><th>Played</th><th>Back next week</th></tr>${(N.weeks||[]).length?N.weeks.slice().reverse().map(w=>`<tr><td>${w.week}</td><td>${w.players}</td><td>${w.back} (${pct(w.players?w.back/w.players:null)})</td></tr>`).join(''):'<tr><td colspan="3">None yet.</td></tr>'}</table></div>`;
-  const st={};(N.stats||[]).forEach(x=>{(st[x.k]=st[x.k]||[]).push(x);});
-  const simple=(title,k,head,name)=>{const a=(st[k]||[]).slice().sort((x,y)=>y.n-x.n),tot=a.reduce((q,x)=>q+x.n,0);return `<div><h2>${title}</h2><table><tr><th></th><th>${head}</th><th>Share</th></tr>${a.length?a.map(x=>`<tr><td>${esc(name?name(x.v):x.v)}</td><td>${x.n}</td><td>${pct(tot?x.n/tot:null)}</td></tr>`).join(''):'<tr><td colspan="3">None yet.</td></tr>'}</table></div>`;};
-  const modeName=m=>(modes.find(x=>x[0]===m)||[0,m])[1];
-  const CH={ema:'Mala Ema',nono:'Nono Bepi',mira:'Teta Mira',joza:'Kum Ante',profesor:'Profesor'};
+  const srcRows=(arr)=>arr.map(x=>tr([esc(srcName(x.src)),x.people,x.views]));
+  const isPost=x=>/^ref:/.test(x.src)&&!/^ref:rules/.test(x.src),tagged=N.sources.filter(isPost),rest=N.sources.filter(x=>!isPost(x));
+  const simple=(title,k,head,name)=>{const a=(st[k]||[]).slice().sort((x,y)=>y.n-x.n),tot=a.reduce((q,x)=>q+x.n,0);return `<div><h3>${title}</h3>${tbl(['',head,'Share'],a.map(x=>tr([esc(name?name(x.v):x.v),x.n,pct(tot?x.n/tot:null)])))}</div>`;};
   let cn=null;try{cn=new Intl.DisplayNames(['en'],{type:'region'});}catch(e){}
   const country=c=>{if(c==='xx')return 'Unknown';try{return cn?cn.of(c.toUpperCase()):c;}catch(e){return c;}};
-  const lenT=`<div><h2>How long a game takes</h2><table><tr><th></th><th>Games</th><th>Average</th></tr>${(st.len||[]).length?st.len.map(x=>`<tr><td>${esc(modeName(x.v))}</td><td>${x.n}</td><td>${fmt(x.sum/x.n)} min</td></tr>`).join(''):'<tr><td colspan="3">None yet.</td></tr>'}</table></div>`;
-  const used=(k,l)=>{const a=st[k]||[];return `<tr><td>${l}</td><td>${a.reduce((q,x)=>q+x.n,0)}</td><td>${a.reduce((q,x)=>q+Number(x.sum),0)}</td></tr>`;};
-  const sh=(st.share||[]);
-  const useT=`<div><h2>Used in games</h2><table><tr><th></th><th>Games</th><th>Times</th></tr>${used('hint','Hints')}${used('emo','Reactions')}</table>
-    <h2>Links shared</h2><table><tr><th></th><th>Times</th></tr>${[['table','A game on several devices'],['duel','A duel'],['daily','A Daily result'],['rules','House rules']].map(([k,l])=>`<tr><td>${l}</td><td>${(sh.find(x=>x.v===k)||{}).n||0}</td></tr>`).join('')}</table></div>`;
+  const langs=Object.entries(N.langs||{}).sort((a,b)=>b[1]-a[1]),lt=langs.reduce((q,x)=>q+x[1],0);
+  const LN={en:'English',hr:'Croatian',sr:'Serbian',bs:'Bosnian',sl:'Slovenian',de:'German',xx:'Unknown'};
   const hrs=Array.from({length:24},(_,i)=>((st.hour||[]).find(x=>+x.v===i)||{}).n||0),hmx=Math.max(1,...hrs);
-  h+=`<h2>Hour of the day (visitors' own time)</h2><div class="hours">${hrs.map((n,i)=>`<i style="height:${100*n/hmx}%" title="${i}:00 · ${n}"></i>`).join('')}</div><div class="hl"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>`;
-  h+=`<div class="cols">${list('Where visitors came from',N.sources,'src')}${simple('Countries','country','Visitors',country)}${simple('Devices','device','Visitors')}${list('Pages',N.pages,'page')}${modeT}${simple('Rules chosen','rules','Games')}${simple('Seats in a game (computer players count)','players','Games',v=>v==='1'?'1 (alone: Daily, duel, practice)':v)}${simple('Computer opponents','opp','Games',v=>CH[v]||v)}${lenT}${useT}${otherT}${weekT}</div>`;
+  h+=`<div class="cols"><div><h3>Launch posts (tagged links)</h3>${tbl(['','Visitors','Views'],srcRows(tagged),'No tagged links used yet.')}</div><div><h3>Where else visitors came from</h3>${tbl(['','Visitors','Views'],srcRows(rest))}</div>`+
+    simple('Countries','country','Visitors',country)+
+    `<div><h3>Game language</h3>${tbl(['','Visitors','Share'],langs.map(([l,n])=>tr([esc(LN[l]||l),n,pct(lt?n/lt:null)])))}</div>`+
+    simple('Devices','device','Visitors')+
+    `<div><h3>Pages</h3>${tbl(['','Visitors','Views'],N.pages.map(x=>tr([esc(x.page),x.people,x.views])))}</div></div>`+
+    `<h3>Hour of the day (visitors' own time)</h3><div class="hours">${hrs.map((n,i)=>`<i style="height:${100*n/hmx}%" title="${i}:00 · ${n}"></i>`).join('')}</div><div class="hl"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>`;
+
+  // 5. finishing
+  const modeRows=MODES.map(([m,l])=>{const s=evs['start:'+m]||{},f=evs['finish:'+m]||{};return tr([l,s.n||0,f.n||0,pct(s.n?(f.n||0)/s.n:null),s.people||0]);});
+  const lenRows=(st.len||[]).map(x=>tr([esc(modeName(x.v)),x.n,fmt(x.sum/x.n)+' min']));
+  const quit={};(st.quit||[]).forEach(x=>{const [m,q]=x.v.split('-');(quit[m]=quit[m]||{})[q]=x.n;});
+  const QS=['none','q1','q2','q3','q4'];
+  const quitRows=Object.keys(quit).map(m=>tr([esc(modeName(m))].concat(QS.map(q=>quit[m][q]||0))));
+  h+=sec('finish','Finishing','Do people play a game to the end, and where do they give up?')+
+    `<div class="cols"><div><h3>Games by mode</h3>${tbl(['','Started','Done','Done %','Players'],modeRows)}</div><div><h3>How long a game takes</h3>${tbl(['','Games','Average'],lenRows)}</div></div>`+
+    `<h3>Games ended before the end</h3><p class="sub">When a player ends a game, or starts a new one over it: how much of their sheet was filled. Games simply never opened again are not here; the finished share above covers them.</p>`+
+    tbl(['Sheet filled','None','to ¼','to ½','to ¾','more'],quitRows,`None yet (counted from ${nice(COMEBACK_FROM)}).`);
+
+  // 6. coming back
+  const AGE=[['0','First week'],['1','Second week'],['2','Third week'],['3','Fourth week'],['4to7','5 to 8 weeks'],['8plus','More than 8 weeks'],['pre','Played before 13 Dec']];
+  const at=AGE.reduce((q,[k])=>q+sv('age',k),0);
+  const swk=(N.weeks||[]).slice().reverse().map(w=>tr([nice(w.week),w.players,`${w.back} (${pct(w.players?w.back/w.players:null)})`]));
+  h+=sec('back','Coming back','Do players return? These count devices, so one person on a phone and a computer counts twice.')+
+    `<div class="tiles">`+plain('Installed the game',fmt((evs['install:-']||{}).n||0),'times')+plain('Signed in',fmt((evs['signin:-']||{}).n||0),'times')+plain('Daily Yamb entries',fmt(sum(rows,r=>r.daily)),'in this period')+`</div>`+
+    `<div class="cols"><div><h3>Players by how long they've played</h3><p class="sub">Each player once a week, by the weeks since their first game.</p>${tbl(['','Players','Share'],at?AGE.map(([k,l])=>tr([l,sv('age',k),pct(sv('age',k)/at)])):[])}</div>`+
+    `<div><h3>Signed-in players, week by week</h3><p class="sub">From the games their accounts keep.</p>${tbl(['Week of','Played','Back next week'],swk)}</div></div>`;
+
+  // 7. bringing others
+  const sh=st.share||[],shN=k=>(sh.find(x=>x.v===k)||{}).n||0,shared=sh.reduce((q,x)=>q+x.n,0);
+  const viaLinks=N.sources.filter(x=>/^link:/.test(x.src)&&x.src!=='link:dar').reduce((q,x)=>q+x.people,0);
+  h+=sec('spread','Bringing others','Do players bring friends?')+`<div class="tiles">`+
+    tile('Games with other people',started?others/started:null,pct(started?others/started:null),0.2,'20% or more','')+
+    plain('Links shared',fmt(shared),'from the game')+
+    plain('Visitors through a shared link',fmt(viaLinks),shared?fmt(viaLinks/shared)+' for each link shared':'')+`</div>`+
+    `<div class="cols"><div><h3>Links shared</h3>${tbl(['','Times'],[['table','A game on several devices'],['duel','A duel'],['daily','A Daily result'],['rules','House rules']].map(([k,l])=>tr([l,shN(k)])))}</div>`+
+    simple('Seats in a game (computer players count)','players','Games',v=>v==='1'?'1 (alone: Daily, duel, practice)':v)+`</div>`;
+
+  // 8. in the game
+  const CH={ema:'Mala Ema',nono:'Nono Bepi',mira:'Teta Mira',joza:'Kum Ante',profesor:'Profesor'};
+  const used=(k,l)=>{const a=st[k]||[];return tr([l,a.reduce((q,x)=>q+x.n,0),a.reduce((q,x)=>q+Number(x.sum),0)]);};
+  const otherEv=[['plus_view','Looked at Plus'],['plus_buy','Bought Plus'],['tip_buy','Gave a tip']].filter(([k])=>(evs[k+':-']||{}).n);
+  h+=sec('choices','In the game','What players choose and use.')+`<div class="cols">`+
+    simple('Rules chosen','rules','Games')+simple('Computer opponents','opp','Games',v=>CH[v]||v)+
+    `<div><h3>Used in games</h3>${tbl(['','Games','Times'],[used('hint','Hints'),used('emo','Reactions')])}</div>`+
+    (otherEv.length?`<div><h3>Plus (hidden)</h3>${tbl(['','Times'],otherEv.map(([k,l])=>tr([l,evs[k+':-'].n])))}</div>`:'')+`</div>`;
+
+  h+=`<div id="fb"></div><div id="errs"></div>`;
+  h+=`<h2 class="big" id="days">Day by day</h2>`+tbl(['Day','Visitors','Views','Players','New players','Started','Finished','In the app','Daily Yamb'],
+    rows.map(r=>tr([r.day,r.visitors,r.views,r.players,r.wk.new,r.started,r.finished,r.app,r.daily])),'No visits counted yet.');
   out.innerHTML=h;
 }
 /* what players wrote from the game's "Send feedback" page, newest first */
@@ -171,9 +275,10 @@ async function errors(){
 async function load(){
   if(!C||!C.available()){msg('The account library did not load. Check the connection and reload.');return;}
   if(!C.user){msg('Sign in to the game first, then open this page again. <a href="../">Go to the game</a>');return;}
+  if(range==='launch'&&!launched()){msg(`The launch is on ${nice(LAUNCH)}. The count for the April review starts then; until then, look under Test phase.`);return;}
   msg('Loading…');
-  const to=new Date(),from=new Date(Date.now()-(span-1)*864e5);
-  try{const N=await C.rpc('numbers',{p_from:day(from),p_to:day(to)});if(C.markMine)C.markMine();render(N);await feedback();errors();}
+  const P=period();
+  try{const N=await C.rpc('numbers',{p_from:P.from,p_to:P.to});if(C.markMine)C.markMine();render(N,P);await feedback();errors();}
   catch(e){
     const m=String(e&&e.message||e);
     if(/YC_ADMIN/.test(m))msg('This page is only for the café\'s owner.');

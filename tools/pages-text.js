@@ -2,7 +2,7 @@
 // {{game}}, {{privacy}}, {{terms}} and {{rules}} become links to those pages in the same language.
 module.exports={
 privacy:{
-en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about you, where, and why.',date:'Yamb Café · updated 11 December 2026',back:'Back to the game',body:`
+en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about you, where, and why.',date:'Yamb Café · updated 13 December 2026',back:'Back to the game',body:`
 <p>Yamb Café is a dice game made by Ivan Kostešić, Croatia. This page says what the game keeps about you, where, and why. For questions or requests, write to <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>.</p>
 
 <div class="short">
@@ -55,8 +55,9 @@ en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about
 <li>games started and finished in each mode, and for a game: the rule set, the number of players, the computer opponents, how long it took, and how many hints and reactions were used;</li>
 <li>installing the game, signing in and sharing a link.</li>
 </ul>
-<p>No cookies are set, and nothing is stored on or read from your device for this. To count each visitor only once a day, the counter in our database mixes your internet address and browser name with a random key that changes every day, and keeps only the resulting one-way code. The code cannot be turned back into your address. The next day the codes and the key are deleted, so visits on different days cannot be linked, and only the day's totals stay. The counts are never linked to your account, even when you are signed in.</p>
+<p>No cookies are set for this. To count each visitor only once a day, the counter in our database mixes your internet address and browser name with a random key that changes every day, and keeps only the resulting one-way code. The code cannot be turned back into your address. The next day the codes and the key are deleted, so visits on different days cannot be linked, and only the day's totals stay. The counts are never linked to your account, even when you are signed in.</p>
 <p>For signed-in players we also count, from the finished games their accounts already keep, how many play again the following week. Only the totals are looked at.</p>
+<p>To know whether players come back, the game also keeps, with its own scores on your device, the week of your first and of your last game, and which first steps are already behind you (a first game, a first finished game and so on). The first time you play in a week, it sends only one of three words: first time, again since last week, or again after a break, and how many weeks ago the first game was. Nothing that tells your device apart from others is sent. When a game is ended before its end, it also sends how much of the sheet was filled. Clearing the site's data removes these too.</p>
 <p>The legal basis is our legitimate interest in knowing how the game is used, so that we can improve it (Article 6(1)(f) of the GDPR).</p>
 
 <h2>Services the website uses</h2>
@@ -79,7 +80,7 @@ en:{title:'Privacy · Yamb Café',h1:'Privacy',desc:'What Yamb Café keeps about
 <p>If anything here changes, we update this page and the date at the top. The <a href="{{terms}}">terms of use</a> are on their own page.</p>
 `},
 
-hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva o tebi, gdje i zašto.',date:'Yamb Café · ažurirano 11. prosinca 2026.',back:'Natrag u igru',body:`
+hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva o tebi, gdje i zašto.',date:'Yamb Café · ažurirano 13. prosinca 2026.',back:'Natrag u igru',body:`
 <p>Yamb Café je igra s kockama koju je napravio Ivan Kostešić, Hrvatska. Ova stranica govori što igra čuva o tebi, gdje i zašto. Za pitanja i zahtjeve piši na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>.</p>
 
 <div class="short">
@@ -132,8 +133,9 @@ hr:{title:'Privatnost · Yamb Café',h1:'Privatnost',desc:'Što Yamb Café čuva
 <li>započete i završene igre u svakom načinu, a za igru: pravila, broj igrača, računalne protivnike, trajanje te broj korištenih savjeta i reakcija;</li>
 <li>instaliranje igre, prijavu i dijeljenje poveznice.</li>
 </ul>
-<p>Za to se ne postavljaju kolačići i ništa se ne sprema na tvoj uređaj niti čita s njega. Da se svaki posjetitelj broji samo jednom dnevno, brojač u našoj bazi miješa tvoju internetsku adresu i naziv preglednika sa slučajnim ključem koji se mijenja svaki dan i čuva samo dobiveni jednosmjerni kod. Iz koda se tvoja adresa ne može vratiti. Sutradan se kodovi i ključ brišu, pa se posjeti iz različitih dana ne mogu povezati, a ostaju samo dnevni zbrojevi. Brojke se nikad ne povezuju s tvojim računom, ni kad si prijavljen.</p>
+<p>Za to se ne postavljaju kolačići. Da se svaki posjetitelj broji samo jednom dnevno, brojač u našoj bazi miješa tvoju internetsku adresu i naziv preglednika sa slučajnim ključem koji se mijenja svaki dan i čuva samo dobiveni jednosmjerni kod. Iz koda se tvoja adresa ne može vratiti. Sutradan se kodovi i ključ brišu, pa se posjeti iz različitih dana ne mogu povezati, a ostaju samo dnevni zbrojevi. Brojke se nikad ne povezuju s tvojim računom, ni kad si prijavljen.</p>
 <p>Za prijavljene igrače iz završenih igara koje njihovi računi već čuvaju brojimo i koliko ih igra ponovno sljedećeg tjedna. Gledaju se samo zbrojevi.</p>
+<p>Da znamo vraćaju li se igrači, igra uz svoje rezultate na tvom uređaju čuva i tjedan tvoje prve i tvoje zadnje igre te koji su prvi koraci već za tobom (prva igra, prva završena igra i slično). Prvi put kad u tjednu igraš, šalje samo jednu od tri riječi: prvi put, opet od prošlog tjedna ili opet nakon pauze, i prije koliko je tjedana bila prva igra. Ne šalje se ništa po čemu bi se tvoj uređaj razlikovao od drugih. Kad se igra prekine prije kraja, šalje i koliko je listić bio popunjen. Kad izbrišeš podatke stranice, brišu se i ovi.</p>
 <p>Pravna osnova je naš legitimni interes da znamo kako se igra koristi, kako bismo je poboljšali (članak 6. stavak 1. točka (f) GDPR-a).</p>
 
 <h2>Usluge koje stranica koristi</h2>

@@ -517,7 +517,9 @@ end $$;
 
 -- what was chosen or used in a game, sent as a short list of [what, which, number]:
 -- opp (a computer opponent), rules (a preset or custom), players (1 to 6), len (minutes a game took, by mode),
--- hint, emo (how many in a finished game), share (what was shared)
+-- hint, emo (how many in a finished game), share (what was shared);
+-- since v13.1: first (a new device's first steps: visit, start, finish, again, day2, week2), quit (a game left before its
+-- end: mode and how far, by quarter) and age (weeks since a device first played, sent once a week)
 create or replace function public.count_stats(p_items jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare it jsonb; k text; v text; x integer; i integer := 0;
@@ -528,18 +530,21 @@ begin
     if jsonb_typeof(it) <> 'array' then continue; end if;
     k := it ->> 0; v := lower(coalesce(it ->> 1, ''));
     begin x := least(greatest(coalesce((it ->> 2)::numeric, 0), 0), 600)::integer; exception when others then x := 0; end;
-    if k is null or k not in ('opp', 'rules', 'players', 'len', 'hint', 'emo', 'share') or v !~ '^[a-z0-9_-]{1,16}$' then continue; end if;
+    if k is null or k not in ('opp', 'rules', 'players', 'len', 'hint', 'emo', 'share', 'first', 'quit', 'age') or v !~ '^[a-z0-9_-]{1,16}$' then continue; end if;
     perform yamb.bump(k, v, x);
   end loop;
 end $$;
 
--- one thing done in the game: a game started or finished (with its mode), installed, Plus looked at or bought
+-- one thing done in the game: a game started or finished (with its mode), installed, Plus looked at or bought;
+-- since v13.1 also week: the first game of a week on a device, as new, back (played the week before) or gap
 create or replace function public.count_event(p_ev text, p_mode text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare d date := (now() at time zone 'utc')::date; h text; fresh integer := 0; m text := lower(coalesce(p_mode, ''));
 begin
-  if p_ev is null or p_ev not in ('start', 'finish', 'install', 'signin', 'plus_view', 'plus_buy', 'tip_buy') or yamb.is_bot() then return; end if;
-  if m not in ('cpu', 'pp', 'online', 'duel', 'table', 'daily', 'dailyp', '-') then m := '-'; end if;
+  if p_ev is null or p_ev not in ('start', 'finish', 'install', 'signin', 'plus_view', 'plus_buy', 'tip_buy', 'week') or yamb.is_bot() then return; end if;
+  if p_ev = 'week' then
+    if m not in ('new', 'back', 'gap') then return; end if;
+  elsif m not in ('cpu', 'pp', 'online', 'duel', 'table', 'daily', 'dailyp', '-') then m := '-'; end if;
   h := yamb.visitor();
   insert into yamb.seen (day, what, h) values (d, p_ev || ':' || m, h) on conflict do nothing;
   get diagnostics fresh = row_count;

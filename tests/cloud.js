@@ -218,6 +218,13 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     ok(evs.some(x=>x.ev==='start'&&x.mode==='daily')&&(await sql(`select count(*)::int as n from yamb.visits where src = 'link:table'`))[0].n===1,'a Daily game and a visit through a game link are told apart');
     const sts=await sql(`select k, v, n from yamb.stats`);
     ok(sts.some(x=>x.k==='device')&&sts.some(x=>x.k==='hour')&&sts.some(x=>x.k==='rules'&&x.v==='daily')&&sts.some(x=>x.k==='players')&&sts.some(x=>x.k==='opp'),'device, hour and game choices are counted: '+sts.map(x=>x.k+':'+x.v+'='+x.n).join(' '));
+    // v13.1: each new device says once this week that it is new, with its first steps; nothing about which device
+    const wks=evs.filter(x=>x.ev==='week');
+    ok(wks.length&&wks.every(x=>['new','back','gap'].includes(x.mode))&&wks.some(x=>x.mode==='new'),'the first game of the week is counted as new, back or gap: '+wks.map(x=>x.mode+'='+x.n).join(' '));
+    const fst=k=>(sts.find(x=>x.k==='first'&&x.v===k)||{}).n||0;
+    ok(fst('visit')>=fst('start')&&fst('start')>=fst('finish')&&fst('finish')>=1&&sts.some(x=>x.k==='age'&&x.v==='0'),'new devices\' first steps and their first week are counted: '+sts.filter(x=>x.k==='first'||x.k==='age').map(x=>x.k+':'+x.v+'='+x.n).join(' '));
+    const stw=await d6.evaluate(()=>window.__jamb.stats);
+    ok(/^\d{4}-\d\d-\d\d$/.test(stw.wk)&&stw.wk0===stw.wk&&stw.nv===1&&stw.fsteps.start&&stw.fsteps.finish,'the device keeps only the weeks and the steps it has taken: '+JSON.stringify({wk:stw.wk,wk0:stw.wk0,fsteps:stw.fsteps}));
     ok(T.errs.length===0,'no errors on any device'+(T.errs.length?': '+T.errs.slice(0,4).join(' | '):''));
   }catch(e){bad++;console.log('  FAIL  stopped: '+(e&&e.message||e).split('\n')[0]+' '+(((e&&e.stack)||'').match(/cloud\.js:\d+/)||[''])[0]);for(const x of T.errs.slice(0,6))console.log('        '+x);}
   await T.close();await browser.close();cs.close();srv.close();

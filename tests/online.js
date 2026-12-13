@@ -441,7 +441,7 @@ test('numbers: a game on three phones counts one start and one finish, a rematch
   const pages=[h,a,m];
   for(const p of pages)await p.waitForFunction(()=>window.__jamb.G.status==='playing',null,{timeout:15000});
   await playUntil(pages,s=>s.over);await agree(pages);await sleep(500);
-  ev=await Promise.all(pages.map(p=>p.evaluate(()=>window.__ev)));
+  ev=await Promise.all(pages.map(p=>p.evaluate(()=>window.__ev.filter(e=>!e.startsWith('week:')))));   // week: each phone's own first game of the week (v13.1)
   assert(JSON.stringify(ev[0])==='["start:online","finish:online"]'&&!ev[1].length&&!ev[2].length,'counts: '+JSON.stringify(ev));
   await h.waitForSelector('[data-act=rematch]',{timeout:8000});await h.click('[data-act=rematch]');await sleep(800);
   ev=await h.evaluate(()=>window.__ev);assert(ev.filter(e=>e==='start:online').length===2,'rematch: '+JSON.stringify(ev));
