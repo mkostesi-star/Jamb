@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v13.3';
+const VERSION='v14.0';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -104,9 +104,9 @@ function pname(g,i){const p=g.players[i];if(!p)return '';if(p.kind==='cpu')retur
 /* the only person on this phone, with no name typed in, is simply "You" */
 function isYou(g,i){const p=g.players[i];return !!p&&p.kind!=='cpu'&&!p.name&&g.mode!=='online'&&g.players.filter(q=>q.kind!=='cpu').length===1;}
 const name=i=>pname(G,i);
-function mySeat(){if(!G)return -1;if(G.mode==='online')return G.players.findIndex(p=>p.cid&&p.cid===prefs.cid);if(G.mode==='cpu')return G.players.findIndex(p=>p.kind==='human');if(G.mode==='daily'||G.mode==='dailyp'||G.mode==='duel')return 0;return -1;}
+function mySeat(){if(!G)return -1;if(G.mode==='online')return G.players.findIndex(p=>p.cid&&p.cid===prefs.cid);if(G.mode==='cpu')return G.players.findIndex(p=>p.kind==='human');if(G.mode==='daily'||G.mode==='dailyp'||G.mode==='duel'||G.mode==='puzzle')return 0;return -1;}
 function mayAct(){
-  if(!G||G.over||G.paused)return false;
+  if(!G||G.over||G.paused||G.pzDone)return false;
   if(G.mode==='online')return onlineReady()&&G.status==='playing'&&G.current===mySeat();
   return !isBot(G.current);
 }
@@ -411,7 +411,7 @@ function rollFx(idx,done){
 function toggleHold(i){
   const t=G.turn;
   if(!mayAct()||ui.rolling||G.mode==='table'||t.roll<1||t.roll>=3||!E.canRollAgain(G.rules,cur().sheet,t))return;
-  t.held[i]=!t.held[i];ui.tip=null;ui.tipText='';ui.popDie=t.held[i]?i:-1;ui.dropDie=t.held[i]?-1:i;A.hold(t.held[i]);saveGame();render();ui.popDie=-1;ui.dropDie=-1;
+  t.held[i]=!t.held[i];if(!G.guided){ui.tip=null;ui.tipText='';}ui.popDie=t.held[i]?i:-1;ui.dropDie=t.held[i]?-1:i;A.hold(t.held[i]);saveGame();render();ui.popDie=-1;ui.dropDie=-1;
 }
 function onCell(c,r){
   if(!canWriteUI(G.current,c,r))return;
@@ -453,7 +453,9 @@ function writeFx(p,r,s){
   if(r==='jamb'&&s>0){FX.confetti(false);FX.pulse($('game'),'fxshake',450);}
 }
 function writeCore(c,r){
+  if(G.mode==='puzzle'){puzzleAnswer(c,r);return;}
   if(!legal(c,r))return;
+  const gj=guidedJudge(c,r);
   const p=G.current,sheet=cur().sheet,before=clone(G.turn);
   const s=E.score(G.rules,r,G.turn.dice,G.turn.roll);
   const logLen=G.log.length;
@@ -465,7 +467,7 @@ function writeCore(c,r){
   ui.sel=null;ui.botPick=null;ui.tip=null;ui.tipText='';ui.just={p,c,r};ui.pick=-1;
   if(s===0)A.zero();else if(r==='jamb')A.jamb();else A.write();
   if(!hadBonus&&E.colTotals(G.rules,sheet[c]).bonus>0)setTimeout(()=>{A.bonus();FX.burstAt(document.querySelector(`.chip[data-p="${p}"]`));},320);
-  react(p,r,s);
+  if(G.guided&&!isBot(p))guidedFeedback(gj,before.dice,before.roll);else react(p,r,s);
   setView(p);
   if(allFull())G.over=true;
   else{G.current=(G.current+1)%G.players.length;G.turn=freshTurn(G);peekEnds();}
@@ -526,8 +528,12 @@ function say(i,ev,vars,fromNet){
   const lines=tl('ch.'+p.char+'.'+ev);if(!lines.length)return;
   let s=lines[Math.floor(Math.random()*lines.length)];
   for(const k in (vars||{}))s=s.split('{'+k+'}').join(k==='row'?rowName(vars[k]):vars[k]);
+  sayText(i,s);
+}
+function sayText(i,s,ms){
+  if(!G||!isBot(i))return;
   ui.bubble={i,text:s};clearTimeout(ui.bubbleT);
-  ui.bubbleT=setTimeout(()=>{ui.bubble=null;if(screen==='game')renderBubble();},4200);
+  ui.bubbleT=setTimeout(()=>{ui.bubble=null;if(screen==='game')renderBubble();},ms||4200);
   if(screen==='game')renderBubble();
 }
 const botSeats=()=>G?G.players.map((p,i)=>i).filter(i=>G.players[i].kind==='cpu'):[];
@@ -550,7 +556,7 @@ function botStep(){
   const tn=G.turn;
   if(tn.roll===0){botRoll();return;}
   let a=null;
-  try{a=AI.decide({rules:G.rules,sheet:cur().sheet,turn:tn},cur().char);}catch(e){a=null;}
+  try{a=AI.decide({rules:G.rules,sheet:cur().sheet,turn:tn},G.guided?'ema':cur().char);}catch(e){a=null;}
   if(a&&a.type==='write'&&legal(a.c,a.r)){ui.botPick={c:a.c,r:a.r};setView(G.current);render();botLater(950,()=>writeCore(a.c,a.r));return;}
   if(a&&a.type==='announce'&&E.canAnnounce(G.rules,cur().sheet,tn,a.r)){tn.announced=a.r;say(G.current,'calls',{row:a.r});saveGame();render();botLater(900,()=>botHold(a.held));return;}
   if(a&&a.type==='hold'&&E.canRollAgain(G.rules,cur().sheet,tn)){botHold(a.held);return;}
@@ -568,7 +574,7 @@ function finishGame(){
   if(C&&(G.mode!=='online'||(online&&online.host))){C.event('finish',G.mode);finishStats(G);}   /* several phones: counted once, by the host */
   firstStep('finish');
   stats.played=(stats.played||0)+1;
-  if(G.mode==='cpu'&&!prefs.guideDone){prefs.guideDone=true;savePrefs();ui.guideEnd=true;}
+  if(G.mode==='cpu'&&!prefs.guideDone){prefs.guideDone=true;savePrefs();ui.guideEnd=!G.guided;}
   if(me>=0){const ms=E.total(G.rules,G.players[me].sheet);if(ms>(stats.best||0))stats.best=ms;if(st[0].i===me&&G.players.length>1&&st[0].score>st[1].score)stats.wins=(stats.wins||0)+1;}
   if(botSeats().length){const w=st[0].i,b=isBot(w)?w:someBot(-1);if(b>=0)setTimeout(()=>say(b,b===w?'win':'lose'),900);}
   const many=G.players.length>1;
@@ -578,6 +584,7 @@ function finishGame(){
   /* Plus is offered once, on the bill after the 10th finished game, and never again (only while Plus is switched on) */
   if(plusLocked()&&plusBuy()&&!prefs.plusAsked&&stats.played>=10){prefs.plusAsked=true;savePrefs();ui.plusAsk=G.id;}
   recordGame(G);
+  stampsAfter(G,me);
   if(G.mode==='duel'){stats.duels[G.duel.id]={score:E.total(G.rules,G.players[0].sheet),at:Date.now(),from:G.duel.from||null};}
   saveStats();
   if(G.mode==='duel'){if(G.duel.from)duelAnswer(G);else{const dg=G;duelPost(G).then(()=>frAfterDuel(dg));}}
@@ -1007,16 +1014,16 @@ function finishStats(g){
 }
 function openGame(g){
   cancelBot();
-  if(g.mode!=='online'&&!g.over&&!(g.log&&g.log.length)){const old=loadSlot(g.mode);if(old&&old.id!==g.id&&!old.over&&progress(old)>0)countQuit(old);}
-  played(g);
+  if(g.mode!=='online'&&g.mode!=='puzzle'&&!g.over&&!(g.log&&g.log.length)){const old=loadSlot(g.mode);if(old&&old.id!==g.id&&!old.over&&progress(old)>0)countQuit(old);}
+  if(g.mode==='puzzle')weekMark();else played(g);
   if(G&&G.mode==='online'&&g.mode!=='online'){destroyPeer();online=null;}
-  if(g.mode!=='online'&&!g.over&&!(g.log&&g.log.length))countStart(g);
-  G=g;ui.sel=null;ui.tip=null;ui.tipText='';ui.botPick=null;ui.just=null;ui.view=null;ui.peek=null;ui.pick=-1;ui.bubble=null;
+  if(g.mode!=='online'&&g.mode!=='puzzle'&&!g.over&&!(g.log&&g.log.length))countStart(g);
+  G=g;ui.gKey=null;ui.sel=null;ui.tip=null;ui.tipText='';ui.botPick=null;ui.just=null;ui.view=null;ui.peek=null;ui.pick=-1;ui.bubble=null;
   ui.rollNext=null;ui.holdTurn=null;ui.forcing=false;ui.awayShown=false;net.away=null;if(g.mode!=='online')net.skip.clear();
   if(G.mode==='pp'&&timerSec(G)&&!G.paused&&!G.over)startClock(G);
   closeModal();showScreen('game');
   if(G.mode!=='online')saveGame();
-  if(progress(G)===0&&G.mode!=='online'){const b=someBot(-1);if(b>=0)setTimeout(()=>say(b,'greet'),500);}
+  if(progress(G)===0&&G.mode!=='online'){const b=someBot(-1),gg=G;if(b>=0)setTimeout(()=>{if(G!==gg)return;if(gg.guided)sayText(b,t('gHello'),9000);else say(b,'greet');},500);}
   maybeBot();
 }
 function progress(g){return g.players.reduce((a,p)=>a+E.filled(g.rules,p.sheet),0);}
@@ -1112,10 +1119,203 @@ function modeLabel(g,code){
   if(g.mode==='cpu'){return t('mCpu',{name:g.players.filter(p=>p.kind==='cpu').map(p=>(CHARS[p.char]||CHARS.profesor).name).join(', ')});}
   if(g.mode==='online')return t('mOnline',{code:g.code||code||''});
   if(g.mode==='dailyp')return t('practiceTag')+' · '+dateLabel(g.daily.day);
+  if(g.mode==='puzzle')return t('pzTitle');
   return t('m_'+g.mode);
 }
 function dateLabel(day){
   try{const [y,m,d]=day.split('-').map(Number);return new Intl.DateTimeFormat(I.locale(prefs.lang),{weekday:'short',day:'numeric',month:'short'}).format(new Date(y,m-1,d));}catch(e){return day;}
+}
+
+/* ---------- v14: the café's extras. Stamps for things done, the ladder of the five computer players, the first game
+   with the Professor (he shows each move) and the puzzle of the week. All kept with the player's own stats on the phone. ---------- */
+const STAMPS=['first','jamb','bonus','clean','daily','streak7','friends','student','puzzle','prof','ladder','regular'];
+/* a short mark inside each stamp, in the sheet's serif; the painted icons come with the brand work */
+const STAMP_MARK={first:'1',jamb:'J',bonus:'+30',clean:'0̸',daily:'D',streak7:'7',friends:'2+',student:'P',puzzle:'?',prof:'Pr',ladder:'5/5',regular:'50'};
+const stampOf=id=>!!(stats.stamps&&stats.stamps[id]);
+function giveStamp(id,g){
+  stats.stamps=stats.stamps||{};if(stats.stamps[id])return;
+  stats.stamps[id]=E.localDay();
+  if(g)g.newStamps=(g.newStamps||[]).concat(id);
+  if(C)C.stats([['feat','st-'+id,1]]);
+}
+const stampCount=()=>STAMPS.filter(stampOf).length;
+function stampHTML(id){
+  const d=stats.stamps&&stats.stamps[id],rot=((id.charCodeAt(0)*7+id.length*5)%9)-4;
+  return `<div class="stamp${d?' got':''}" style="--rot:${rot}deg"><span class="smark" aria-hidden="true">${esc(d?STAMP_MARK[id]:'')}</span><b>${esc(t('st.'+id))}</b><small>${esc(d?dateLabel(d):t('st.'+id+'.how'))}</small></div>`;
+}
+function stampsAfter(g,me){
+  if(me<0||g.mode==='puzzle')return;
+  const rules=g.rules,sh=g.players[me].sheet,my=E.total(rules,sh);
+  giveStamp('first',g);
+  if(rules.cols.some(c=>sh[c].jamb>0))giveStamp('jamb',g);
+  if(rules.cols.some(c=>E.colTotals(rules,sh[c]).bonus>0))giveStamp('bonus',g);
+  if(rules.cols.every(c=>E.ROWS.every(r=>sh[c][r]!==0)))giveStamp('clean',g);
+  if(g.mode==='daily')giveStamp('daily',g);
+  if((stats.daily.streak||0)>=7)giveStamp('streak7',g);
+  if(g.mode==='duel'||g.players.filter(p=>p.kind!=='cpu').length>1)giveStamp('friends',g);
+  if(g.guided)giveStamp('student',g);
+  if(g.mode==='cpu'&&!g.guided){
+    stats.beat=stats.beat||{};
+    g.players.forEach(p=>{
+      if(p.kind!=='cpu'||!CHARS[p.char]||stats.beat[p.char]||my<=E.total(rules,p.sheet))return;
+      stats.beat[p.char]=E.localDay();g.newRung=(g.newRung||[]).concat(p.char);
+      if(C)C.stats([['feat','beat-'+p.char,1]]);
+    });
+    if(stats.beat.profesor)giveStamp('prof',g);
+    if(CHAR_ORDER.every(k=>stats.beat[k]))giveStamp('ladder',g);
+  }
+  if((stats.played||0)>=50)giveStamp('regular',g);
+}
+/* the ladder: the five at the café, from Ema to the Professor; a first win against each lights their face */
+const beaten=k=>!!(stats.beat&&stats.beat[k]);
+const ladderN=()=>CHAR_ORDER.filter(beaten).length;
+const ladderNext=()=>CHAR_ORDER.find(k=>!beaten(k))||null;
+function ladderFaces(cls){
+  const nx=ladderNext();
+  return CHAR_ORDER.map(k=>`<span class="cmini rung${beaten(k)?' on':''}${k===nx&&ladderN()?' next':''}${cls?' '+cls:''}" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
+}
+function ladderLine(){const nx=ladderNext();return t('ladN',{n:ladderN()})+' '+(nx?t('ladNext',{name:CHARS[nx].name}):t('ladAll'));}
+function ladderSlip(g){
+  if(g.mode!=='cpu'||g.guided)return '';
+  const nw=(g.newRung||[]).map(k=>`<p class="lnew">${esc(t('ladNew',{name:CHARS[k].name}))}</p>`).join('');
+  return `<div class="slip ladder"><div class="faces" aria-hidden="true">${ladderFaces()}</div>${nw}<p>${esc(ladderLine())}</p></div>`;
+}
+function stampsSlip(g){
+  const n=g.newStamps||[];if(!n.length)return '';
+  return `<div class="slip newst"><h3>${esc(t('stNew'))}</h3><div class="stamps">${n.map(stampHTML).join('')}</div><button type="button" class="lnk" data-act="open" data-k="records">${esc(t('stSee'))}</button></div>`;
+}
+
+/* the first game with the Professor: Quick rules, one column. He plays gently (as Ema would), and after each of the
+   player's rolls he says what he would do and his box lights up; after a write he says if he would have done otherwise. */
+function startGuided(){
+  const g=makeGame('cpu',E.presetRules('quick'),[{name:myName()||null,kind:'human'},{kind:'cpu',char:'profesor'}],{guided:true});
+  if(C)C.stats([['feat','guided',1]]);
+  openGame(g);
+}
+const profSeat=()=>G?G.players.findIndex(p=>p.kind==='cpu'):-1;
+function guidedAdvice(){
+  const g=G;if(!g||!g.guided||g.over||ui.rolling||ui.sel||!mayAct()||g.turn.roll<1)return;
+  const key=g.id+':'+turnNo(g.current)+':'+g.turn.roll;if(ui.gKey===key)return;ui.gKey=key;
+  let b=null;try{b=AI.best({rules:g.rules,sheet:cur().sheet,turn:g.turn});}catch(e){b=null;}
+  if(!b)return;
+  const a=b.action;a.roll=g.turn.roll;
+  ui.tip=a;ui.tipText=describe(a,g.turn.dice);
+  sayText(profSeat(),t('gSay',{what:ui.tipText}),9000);
+}
+function guidedJudge(c,r){
+  if(!G||!G.guided||isBot(G.current))return null;
+  try{return AI.judge({rules:G.rules,sheet:clone(cur().sheet),turn:clone(G.turn)},{type:'write',c,r});}catch(e){return null;}
+}
+function guidedFeedback(j,dice,roll){
+  if(!j)return;
+  const p=profSeat();
+  if(j.loss>=3&&j.best){const a=Object.assign({},j.best,{roll});setTimeout(()=>sayText(p,t('gfBetter',{what:describe(a,dice)}),8000),350);}
+  else if(Math.random()<0.4){const l=tl('gfGood');if(l.length)setTimeout(()=>sayText(p,l[Math.floor(Math.random()*l.length)],3500),350);}
+}
+
+/* the puzzle of the week: a position from the middle of a Classic game, at the last roll, made from the week's Monday
+   alone, so every phone gets the same one. Chosen so that the Professor's box is clearly the best (at least 2 points
+   ahead of the next one over the rest of the game) and scores something. */
+function mondayOf(d){d=d||new Date();const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return E.localDay(x);}
+function tryPuzzle(week,k){
+  const rules=E.normRules(E.presetRules('classic'));
+  {
+    const seed='puzzle:'+week+':'+k;
+    let a=E.hashStr(seed)>>>0;
+    const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+    const sheet=E.newSheet(rules),boxes=E.boxes(rules),target=Math.floor(boxes*0.3+rnd()*boxes*0.4);
+    let tn=0;
+    for(;tn<target;tn++){
+      /* a quick, plausible hand: keep the most common face, three rolls, then a good-looking box (not the Professor's
+         way; it only has to look like a real game) */
+      let turn=E.rollDice(E.freshTurn(rules.dice),seed,tn);
+      while(turn.roll<3){
+        const n=[0,0,0,0,0,0,0];turn.dice.forEach(v=>n[v]++);let f=6;for(let v=6;v>=1;v--)if(n[v]>n[f])f=v;
+        turn.held=turn.dice.map(v=>v===f);turn=E.rollDice(turn,seed,tn);
+      }
+      const l=E.legalList(rules,sheet,turn).filter(w=>w.c!=='ann');
+      /* the called column fills too, now and then, as if the row had been called */
+      const annFree=rules.cols.includes('ann')?E.ROWS.filter(r=>sheet.ann[r]===null):[];
+      if(annFree.length&&rnd()<0.25)l.push({c:'ann',r:annFree[Math.floor(rnd()*annFree.length)]});
+      if(!l.length)break;
+      let w=l[0],bv=-1;
+      for(const x of l){const s=E.score(rules,x.r,turn.dice,turn.roll),top=E.score(rules,x.r,[6,6,6,6,6].slice(0,rules.dice),1)||1,v=s/top+rnd()*0.8+(x.c==='free'?0:0.35);if(v>bv){bv=v;w=x;}}
+      sheet[w.c][w.r]=E.score(rules,w.r,turn.dice,turn.roll);
+    }
+    let turn=E.rollDice(E.freshTurn(rules.dice),seed,tn);
+    while(turn.roll<3){
+      const d=AI.decide({rules,sheet,turn},'profesor');
+      turn.held=d&&d.held?d.held:turn.held.map(()=>false);
+      turn=E.rollDice(turn,seed,tn);
+    }
+    if(E.legalList(rules,sheet,turn).length<6)return null;
+    const b=AI.best({rules,sheet,turn});
+    if(!b||b.action.type!=='write'||b.margin<2||b.margin>25||!E.score(rules,b.action.r,turn.dice,turn.roll))return null;
+    return {week,k,rules,sheet,turn};
+  }
+}
+/* tried one seed at a time, so the phone stays responsive; the week's good seed is kept on the phone */
+function makePuzzle(week,cb){
+  const c=stats.pzk&&stats.pzk.week===week?stats.pzk.k:null;
+  if(c!=null){const p=tryPuzzle(week,c);if(p){cb(p);return;}}
+  let k=0;
+  const step=()=>{
+    const p=tryPuzzle(week,k);
+    if(p){stats.pzk={week,k};saveStats();cb(p);return;}
+    if(++k>=60){cb(null);return;}
+    setTimeout(step,0);
+  };
+  setTimeout(step,0);
+}
+function startPuzzle(){
+  const wk=mondayOf();ui.pzBusy=true;
+  makePuzzle(wk,pz=>{
+    ui.pzBusy=false;
+    if(!pz)return;
+    const g=makeGame('puzzle',pz.rules,[{name:myName()||null,kind:'human'}],{puzzle:{week:wk,k:pz.k}});
+    g.players[0].sheet=pz.sheet;g.turn=pz.turn;
+    const done=(stats.puzzle||{})[wk];
+    if(done)g.pzDone=done;else if(C)C.stats([['feat','puzzle',1]]);
+    openGame(g);
+    if(done)openModal('puzzle',{res:done});
+  });
+}
+function puzzleAnswer(c,r){
+  const g=G;if(!g||g.pzDone||!legal(c,r))return;
+  let j=null;try{j=AI.judge({rules:g.rules,sheet:g.players[0].sheet,turn:g.turn},{type:'write',c,r});}catch(e){j=null;}
+  if(!j||!j.best)return;
+  const sc=rr=>E.score(g.rules,rr,g.turn.dice,g.turn.roll);
+  const res={c,r,s:sc(r),bc:j.best.c,br:j.best.r,bs:sc(j.best.r),loss:Math.round(j.loss*10)/10};
+  if(res.loss<0.5){res.loss=0;res.bc=c;res.br=r;res.bs=res.s;}
+  stats.puzzle=stats.puzzle||{};stats.puzzle[g.puzzle.week]=res;
+  const ks=Object.keys(stats.puzzle).sort();while(ks.length>8)delete stats.puzzle[ks.shift()];
+  if(!res.loss)giveStamp('puzzle',g);
+  if(C)C.stats([['feat',res.loss?'puzzle-off':'puzzle-best',1]]);
+  saveStats();
+  g.pzDone=res;ui.sel=null;
+  if(res.loss)A.write();else A.jamb();
+  saveGame();render();
+  setTimeout(()=>{if(G===g&&screen==='game')openModal('puzzle',{res});},500);
+}
+function puzzleHTML(res){
+  const g=G&&G.mode==='puzzle'?G:null;
+  let h=head(t('pzTitle'));
+  if(!res)return h;
+  h+=`<div class="slip pzres"><p>${esc(t('pzYou',{s:res.s,row:rowName(res.r),col:colName(res.c)}))}</p>`;
+  if(!res.loss)h+=`<p class="big">${esc(t('pzBest'))}</p>`;
+  else h+=`<p><b>${esc(t('pzProf',{s:res.bs,row:rowName(res.br),col:colName(res.bc)}))}</b></p><p>${esc(t('pzLoss',{n:fmt1(res.loss)}))}</p>`;
+  h+=`<p class="fine">${esc(t('pzNext'))}</p></div>`;
+  if(res.loss&&!stampOf('puzzle'))h+=`<div class="stamps one">${stampHTML('puzzle')}</div>`;
+  else if(g&&(g.newStamps||[]).includes('puzzle'))h+=`<div class="stamps one">${stampHTML('puzzle')}</div>`;
+  h+=`<div class="btnRow" style="margin-top:16px">${g?`<button type="button" class="btnInk" style="margin-top:0" data-act="close">${esc(t('pzSheet'))}</button>`:''}<button type="button" class="btnRed" style="margin-top:0" data-act="exit">${esc(t('menu'))}</button></div>`;
+  return h;
+}
+const fmt1=n=>(Math.round(n*10)/10).toLocaleString(I.locale(prefs.lang),{maximumFractionDigits:1});
+/* "New at the café": once, for players who were here before v14; new players simply find everything in its place */
+function cafeNewsHTML(){
+  if(prefs.seen14)return '';
+  if(!(stats.played>0)){prefs.seen14=true;prefs.newcomer=true;savePrefs();return '';}
+  return `<div class="nudge cafenews" role="note"><b>${esc(t('newT'))}</b><ul>${t('newD').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row2"><button type="button" class="sbtn" data-act="newsok">${esc(t('gotIt'))}</button></div></div>`;
 }
 
 /* ---------- home ---------- */
@@ -1133,6 +1333,9 @@ function bestOf(modes){
   const av=acctView(),recs=av?av.recs:Object.values(stats.records||{});
   return recs.reduce((m,r)=>(!modes||modes.includes(r.mode))&&r.best&&r.best.s>m?r.best.s:m,0);
 }
+function pzDesc(){const r=(stats.puzzle||{})[mondayOf()];return r?(r.loss?t('pzDoneOff',{n:fmt1(r.loss)}):t('pzDoneBest')):t('pzLine');}
+/* a small "New" on a line until it is first opened, only for players who were here before it came */
+function newTag(k){return (stats.played||0)>0&&!(prefs.seenNew&&prefs.seenNew[k])&&!prefs.newcomer?`<span class="newtag">${esc(t('newWord'))}</span>`:'';}
 function renderHome(){
   setTimeout(frFab,0);
   const d=dailyToday(),res=stats.daily.results[d.day];
@@ -1169,7 +1372,7 @@ function renderHome(){
       <button type="button" class="btnRed" data-act="daily">${esc(inprog?t('dailyResume'):t('dailyPlay'))}</button>
       <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}`;
   }
-  const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
+  const faces=ladderFaces();
   loadDuels();const news=duelNewsHTML();
   $('home').innerHTML=`
     <div class="hero">
@@ -1180,16 +1383,18 @@ function renderHome(){
       </header></div>
     </div>
     <div class="wrap"><main class="homeIn">
-      ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}
+      ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}${cafeNewsHTML()}
       <section class="menu"><div class="menuIn">
         <div class="special">${daily}
+        ${mline('puzzle',t('pzTitle'),pzDesc(),0,newTag('puzzle'))}
         ${mline('stoli',t('ftTitle'),t('ftLine'),0)}</div>
         <h2 class="sec next">${esc(t('atTable'))}</h2>
-        ${mline('cpu',t('playChar'),t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
+        ${(stats.played||0)<3&&!stampOf('student')?mline('guided',t('gTitle'),t('gLine'),0,'','newp'):''}
+        ${mline('cpu',t('playChar'),ladderN()?t('cpuD')+' · '+t('ladShort',{n:ladderN()}):t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
         ${mline('friends',t('friends'),t('friendsD'),bestOf(['pp','online','duel','table']))}
         <h2 class="sec next">${esc(t('menuSides'))}</h2>
         <div class="sides">
-        ${mline('records',t('records'),t('menuRecordsD'),bestOf(null))}
+        ${mline('records',t('records'),stampCount()?t('menuRecordsD')+' · '+t('stCount',{n:stampCount(),m:STAMPS.length}):t('menuRecordsD'),bestOf(null))}
         ${mline('howto',t('howTo'),t('menuHowD'),0)}
         ${mline('dojam',t('fbTitle'),t('fbLine'),0)}
         ${plusOpen()?mline('plus','Yamb Café Plus',hasPlus()?t('plusHave'):t('plusLine'),0,'','plusline'):''}
@@ -1233,6 +1438,9 @@ function cellHTML(p,c,r){
     const rot=((c.charCodeAt(0)*7+r.charCodeAt(0)*3+r.length*11)%7)-3;
     return `<span class="w${just?' just':''}${v===0?' z':''}" style="--rot:${rot}deg">${v}</span>`;
   }
+  const pd=G.mode==='puzzle'&&G.pzDone;
+  if(pd&&pd.bc===c&&pd.br===r)return `<span class="cell static pzbest">${pd.bs}</span>`;
+  if(pd&&pd.c===c&&pd.r===r)return `<span class="cell static pzyou">${pd.s}</span>`;
   const bp=ui.botPick;
   if(bp&&p===G.current&&bp.c===c&&bp.r===r&&!ui.rolling)return `<span class="cell sel static">${E.score(G.rules,r,tn.dice,tn.roll)}</span>`;
   if(canWriteUI(p,c,r)){
@@ -1276,7 +1484,7 @@ function renderGame(){
   $('game').innerHTML=`<div class="wrap">
     <header class="gtop"><button type="button" class="ibtn" data-act="exit" aria-label="${esc(t('exit'))}">${ICON.back}</button><div class="chips table n${Math.min(n,6)}">${chips}</div>
       <button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></header>
-    ${onlineBanner()}
+    ${onlineBanner()}${g.mode==='puzzle'&&!g.pzDone?`<div class="peekbar pzbar" role="status"><span>${esc(t('pzBanner'))}</span></div>`:''}
     ${waiting?lobbyCardHTML(g):`${peekBarHTML()}<div class="sheetWrap"><div class="paper" aria-label="${esc(t('sheetOf',{name:name(view)}))}">${sheetHTML(view)}</div></div>`}
   </div>`;
   if(keepTop){const w=$('game').querySelector('.sheetWrap');if(w){w.classList.add('tight');w.style.setProperty('--sheet-h',ow.style.getPropertyValue('--sheet-h'));w.scrollTop=keepTop;}}
@@ -1286,7 +1494,7 @@ function renderGame(){
 function seatFace(i){
   const p=G.players[i];
   if(isBot(i)&&CHARS[p.char])return `<span class="sface bot" aria-hidden="true">${avatar(p.char)}</span>`;
-  const mine=G.mode!=='pp'&&mySeat()===i,id=mine?myPortrait():(p.pic&&ALL_PORTRAITS.includes(p.pic)?p.pic:'');
+  const mine=G.mode!=='pp'&&mySeat()===i,id=mine?myPortrait():(p.pic&&(ALL_PORTRAITS.includes(p.pic)||p.pic===GUEST)?p.pic:'');
   return portraitHTML(id,name(i),'sface');
 }
 function peekBarHTML(){
@@ -1372,7 +1580,7 @@ function dieHTML(v,i,o){
 }
 /* first-game guide: short tips in the first game against the computer, each shown once */
 function guideTip(){
-  const g=G;if(!g||g.mode!=='cpu'||g.over||prefs.guideDone||ui.rolling||ui.modal||ui.sel||!mayAct())return null;
+  const g=G;if(!g||g.mode!=='cpu'||g.guided||g.over||prefs.guideDone||ui.rolling||ui.modal||ui.sel||!mayAct())return null;
   const me=mySeat();if(me<0||g.current!==me)return null;
   const seen=prefs.guideSeen||{},tn=g.turn,sh=g.players[me].sheet;
   let filled=0;for(const c in sh)for(const r in sh[c])if(sh[c][r]!=null)filled++;
@@ -1413,6 +1621,11 @@ function renderTray(){
     dice=trayRows(dt.dice.map((v,i)=>kept(i)?one(v,i):''),dt.dice.map((v,i)=>kept(i)?'':one(v,i)));
   }
   if(g.mode==='online'&&!onlineReady()){st=`<span class="st">${esc(statusText())}</span>`;hint='&nbsp;';acts=idle(t('roll'));}
+  else if(g.mode==='puzzle'&&g.pzDone){
+    st=`<span class="st"><b class="who">${esc(t('pzTitle'))}</b></span>`;
+    hint=esc(g.pzDone.loss?t('pzDoneOff',{n:fmt1(g.pzDone.loss)}):t('pzDoneBest'));
+    acts=`<button type="button" class="bigbtn go" data-act="pzshow">${esc(t('pzSee'))}</button><button type="button" class="bigbtn ghost" data-act="exit">${esc(t('menu'))}</button>`;
+  }
   else if(g.over){
     const s=standings(g),win=s.length>1&&s[0].score>s[1].score?s[0].i:-1;
     st=`<span class="st">${esc(t('over'))}</span>${undo}`;
@@ -1438,6 +1651,7 @@ function renderTray(){
     else if(selCall)hint=esc(t('hCall'));
     else if(sel)hint=esc(t('hSel'));
     else if(tn.announced)hint=esc(t('hAnn',{row:rowName(tn.announced)}));
+    else if(g.mode==='puzzle')hint=esc(t('pzHint'));
     else if(tn.roll>=3)hint=esc(t('hLast'));
     else if(!E.hasLater(g.rules,cur().sheet))hint=esc(t('hMust'));
     else hint=newPlayer()?esc(tn.held.some(Boolean)?t('hKept'):t('hHold')):'&nbsp;';/* instructions only in the first two games */
@@ -1451,6 +1665,8 @@ function renderTray(){
       const segs=[1,2,3].map(n=>`<button type="button" data-act="troll" data-n="${n}" aria-pressed="${tn.roll===n}">${esc(t('tRoll'+n))}</button>`).join('');
       const picker=ui.pick>=0?`<div class="picker">${[1,2,3,4,5,6].map(v=>`<button type="button" data-act="tval" data-v="${v}" aria-label="${v}">${v}</button>`).join('')}</div>`:'';
       acts=`<div style="flex:1;display:grid;gap:8px">${picker}<div class="acts"><div class="rollseg" style="flex:1">${segs}</div>${SC.supported()?`<button type="button" class="hintbtn" data-act="open" data-k="scan" aria-label="${esc(t('tScan'))}" title="${esc(t('tScan'))}" style="color:var(--cream)">${ICON.cam}</button>`:''}${hintBtn}</div></div>`;
+    }else if(g.mode==='puzzle'){
+      acts='';
     }else{
       const pips=[0,1,2].map(k=>`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 2px;${k<tn.roll?'border:1.5px solid var(--cream);box-sizing:border-box':'background:var(--cream)'}"></i>`).join('');
       const dis=!canRoll()&&!ui.rolling;
@@ -1504,6 +1720,7 @@ function tickDice(n){
 }
 function render(){
   if(screen!=='game'||!G)return;
+  guidedAdvice();
   const a=document.activeElement,key=a&&a.dataset&&a.dataset.act?[a.dataset.act,a.dataset.i||'',a.dataset.c||'',a.dataset.r||'',a.dataset.p||''].join('|'):null;
   renderGame();renderTray();
   if(key){const el=[...document.querySelectorAll('[data-act]')].find(e=>[e.dataset.act,e.dataset.i||'',e.dataset.c||'',e.dataset.r||'',e.dataset.p||''].join('|')===key);if(el&&!el.disabled){try{el.focus({preventScroll:true});}catch(e){}}}
@@ -1657,7 +1874,7 @@ function renderModal(){
       m.chars=(m.chars||(Array.isArray(prefs.chars)&&prefs.chars.length?prefs.chars.filter(k=>CHARS[k]).slice(0,5):[m.ch||prefs.char])).filter(k=>!charLocked(k));
       if(!m.chars.length)m.chars=['ema'];
       const ch=m.focus||m.chars[m.chars.length-1],c=CHARS[ch];
-      h=head(t('playChar'))+`<p class="fine">${esc(t('pickOpp'))}</p><div class="charpick">${CHAR_ORDER.map(k=>`<button type="button" data-act="setchar" data-ch="${k}" style="--ring:${CHARS[k].ring}" aria-pressed="${m.chars.includes(k)}"${charLocked(k)?' class="locked"':''} aria-label="${esc(CHARS[k].name)}${charLocked(k)?' · Plus':''}">${avatar(k)}${charLocked(k)?'<i class="pmark xs" aria-hidden="true">Plus</i>':''}</button>`).join('')}</div>
+      h=head(t('playChar'))+`<p class="fine">${esc(t('pickOpp'))}</p><p class="ladline">${esc(ladderLine())}</p><div class="charpick">${CHAR_ORDER.map(k=>`<button type="button" data-act="setchar" data-ch="${k}" style="--ring:${CHARS[k].ring}" aria-pressed="${m.chars.includes(k)}"${charLocked(k)?' class="locked"':beaten(k)?' class="beat"':''} aria-label="${esc(CHARS[k].name)}${charLocked(k)?' · Plus':''}">${avatar(k)}${charLocked(k)?'<i class="pmark xs" aria-hidden="true">Plus</i>':''}</button>`).join('')}</div>
         <p class="fine" style="margin:2px 0 8px">${esc(t('oppCount',{n:m.chars.length,names:m.chars.map(k=>CHARS[k].name).join(', ')}))}</p>
         <div class="charcard" style="--ring:${c.ring}"><span class="cdisc">${avatar(ch)}</span><span><b>${esc(c.name)}</b><q>${esc(t('ch.'+ch+'.quote'))}</q><span style="display:block;margin-top:4px">${dots(AI.CHARACTERS[ch].level).replace(/rgba\(246,238,220,.25\)/g,'')}</span></span></div>
         ${nameField(nameVal)}
@@ -1721,12 +1938,13 @@ function renderModal(){
     case 'lang':
       h=head(t('language'))+`<div class="langlist">${I.list().map(l=>`<button type="button" data-act="setlang" data-v="${l.code}" aria-pressed="${l.code===prefs.lang}"><span>${esc(l.name)}</span><span>${esc(l.short)}</span></button>`).join('')}</div>`;
       break;
-    case 'howto':h=head(t('howTo'))+howtoHTML(G&&screen==='game'?G.rules:prefs.rules)+`<button type="button" class="btnInk" data-act="guideagain">${esc(t('guideAgain'))}</button>`;break;
+    case 'howto':h=head(t('howTo'))+`<div class="slip guidedin"><b>${esc(t('gTitle'))}</b><p>${esc(t('gLine'))}</p><button type="button" class="btnRed" data-act="open" data-k="guided">${esc(t('gPlay'))}</button></div>`+howtoHTML(G&&screen==='game'?G.rules:prefs.rules)+`<button type="button" class="btnInk" data-act="guideagain">${esc(t('guideAgain'))}</button>`;break;
     case 'install':
       h=head(t('installT'))+(isIOS()?t('instIOS'):/Android/i.test(navigator.userAgent)?t('instAndroid'):t('instDesktop'));
       break;
     case 'result':h=resultHTML();break;
     case 'records':h=recordsHTML();break;
+    case 'puzzle':h=puzzleHTML(m.res||(G&&G.pzDone));break;
     case 'account':h=accountHTML(m);break;
     case 'plus':h=plusHTML(m);break;
     case 'wall':h=wallHTML();break;
@@ -1867,6 +2085,8 @@ function resultHTML(){
       if(acctOn())a+=`<p class="onwoodp">${esc(t('duelAuto'))}</p>`+(prefs.notif&&prefs.notif.duels?'':`<button type="button" class="lnk onwood ntask" data-act="ntduelask">${esc(t('ntAskDuel'))}</button>`);
     }
   }
+  if(G.guided)h+=`<div class="slip guided"><h3>${esc(t('gDoneT'))}</h3><p>${esc(t('gDoneD'))}</p><div class="btnRow"><button type="button" class="btnRed" style="margin-top:0" data-act="daily">${esc(t('daily'))}</button><button type="button" class="btnInk" style="margin-top:0" data-act="pickchar" data-ch="ema">${esc(CHARS.ema.name)}</button></div></div>`;
+  h+=stampsSlip(G)+ladderSlip(G);
   let more=gameStatsHTML(G);
   G.players.forEach((p,i)=>{if(p.kind==='human'&&G.log.some(ev=>ev.p===i))more+=reviewHTML(i);});
   if(more)h+=`<div class="slip">${more}</div>`;
@@ -1876,7 +2096,7 @@ function resultHTML(){
     h=`<div class="slip"><h3>${esc(t('practiceTag'))} · ${esc(dateLabel(day))}</h3><p>${r&&r.done?esc(t('practiceFirst',{s:fmt(r.score)})):''}</p>${p&&p.prof!=null?`<p>${esc(t('profScore',{s:fmt(p.prof)}))}</p>`:''}${p?`<p class="fine">${esc(t('practiceBest',{s:fmt(p.best)}))}</p>`:''}</div>`+h;
     a+=`<button type="button" class="btnRed onwood" data-act="dailyp" data-day="${day}">${esc(t('playAgain'))}</button>`;
   }
-  const canRematch=!['daily','dailyp','duel'].includes(G.mode);
+  const canRematch=!['daily','dailyp','duel'].includes(G.mode)&&!G.guided;
   a+=`<div class="btnRow" style="margin-top:16px">${canRematch?`<button type="button" class="btnRed" data-act="rematch">${esc(t('rematch'))}</button>`:''}<button type="button" class="btnInk" style="margin-top:0" data-act="exit">${esc(t('menu'))}</button></div>`;
   return head(t('results'))+endTip+`<div class="resgrid"><div class="resA">${a}</div><div class="resB">${h}</div></div>`;
 }
@@ -1981,6 +2201,7 @@ function recordsHTML(){
     <div class="pinlabel"><b>${esc(me)}</b><span>${esc(t('recGames'))}: ${games}${best?` · ${esc(t('menuBest',{s:fmt(best)}))}`:''}</span></div></div>`;
   const modes=['cpu','pp','online','duel','table','daily'],mt={cpu:t('playChar'),pp:t('modePP'),online:t('modeOnline'),duel:t('modeDuel'),table:t('modeTable'),daily:t('daily')};
   const wallBtn=`<button type="button" class="btnInk wallbtn" data-act="open" data-k="wall">${esc(t('wallTitle'))}</button>`;
+  h+=`<h3 class="corkh">${esc(t('stTitle'))} · ${stampCount()}/${STAMPS.length}</h3><div class="stamps card">${STAMPS.map(stampHTML).join('')}</div>`;
   if(!recs.length)return h+`<p class="pnote none">${esc(t('recNone'))}</p>${wallBtn}</div>`+(where?`<div class="slip">${where}</div>`:'');
   modes.forEach(m=>{
     const list=recs.filter(r=>r.mode===m).sort((a,b)=>(b.best?b.best.s:0)-(a.best?a.best.s:0));if(!list.length)return;
@@ -2605,6 +2826,8 @@ function act(el,d){
       if(k==='pp')openModal('pp',{players:[{kind:'human',name:myName()},{kind:'human',name:''}]});
       else if(k==='table')openModal('table',{players:[{kind:'human',name:myName()}]});
       else if(k==='rules')openModal('rules');
+      else if(k==='puzzle'){prefs.seenNew=Object.assign({},prefs.seenNew,{puzzle:1});savePrefs();if(!ui.pzBusy)startPuzzle();}
+      else if(k==='guided')startGuided();
       else{
         openModal(k);
         if((k==='records'||k==='account')&&cloud.uid&&(!cloud.state||Date.now()-cloud.state.at>60000))syncCloud();
@@ -2672,6 +2895,9 @@ function act(el,d){
     case 'tipok':prefs.guideSeen=Object.assign({},prefs.guideSeen,{[d.k]:true});savePrefs();renderTray();break;
     case 'guideagain':prefs.guideSeen={};prefs.guideDone=false;savePrefs();closeModal();toast(t('guideOn'));break;
     case 'nudgeyes':prefs.nudged=true;savePrefs();renderHome();doInstall();break;
+    case 'guestpick':toast(t('guestPicD'));{const b=$('panel').querySelector('.gbtn,[data-act="signin"]');if(b){try{b.scrollIntoView({behavior:'smooth',block:'center'});b.focus({preventScroll:true});}catch(e){}}}break;
+    case 'newsok':prefs.seen14=true;savePrefs();renderHome();break;
+    case 'pzshow':openModal('puzzle');break;
     case 'nudgeno':prefs.nudged=true;savePrefs();renderHome();break;
     case 'pref':{const k=d.k;prefs[k]=!prefs[k];savePrefs();applyAudio();if(k==='shake'){ui.motionAsked=false;if(prefs.shake)askMotion();else A.motion.stop();}if(k==='sound'&&prefs.sound)A.tap();renderModal();break;}
     case 'setlang':prefs.lang=d.v;savePrefs();notifRefresh(true);document.documentElement.lang=I.locale(prefs.lang);closeModal();if(screen==='home')renderHome();else render();break;
@@ -2762,9 +2988,11 @@ const okPortrait=id=>PORTRAITS.includes(id)||(PLUS_PORTRAITS.includes(id)&&(!PLU
    players see the painted portrait you picked, so nobody's picture reaches the public high scores unchecked. */
 const PHOTO_KEY='jamb4-photo';
 function myPhoto(){try{return localStorage.getItem(PHOTO_KEY)||'';}catch(e){return '';}}
-const portraitSrc=id=>id==='photo'?myPhoto():ALL_PORTRAITS.includes(id)?`art/${id[0]==='p'?'plus':'regulars'}/${id.slice(1)}.webp`:'';
-/* 13 Dec: nobody is a letter in a circle; until a player picks one, each device gets one of the twelve regulars at random */
-function dfltPortrait(){if(!PORTRAITS.includes(prefs.dflt)){prefs.dflt=PORTRAITS[Math.floor(Math.random()*PORTRAITS.length)];savePrefs();}return prefs.dflt;}
+const portraitSrc=id=>id==='photo'?myPhoto():id===GUEST?'art/guest.svg':ALL_PORTRAITS.includes(id)?`art/${id[0]==='p'?'plus':'regulars'}/${id.slice(1)}.webp`:'';
+/* 13 Dec: nobody is a letter in a circle. v14: a guest who isn't signed in sits as the guest's chair (a sketch) until they
+   sign in and pick a portrait; someone signed in who never picked one gets one of the twelve regulars at random. */
+const GUEST='guest';
+function dfltPortrait(){if(!acctOn())return GUEST;if(!PORTRAITS.includes(prefs.dflt)){prefs.dflt=PORTRAITS[Math.floor(Math.random()*PORTRAITS.length)];savePrefs();}return prefs.dflt;}
 function publicPortrait(){const d=acctOn()&&acctState(),a=d&&d.profile&&d.profile.avatar;return okPortrait(a)?a:(okPortrait(prefs.painted)?prefs.painted:(okPortrait(prefs.avatar)?prefs.avatar:dfltPortrait()));}
 function myPortrait(){return prefs.avatar==='photo'&&myPhoto()?'photo':publicPortrait();}
 function loadImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im);};im.onerror=e=>{URL.revokeObjectURL(u);rej(e);};im.src=u;});}
@@ -2951,6 +3179,8 @@ function boardHTML(day){
 function portraitPicker(){
   const cur=myPortrait(),ph=myPhoto();
   const list=ALL_PORTRAITS;
+  /* v14: signed out, the portraits are shown but picking one asks for a sign-in first (a portrait picked earlier stays) */
+  if(!acctOn()&&C&&C.available())return `<h3>${esc(t('pickPortrait'))}</h3><p class="fine">${esc(t('guestPicD'))}</p><div class="ppick guestoff">${list.filter(okPortrait).map(id=>`<button type="button" data-act="guestpick" aria-pressed="${cur===id}" aria-label="${esc(t('guestPicD'))}"><img src="${portraitSrc(id)}" alt="" decoding="async" loading="lazy"></button>`).join('')}</div>`;
   return `<h3>${esc(t('pickPortrait'))}</h3><div class="ppick">${list.map(id=>{const lk=!okPortrait(id);return `<button type="button" data-act="pickava" data-v="${id}" aria-pressed="${cur===id}"${lk?' class="locked"':''} aria-label="${esc(t('pickPortrait'))} ${+id.slice(1)}${lk?' · Plus':''}"><img src="${portraitSrc(id)}" alt="" decoding="async" loading="lazy">${lk?'<i class="pmark xs" aria-hidden="true">Plus</i>':''}</button>`;}).join('')}
     <button type="button" class="phototile" data-act="photo" aria-pressed="${cur==='photo'}" aria-label="${esc(t('usePhoto'))}">${ph?`<img src="${ph}" alt="">`:CAMERA}</button></div>
     <input type="file" id="photoIn" accept="image/*" hidden>
@@ -3905,5 +4135,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||ui.fresh)return;ui.fresh=true;if(screen==='home'&&!ui.modal)location.reload();});
 });
-window.__jamb={frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
+window.__jamb={writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
 })();

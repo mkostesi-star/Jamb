@@ -1,10 +1,10 @@
 /* Keeps Yamb Café working offline and quick to open: the game opens from the copy on the phone, and a new version is
    fetched in the background (the game reloads itself on the home screen once it is in). */
-const CACHE = 'jamb-v13.3';
+const CACHE = 'jamb-v14.0';
 /* The game itself (code and the page): kept per version, replaced as a whole when a new version installs. */
 const CODE = [
-  './', 'index.html', 'engine.js?v=1330', 'ai.js?v=1330', 'i18n.js?v=1330', 'audio.js?v=1330', 'music.js?v=1330', 'fx.js?v=1330', 'scan.js?v=1330',
-  'vendor/supabase.js?v=1330', 'cloud.js?v=1330', 'app.js?v=1330', 'manifest.webmanifest'
+  './', 'index.html', 'engine.js?v=1400', 'ai.js?v=1400', 'i18n.js?v=1400', 'audio.js?v=1400', 'music.js?v=1400', 'fx.js?v=1400', 'scan.js?v=1400',
+  'vendor/supabase.js?v=1400', 'cloud.js?v=1400', 'app.js?v=1400', 'manifest.webmanifest'
 ];
 /* Pictures, fonts and sounds: they keep their names from version to version, so they stay on the phone across updates
    and an update only brings what is new (batch E, 13 Dec). A changed picture gets a new name, as before. */
@@ -18,7 +18,7 @@ const STATIC = [
   'art/cast/profesor.webp', 'art/dice/1.webp', 'art/dice/2.webp', 'art/dice/3.webp', 'art/dice/4.webp', 'art/dice/5.webp', 'art/dice/6.webp',
   'art/cup/1.webp', 'art/cup/2.webp', 'art/cup/3.webp', 'art/cup/4.webp', 'art/cup/5.webp', 'art/cup/6.webp', 'art/cup/spin.webp',
   'art/page/newspaper.webp', 'art/page/bill.webp', 'art/page/stampcard.webp', 'art/page/stamp.webp', 'art/page/cork.webp', 'art/page/print.webp',
-  'art/page/tape.webp', 'art/page/bell.webp', 'art/page/board.webp', 'art/page/chair.webp', 'audio/sfx/spin-end.mp3', 'audio/sfx/clink.mp3',
+  'art/page/tape.webp', 'art/page/bell.webp', 'art/guest.svg', 'art/page/board.webp', 'art/page/chair.webp', 'audio/sfx/spin-end.mp3', 'audio/sfx/clink.mp3',
   'audio/sfx/saucer.mp3', 'audio/sfx/write.mp3', 'audio/sfx/tap.mp3', 'audio/sfx/page.mp3', 'audio/sfx/bell.mp3', 'audio/sfx/stir.mp3',
   'audio/sfx/dishes.mp3', 'audio/sfx/cheer-short.mp3', 'audio/sfx/drop.mp3', 'audio/sfx/tick.mp3', 'audio/sfx/tock.mp3', 'audio/sfx/spin-loop.mp3'
 ];

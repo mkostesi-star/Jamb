@@ -530,7 +530,7 @@ begin
     if jsonb_typeof(it) <> 'array' then continue; end if;
     k := it ->> 0; v := lower(coalesce(it ->> 1, ''));
     begin x := least(greatest(coalesce((it ->> 2)::numeric, 0), 0), 600)::integer; exception when others then x := 0; end;
-    if k is null or k not in ('opp', 'rules', 'players', 'len', 'hint', 'emo', 'share', 'first', 'quit', 'age') or v !~ '^[a-z0-9_-]{1,16}$' then continue; end if;
+    if k is null or k not in ('opp', 'rules', 'players', 'len', 'hint', 'emo', 'share', 'first', 'quit', 'age', 'feat') or v !~ '^[a-z0-9_-]{1,16}$' then continue; end if;
     perform yamb.bump(k, v, x);
   end loop;
 end $$;

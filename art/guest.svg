@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="pp" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#f3ead6"/><stop offset="1" stop-color="#dccdb0"/></radialGradient>
+    <filter id="pen" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter>
+  </defs>
+  <rect width="256" height="256" fill="url(#pp)"/>
+  <g fill="none" stroke="#4a4038" stroke-linecap="round" stroke-linejoin="round" filter="url(#pen)">
+    <!-- floor line -->
+    <path d="M18 214 C80 211 176 212 238 209" stroke-width="1.2" opacity=".45"/>
+    <!-- back legs and bentwood backrest loop -->
+    <path d="M98 212 C99 170 96 128 92 96 C88 66 96 40 128 38 C160 40 168 66 164 96 C160 128 157 170 158 212" stroke-width="3"/>
+    <path d="M104 120 C102 96 104 64 128 62 C152 64 154 96 152 120" stroke-width="2.2"/>
+    <!-- seat -->
+    <ellipse cx="128" cy="150" rx="52" ry="13" stroke-width="3"/>
+    <path d="M78 152 C90 160 166 160 178 152" stroke-width="1.6" opacity=".7"/>
+    <!-- front legs and the ring -->
+    <path d="M86 158 C84 178 82 196 80 216 M170 158 C172 178 174 196 176 216" stroke-width="3"/>
+    <ellipse cx="128" cy="188" rx="44" ry="8" stroke-width="1.8"/>
+    <!-- the coat over the back -->
+    <path d="M100 74 C112 66 144 66 156 74 C160 92 162 110 160 132 C150 138 144 136 138 140 L136 102 C132 96 124 96 120 102 L118 140 C110 136 104 138 96 132 C94 110 96 92 100 74 Z" stroke-width="2.4" fill="#cdbb9a" fill-opacity=".55"/>
+    <path d="M120 102 L128 118 L136 102" stroke-width="1.8"/>
+    <path d="M128 118 L128 140" stroke-width="1.2" opacity=".7"/>
+    <path d="M104 92 C106 104 106 118 104 128 M152 92 C150 104 150 118 152 128" stroke-width="1.1" opacity=".55"/>
+    <!-- hatching -->
+    <path d="M100 120 l8 -8 M100 128 l10 -10 M146 126 l10 -10 M148 132 l10 -10" stroke-width=".9" opacity=".5"/>
+  </g>
+  <!-- a cup on the floor-side table edge -->
+  <g fill="none" stroke="#4a4038" stroke-width="1.8" stroke-linecap="round" filter="url(#pen)" opacity=".85">
+    <path d="M196 170 h40" stroke-width="2.2"/>
+    <path d="M206 158 h16 l-2 12 h-12 z"/>
+    <path d="M222 161 c6 0 6 7 0 7"/>
+    <path d="M210 152 c-2 -4 2 -6 0 -10 M216 152 c-2 -4 2 -6 0 -10" stroke-width="1" opacity=".6"/>
+  </g>
+</svg>

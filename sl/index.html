@@ -1277,6 +1277,40 @@ body.atTable .frfab{display:none}
 body:has(.frfab:not([hidden])) .homeIn{padding-bottom:72px}
 body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .frfab{transition:translate .25s ease,opacity .25s ease}.frfab.away{translate:0 110px;opacity:0;pointer-events:none}
+/* v14: stamps, the ladder, the puzzle of the week, the first game with the Professor, the guest's chair */
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 10px;margin:8px 0 4px}
+.stamps.one{grid-template-columns:minmax(96px,130px);justify-content:center;margin-top:12px}
+.stamp{display:grid;justify-items:center;gap:3px;text-align:center;padding:10px 6px 9px;background:var(--paperw,#FBF6EA);color:var(--text);box-shadow:0 4px 6px -3px rgba(60,40,20,.3);rotate:var(--rot,0deg)}
+.stamp .smark{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:2px dashed rgba(90,70,50,.35);font:700 18px var(--f-serif);color:rgba(90,70,50,.4)}
+.stamp.got .smark{border:3px double var(--red);color:var(--red);background:rgba(200,50,43,.06);rotate:-8deg;mask:radial-gradient(circle at 30% 70%,#000 62%,rgba(0,0,0,.78) 63%)}
+.stamp b{font:700 13px/1.15 var(--f-ui)}
+.stamp small{font:12px/1.2 var(--f-ui);opacity:.72}
+.stamp:not(.got) b{opacity:.6}
+.stamps.card{margin-bottom:6px}
+.slip.newst,.slip.ladder,.slip.guided,.slip.guidedin,.slip.pzres{padding:14px 16px;margin-top:12px}
+.slip.newst h3,.slip.guided h3{margin:0 0 4px}
+.slip.ladder .faces{display:flex;justify-content:center;gap:6px;margin:2px 0 8px}
+.slip.ladder p{margin:4px 0;text-align:center}
+.slip.ladder .lnew{font:700 16px var(--f-ui);color:var(--red)}
+.cmini.rung{transition:filter .3s}
+.cmini.rung.on{position:relative}
+.cmini.rung.on::after{content:"✓";position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:var(--red);color:#fff;font:800 10px/15px var(--f-ui);text-align:center;box-shadow:0 0 0 1.5px #F3E8D2}
+.cmini.rung.next{outline:2px dashed var(--red);outline-offset:2px}
+.slip.ladder .cmini{width:40px;height:40px}
+.ladline{margin:-2px 0 10px;font:600 14px var(--f-ui);color:var(--red)}
+.charpick button.beat{position:relative}
+.charpick button.beat::after{content:"✓";position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:800 12px/18px var(--f-ui);text-align:center}
+.newtag{display:inline-block;margin:4px 0 0;padding:1px 7px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/1.5 var(--f-ui);letter-spacing:.06em;text-transform:uppercase}
+.mline.newp .mt::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--red);vertical-align:2px}
+.nudge.news ul{margin:6px 0 0;padding-left:18px;font:14px/1.4 var(--f-ui)}
+.nudge.news li{margin:2px 0}
+.peekbar.pzbar{background:var(--paperw,#FBF6EA);color:var(--text);font-weight:600}
+.cell.pzbest{background:rgba(78,122,85,.2);box-shadow:inset 0 0 0 2px #4E7A55;border-radius:6px}
+.cell.pzyou{box-shadow:inset 0 0 0 2px var(--red);border-radius:6px}
+.slip.pzres .big{font:700 19px var(--f-ui);color:#4E7A55}
+.slip.guidedin{margin:4px 0 14px}
+.slip.guidedin p{margin:4px 0 8px}
+.ppick.guestoff button{filter:saturate(.35);opacity:.75}
 </style>
 </head>
 <body>
@@ -1305,15 +1339,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1330"></script>
-<script src="ai.js?v=1330"></script>
-<script src="i18n.js?v=1330"></script>
-<script src="audio.js?v=1330"></script>
-<script src="music.js?v=1330"></script>
-<script src="fx.js?v=1330"></script>
-<script src="scan.js?v=1330"></script>
-<script src="vendor/supabase.js?v=1330" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1330"></script>
-<script src="app.js?v=1330"></script>
+<script src="engine.js?v=1400"></script>
+<script src="ai.js?v=1400"></script>
+<script src="i18n.js?v=1400"></script>
+<script src="audio.js?v=1400"></script>
+<script src="music.js?v=1400"></script>
+<script src="fx.js?v=1400"></script>
+<script src="scan.js?v=1400"></script>
+<script src="vendor/supabase.js?v=1400" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1400"></script>
+<script src="app.js?v=1400"></script>
 </body>
 </html>

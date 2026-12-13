@@ -238,11 +238,15 @@ function render(N,P){
 
   // 8. in the game
   const CH={ema:'Mala Ema',nono:'Nono Bepi',mira:'Teta Mira',joza:'Kum Ante',profesor:'Profesor'};
+  const ST={first:'First game',jamb:'Jamb!',bonus:'Bonus',clean:'Clean sheet',daily:'The Daily',streak7:'Seven days',friends:'In company',student:'Student',puzzle:'Puzzler',prof:'Beat the Professor',ladder:'Top of the ladder',regular:'Regular'};
+  const featName=v=>v==='puzzle'?'Opened the puzzle of the week':v==='puzzle-best'?'Puzzle: best move':v==='puzzle-off'?'Puzzle: another move':v==='guided'?'First game with the Professor':
+    /^beat-/.test(v)?'First win against '+(CH[v.slice(5)]||v.slice(5)):/^st-/.test(v)?'Stamp: '+(ST[v.slice(3)]||v.slice(3)):v;
   const used=(k,l)=>{const a=st[k]||[];return tr([l,a.reduce((q,x)=>q+x.n,0),a.reduce((q,x)=>q+Number(x.sum),0)]);};
   const otherEv=[['plus_view','Looked at Plus'],['plus_buy','Bought Plus'],['tip_buy','Gave a tip']].filter(([k])=>(evs[k+':-']||{}).n);
   h+=sec('choices','In the game','What players choose and use.')+`<div class="cols">`+
     simple('Rules chosen','rules','Games')+simple('Computer opponents','opp','Games',v=>CH[v]||v)+
     `<div><h3>Used in games</h3>${tbl(['','Games','Times'],[used('hint','Hints'),used('emo','Reactions')])}</div>`+
+    simple('Café extras (v14)','feat','Times',featName)+
     (otherEv.length?`<div><h3>Plus (hidden)</h3>${tbl(['','Times'],otherEv.map(([k,l])=>tr([l,evs[k+':-'].n])))}</div>`:'')+`</div>`;
 
   h+=`<div id="fb"></div><div id="errs"></div>`;
