@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.0';
+const VERSION='v14.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1341,7 +1341,7 @@ function puzzleAnswer(c,r){
   const ks=Object.keys(stats.puzzle).sort();while(ks.length>8)delete stats.puzzle[ks.shift()];
   if(!res.loss)giveStamp('puzzle',g);
   if(C)C.stats([['feat',res.loss?'puzzle-off':'puzzle-best',1]]);
-  saveStats();
+  saveStats();if(acctOn())syncCloud();
   g.pzDone=res;ui.sel=null;
   if(res.loss)A.write();else A.jamb();
   saveGame();render();
@@ -1368,6 +1368,31 @@ function cafeNewsHTML(){
   return `<div class="nudge cafenews" role="note"><b>${esc(t('newT'))}</b><ul>${t('newD').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row2"><button type="button" class="sbtn" data-act="newsok">${esc(t('gotIt'))}</button></div></div>`;
 }
 
+/* v14.1: the Sunday paper. On Sundays a page in the style of the Daily's newspaper: the week's Daily high scores, the
+   player's own week (Daily days, best, new stamps), the puzzle of the week and the story. Built from what the phone
+   knows and the week's board; nothing new is stored. */
+const isSunday=()=>new Date().getDay()===0;
+function paperHTML(){
+  const wk=mondayOf(),today=dailyToday().day,days=[];
+  {const [y,m,d]=wk.split('-').map(Number);for(let i=0;i<7;i++)days.push(E.localDay(new Date(y,m-1,d+i)));}
+  const res=days.map(d=>stats.daily.results[d]).filter(r=>r&&r.done),best=res.reduce((m,r)=>Math.max(m,r.score||0),0);
+  const fresh=STAMPS.filter(id=>stats.stamps&&stats.stamps[id]&&stats.stamps[id]>=wk);
+  const pz=(stats.puzzle||{})[wk],st=campState('ema');
+  ui.boardTab='w';
+  let h=head(t('ppTitle'))+`<div class="newsWrap"><article class="news paper">
+    <header class="nmast"><span class="nbrand">Yamb Café</span><h1>${esc(t('ppName'))}</h1><p class="ndate"><span>${esc(dateLabel(days[6]))}</span><span>${esc(t('ppIssue'))}</span></p></header>
+    <section class="nboard">${boardHTML(today)}</section>
+    <section class="pcol"><h3>${esc(t('ppYou'))}</h3>
+      <p>${esc(res.length?t('ppDays',{n:res.length}):t('ppNoDays'))}</p>${best?`<p>${esc(t('ppBest',{s:fmt(best)}))}</p>`:''}
+      <h3>${esc(t('ppStamps'))}</h3>${fresh.length?`<div class="stamps">${fresh.map(stampHTML).join('')}</div>`:`<p>${esc(t('ppNoStamps'))}</p>`}</section>
+    <section class="pcol"><h3>${esc(t('ppPuzzle'))}</h3>
+      ${pz?`<p>${esc(t('pzYou',{s:pz.s,row:rowName(pz.r),col:colName(pz.c)}))}</p><p>${esc(pz.loss?t('pzProf',{s:pz.bs,row:rowName(pz.br),col:colName(pz.bc)}):t('pzBest'))}</p>`
+        :`<p>${esc(t('ppPzOpen'))}</p><button type="button" class="btnRed" data-act="open" data-k="puzzle">${esc(t('ppPzPlay'))}</button>`}
+      <h3>${esc(t('ppStory'))} · ${esc(t('cpTitle'))}</h3><p>${esc(campLine('ema'))}</p>${st.done?'':`<button type="button" class="btnInk" data-act="open" data-k="camp">${esc(t('cpNext'))}</button>`}
+      <h3>${esc(t('ppNext'))}</h3><p>${esc(t('ppNextD'))}</p></section>
+  </article></div>`;
+  return h;
+}
 /* ---------- home ---------- */
 /* after the second finished game, one gentle suggestion to keep Jamb on the home screen (Install also lives in Settings) */
 function nudgeHTML(){
@@ -1435,7 +1460,7 @@ function renderHome(){
     <div class="wrap"><main class="homeIn">
       ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}${cafeNewsHTML()}
       <section class="menu"><div class="menuIn">
-        <div class="special">${daily}
+        <div class="special">${isSunday()?mline('paper',t('ppTitle'),t('ppLine'),0,'','paperline'):''}${daily}
         ${mline('puzzle',t('pzTitle'),pzDesc(),0,newTag('puzzle'))}
         ${mline('camp',t('cpTitle'),campLine('ema'),0,newTag('camp')+`<span class="faces" aria-hidden="true">${CAMPS.ema.ch.map((c,i)=>`<span class="cmini${i<campState('ema').ch||campState('ema').done?' on':''}" style="--ring:${CHARS[c.who].ring}">${avatar(c.who)}</span>`).join('')}</span>`,'campline')}
         ${mline('stoli',t('ftTitle'),t('ftLine'),0)}</div>
@@ -1997,6 +2022,7 @@ function renderModal(){
     case 'records':h=recordsHTML();break;
     case 'puzzle':h=puzzleHTML(m.res||(G&&G.pzDone));break;
     case 'camp':h=campPageHTML(m.id||'ema');break;
+    case 'paper':h=paperHTML();break;
     case 'account':h=accountHTML(m);break;
     case 'plus':h=plusHTML(m);break;
     case 'wall':h=wallHTML();break;
@@ -3135,6 +3161,7 @@ async function syncCloud(fresh){
     if(cloud.me)cloud.me.name=(d&&d.profile&&d.profile.name)||'';
     saveCloud();
     importDailies(d&&d.dailies);
+    syncExtras(d&&d.extras);
     hello();
     await sendDailies();
     acctUI();
@@ -3142,6 +3169,33 @@ async function syncCloud(fresh){
   finally{syncing=false;if(syncAgain){syncAgain=false;syncCloud();}}
 }
 /* a Daily finished on another device shows as done here too, rebuilt from its moves */
+/* v14.1: stamps, first wins, stories and puzzle answers follow the account. Phone and account are merged (the earliest
+   day for a stamp or a first win, the furthest chapter of a story) and the result goes back up when it differs. */
+function extrasOf(){return{st:stats.stamps||{},bt:stats.beat||{},cp:stats.camp||{},pz:stats.puzzle||{}};}
+function mergeExtras(r){
+  r=r&&typeof r==='object'?r:{};
+  const day=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v);
+  const minDay=(a,b,ok)=>{const o=Object.assign({},a);if(b&&typeof b==='object')for(const k in b){if(!ok(k)||!day(b[k]))continue;if(!o[k]||b[k]<o[k])o[k]=b[k];}return o;};
+  stats.stamps=minDay(stats.stamps,r.st,k=>STAMPS.includes(k));
+  stats.beat=minDay(stats.beat,r.bt,k=>!!CHARS[k]);
+  const cp=Object.assign({},stats.camp),sc=x=>x&&typeof x==='object'?(x.done?1e6:0)+(+x.ch||0)*100+(+x.w||0):-1;
+  if(r.cp&&typeof r.cp==='object')for(const id in r.cp){
+    const b=r.cp[id],c=CAMPS[id];if(!c||sc(b)<=sc(cp[id]))continue;
+    cp[id]={ch:Math.max(0,Math.min(c.ch.length-1,+b.ch||0)),w:Math.max(0,+b.w||0),done:day(b.done)?b.done:null};
+  }
+  stats.camp=cp;
+  const pz=Object.assign({},stats.puzzle);
+  if(r.pz&&typeof r.pz==='object')for(const w in r.pz){const x=r.pz[w];if(!pz[w]&&day(w)&&x&&typeof x==='object'&&E.ROWS.includes(x.r)&&E.COLS[x.c])pz[w]=x;}
+  const ks=Object.keys(pz).sort();while(ks.length>8)delete pz[ks.shift()];
+  stats.puzzle=pz;
+  saveStats();
+}
+function syncExtras(r){
+  const was=JSON.stringify(r||{});
+  mergeExtras(r);
+  const now=extrasOf();
+  if(cloudLive()&&JSON.stringify(now)!==was)Promise.resolve(C.rpc('save_extras',{p:now})).catch(()=>{});
+}
 function importDailies(list){
   if(!Array.isArray(list))return;
   const rules=dailyRules(),today=E.localDay(),oldest=E.localDay(new Date(Date.now()-55*864e5));let changed=false;
@@ -3206,7 +3260,7 @@ async function loadBoard(kind,day,force){
   boards[k]={at:b?b.at:0,data:b?b.data:null,err:false,loading:true};
   try{const data=await C.rpc(kind==='w'?'week_board':'daily_board',{p_day:day});boards[k]={at:Date.now(),data,err:false};}
   catch(e){boards[k]={at:Date.now(),data:b?b.data:null,err:true};}
-  if(ui.modal&&(ui.modal.kind==='daily'||ui.modal.kind==='result'))renderModal();
+  if(ui.modal&&(ui.modal.kind==='daily'||ui.modal.kind==='result'||ui.modal.kind==='paper'))renderModal();
   else if(screen==='home'&&!ui.modal)renderHome();
 }
 const GLOGO='<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>';
@@ -4189,5 +4243,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||ui.fresh)return;ui.fresh=true;if(screen==='home'&&!ui.modal)location.reload();});
 });
-window.__jamb={writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
+window.__jamb={mergeExtrasForTest:r=>mergeExtras(r),writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
 })();

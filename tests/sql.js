@@ -124,6 +124,14 @@ function professorMoves(seed){
   r=await S.as(ivo,'select public.my_state() as s');
   ok(r.rows[0].s.totals.games===0&&r.rows[0].s.carried.length===0&&r.rows[0].s.dailies.length===1,'another player sees only their own records');
 
+  // ---- 5b. v14.1: stamps and stories follow the account
+  await denied('a visitor cannot save extras',null,`select public.save_extras('{}'::jsonb)`);
+  await S.as(ana,'select public.save_extras($1::jsonb)',[JSON.stringify({st:{jamb:'2026-12-01'},cp:{ema:{ch:2,w:1,done:null}}})]);
+  r=await S.as(ana,'select public.my_state() as s');ok(r.rows[0].s.extras&&r.rows[0].s.extras.st.jamb==='2026-12-01'&&r.rows[0].s.extras.cp.ema.ch===2,'stamps and story progress come back with the account');
+  await S.as(ana,'select public.save_extras($1::jsonb)',[JSON.stringify({big:'x'.repeat(9000)})]);
+  r=await S.as(ana,'select public.my_state() as s');ok(r.rows[0].s.extras.st.jamb==='2026-12-01','an oversized save is ignored');
+  r=await S.as(ivo,'select public.my_state() as s');ok(!r.rows[0].s.extras,'another player does not see them');
+
   // ---- 6. profile and deleting
   r=await S.as(ana,'select public.save_profile($1, $2) as p',['  Ana   <script>\n Banana of the long name  ','r03']);
   ok(r.rows[0].p.name==='Ana script Banan'&&r.rows[0].p.avatar==='r03','a name is trimmed, cleaned and cut to 16 letters: "'+r.rows[0].p.name+'"');
