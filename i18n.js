@@ -1417,6 +1417,34 @@ de:{cpTitle:'Emmas Hausaufgabe',cpLine:'Eine kurze Geschichte in fünf Spielen: 
   newD:'Rätsel der Woche, unter dem Tages-Yamb|Emmas Hausaufgabe: eine kurze Geschichte in fünf Spielen, ebenfalls unter dem Tages-Yamb|Stempel für das, was dir gelingt, bei den Rekorden|Ein erstes Spiel mit dem Professor, unter Spielregeln'}};
 for(const l in CAMP14)if(D[l])Object.assign(D[l],CAMP14[l]);
 
+/* v14.1: the Sunday paper */
+const PAPER141={
+en:{ppTitle:'The Sunday paper',ppLine:'The week at the café: the Daily\'s best, the puzzle, your stamps.',ppName:'The Sunday Jamb',ppIssue:'The week at the café',
+  ppYou:'Your week',ppDays:'Daily Yamb: {n} of 7 days',ppBest:'Your best Daily this week: {s}',ppNoDays:'No Daily this week yet. Today still counts.',
+  ppStamps:'New stamps this week',ppNoStamps:'No new stamps this week. Records shows what is still to earn.',ppPuzzle:'Puzzle of the week',ppPzOpen:'Still open, until midnight.',ppPzPlay:'Solve it',
+  ppStory:'The story',ppNext:'Next week',ppNextD:'A new puzzle on Monday morning, and the Daily every day.'},
+hr:{ppTitle:'Nedjeljne novine',ppLine:'Tjedan u kafiću: najbolji u Dnevnom, zagonetka, tvoji pečati.',ppName:'Nedjeljni Jamb',ppIssue:'Tjedan u kafiću',
+  ppYou:'Tvoj tjedan',ppDays:'Dnevni Jamb: {n} od 7 dana',ppBest:'Najbolji Dnevni ovaj tjedan: {s}',ppNoDays:'Ovaj tjedan još nema Dnevnog. I danas se računa.',
+  ppStamps:'Novi pečati ovaj tjedan',ppNoStamps:'Ovaj tjedan nema novih pečata. U Rekordima piše što se još može osvojiti.',ppPuzzle:'Zagonetka tjedna',ppPzOpen:'Još je otvorena, do ponoći.',ppPzPlay:'Riješi je',
+  ppStory:'Priča',ppNext:'Idući tjedan',ppNextD:'Nova zagonetka u ponedjeljak ujutro, a Dnevni svaki dan.'},
+sr:{ppTitle:'Nedeljne novine',ppLine:'Nedelja u kafiću: najbolji u Dnevnom, zagonetka, tvoji pečati.',ppName:'Nedeljni Jamb',ppIssue:'Nedelja u kafiću',
+  ppYou:'Tvoja nedelja',ppDays:'Dnevni Jamb: {n} od 7 dana',ppBest:'Najbolji Dnevni ove nedelje: {s}',ppNoDays:'Ove nedelje još nema Dnevnog. I danas se računa.',
+  ppStamps:'Novi pečati ove nedelje',ppNoStamps:'Ove nedelje nema novih pečata. U Rekordima piše šta još može da se osvoji.',ppPuzzle:'Zagonetka nedelje',ppPzOpen:'Još je otvorena, do ponoći.',ppPzPlay:'Reši je',
+  ppStory:'Priča',ppNext:'Sledeće nedelje',ppNextD:'Nova zagonetka u ponedeljak ujutru, a Dnevni svaki dan.'},
+bs:{ppTitle:'Nedjeljne novine',ppLine:'Sedmica u kafiću: najbolji u Dnevnom, zagonetka, tvoji pečati.',ppName:'Nedjeljni Jamb',ppIssue:'Sedmica u kafiću',
+  ppYou:'Tvoja sedmica',ppDays:'Dnevni Jamb: {n} od 7 dana',ppBest:'Najbolji Dnevni ove sedmice: {s}',ppNoDays:'Ove sedmice još nema Dnevnog. I danas se računa.',
+  ppStamps:'Novi pečati ove sedmice',ppNoStamps:'Ove sedmice nema novih pečata. U Rekordima piše šta se još može osvojiti.',ppPuzzle:'Zagonetka sedmice',ppPzOpen:'Još je otvorena, do ponoći.',ppPzPlay:'Riješi je',
+  ppStory:'Priča',ppNext:'Sljedeće sedmice',ppNextD:'Nova zagonetka u ponedjeljak ujutro, a Dnevni svaki dan.'},
+sl:{ppTitle:'Nedeljski časopis',ppLine:'Teden v kavarni: najboljši v Dnevnem, uganka, tvoji žigi.',ppName:'Nedeljski Jamb',ppIssue:'Teden v kavarni',
+  ppYou:'Tvoj teden',ppDays:'Dnevni Jamb: {n} od 7 dni',ppBest:'Najboljši Dnevni ta teden: {s}',ppNoDays:'Ta teden še ni Dnevnega. Tudi danes šteje.',
+  ppStamps:'Novi žigi ta teden',ppNoStamps:'Ta teden ni novih žigov. V Rekordih piše, kaj se še da osvojiti.',ppPuzzle:'Uganka tedna',ppPzOpen:'Še je odprta, do polnoči.',ppPzPlay:'Reši jo',
+  ppStory:'Zgodba',ppNext:'Naslednji teden',ppNextD:'Nova uganka v ponedeljek zjutraj, Dnevni pa vsak dan.'},
+de:{ppTitle:'Die Sonntagszeitung',ppLine:'Die Woche im Café: die Besten im Tages-Yamb, das Rätsel, deine Stempel.',ppName:'Der Sonntags-Jamb',ppIssue:'Die Woche im Café',
+  ppYou:'Deine Woche',ppDays:'Tages-Yamb: {n} von 7 Tagen',ppBest:'Dein bester Tages-Yamb diese Woche: {s}',ppNoDays:'Diese Woche noch kein Tages-Yamb. Heute zählt auch noch.',
+  ppStamps:'Neue Stempel diese Woche',ppNoStamps:'Diese Woche keine neuen Stempel. Bei den Rekorden steht, was es noch zu holen gibt.',ppPuzzle:'Rätsel der Woche',ppPzOpen:'Noch offen, bis Mitternacht.',ppPzPlay:'Jetzt lösen',
+  ppStory:'Die Geschichte',ppNext:'Nächste Woche',ppNextD:'Ein neues Rätsel am Montagmorgen, und jeden Tag der Tages-Yamb.'}};
+for(const l in PAPER141)if(D[l])Object.assign(D[l],PAPER141[l]);
+
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},

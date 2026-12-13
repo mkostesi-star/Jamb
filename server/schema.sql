@@ -279,6 +279,7 @@ begin
     'id', me,
     'profile', (select jsonb_build_object('name', p.name, 'avatar', p.avatar, 'since', p.created_at, 'wall', p.wall, 'show_plus', p.show_plus)
                 from public.profiles p where p.id = me),
+    'extras', (select p.extras from public.profiles p where p.id = me),
     'carried', coalesce((select jsonb_agg(c.stats order by c.created_at) from public.carried c where c.user_id = me), '[]'::jsonb),
     'totals', (select jsonb_build_object('games', count(*),
                         'wins', count(*) filter (where r.won and r.mine and r.players > 1),
@@ -1667,3 +1668,19 @@ grant execute on function public.errors_list(integer) to authenticated;
 notify pgrst, 'reload schema';
 select 'Yamb Café database is ready' || case when to_regclass('cron.job') is null
   then ' (but without the minute timer for notifications: Database → Extensions, switch on pg_cron and pg_net, then run this again)' else '' end as result;
+
+-- ---------------------------------------------------------------- v14.1: stamps and stories follow the account
+-- The game merges what the phone has with what the account has (stamps and first wins: the earliest day; a story: the
+-- furthest chapter) and sends the result back. Only the player's own row; size-capped; nothing else in it is read.
+alter table public.profiles add column if not exists extras jsonb;
+create or replace function public.save_extras(p jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if p is null or jsonb_typeof(p) <> 'object' or length(p::text) > 8000 then return; end if;
+  insert into public.profiles (id, extras) values (me, p)
+  on conflict (id) do update set extras = excluded.extras, updated_at = now();
+end $$;
+revoke all on function public.save_extras(jsonb) from public, anon;
+grant execute on function public.save_extras(jsonb) to authenticated;
