@@ -15,7 +15,7 @@ music/*.mp3, from Pixabay Music (pixabay.com), under the Pixabay Content License
   coffee-shop.mp3   "Cafe Coffee Shop Music" by AndriiH (Pixabay 579806)
   cafe-corner.mp3   "Cafe Cafe Music" by AndriiH (Pixabay 567426)
   cafe-hotel.mp3    "Restaurant Cafe Hotel Music" by AndriiH (Pixabay 571627)
-  Edited for Jamb: trailing silence trimmed, levelled to -16 LUFS, short fade-out, 112 kbps MP3.
+  Edited for Jamb: trailing silence trimmed, levelled to -16 LUFS, short fade-out, 80 kbps MP3 (smaller since 13 Dec).
 
 All other sounds, and the fallback waltz "Table by the window" that plays when the tracks can't load,
 are synthesized in the browser by audio.js and music.js, written for Jamb.

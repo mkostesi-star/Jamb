@@ -11,6 +11,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Yamb Café · Jamb online, the classic dice game</title>
 <link rel="canonical" href="https://yambcafe.com/">
+<!-- hreflang (tools/home-pages.js) -->
+<link rel="alternate" hreflang="en" href="https://yambcafe.com/">
+<link rel="alternate" hreflang="hr" href="https://yambcafe.com/hr/">
+<link rel="alternate" hreflang="sr" href="https://yambcafe.com/sr/">
+<link rel="alternate" hreflang="bs" href="https://yambcafe.com/bs/">
+<link rel="alternate" hreflang="sl" href="https://yambcafe.com/sl/">
+<link rel="alternate" hreflang="de" href="https://yambcafe.com/de/">
+<link rel="alternate" hreflang="x-default" href="https://yambcafe.com/">
+<!-- /hreflang -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Yamb Café">
 <meta property="og:title" content="Yamb Café · Jamb online, the classic dice game">
@@ -199,6 +208,9 @@ button{cursor:pointer}
 .sheetWrap.tight::-webkit-scrollbar{display:none}
 .sheetWrap.tight{padding-top:0;margin-top:10px}   /* the header row sticks to the box's very top, with nothing peeking above it */
 .sheetWrap.tight thead th{top:0}
+/* 13 Dec: when the sheet scrolls in its own box (phones), the Total row stays in view at the bottom, like the header at the top */
+.sheetWrap.tight{padding-bottom:0;-webkit-mask-image:none;mask-image:none}
+.sheetWrap.tight tr.tot>*{position:sticky;bottom:0;z-index:3;background:var(--slate);box-shadow:0 -12px 12px -8px rgba(0,0,0,.65)}
 .paper{--z:1;--slate:#1E2924;--chalk:#ECEEE6;--chalk-dim:rgba(236,238,230,.6);--chalk-line:rgba(236,238,230,.15);--chalk-strong:rgba(236,238,230,.42);--chalk-y:#FFE27A;
   position:relative;color:var(--chalk);border-radius:5px;background-color:var(--slate);
   background-image:radial-gradient(120% 70% at 25% 12%,rgba(255,255,255,.07),transparent 60%),radial-gradient(90% 60% at 85% 95%,rgba(255,255,255,.05),transparent 60%),repeating-linear-gradient(112deg,rgba(255,255,255,.016) 0 2px,transparent 2px 7px);
@@ -1289,15 +1301,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1320"></script>
-<script src="ai.js?v=1320"></script>
-<script src="i18n.js?v=1320"></script>
-<script src="audio.js?v=1320"></script>
-<script src="music.js?v=1320"></script>
-<script src="fx.js?v=1320"></script>
-<script src="scan.js?v=1320"></script>
-<script src="vendor/supabase.js?v=1320" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1320"></script>
-<script src="app.js?v=1320"></script>
+<script src="engine.js?v=1330"></script>
+<script src="ai.js?v=1330"></script>
+<script src="i18n.js?v=1330"></script>
+<script src="audio.js?v=1330"></script>
+<script src="music.js?v=1330"></script>
+<script src="fx.js?v=1330"></script>
+<script src="scan.js?v=1330"></script>
+<script src="vendor/supabase.js?v=1330" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1330"></script>
+<script src="app.js?v=1330"></script>
 </body>
 </html>

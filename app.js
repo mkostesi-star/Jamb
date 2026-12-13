@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v13.2';
+const VERSION='v13.3';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -25,6 +25,8 @@ const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
 const jget=(k,d)=>{try{const v=JSON.parse(store.get(k)||'null');return v==null?d:v;}catch(e){return d;}};
 
 function detectLang(){
+  /* a home page per language (/hr/, /de/ ...) opens in its language on a first visit (13 Dec) */
+  try{const w=String(window.JAMB_LANG||'');if(['en','hr','sr','bs','sl','de'].includes(w))return w;}catch(e){}
   let list=[];try{list=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||'en'];}catch(e){}
   for(const raw of list){
     const l=String(raw||'').toLowerCase();
@@ -65,7 +67,8 @@ const rowName=r=>t('row.'+r);
 const colName=c=>t('col.'+c);
 function savePrefs(){if(rulesSlot)prefs[rulesSlot]=E.normRules(prefs.rules);store.set(PKEY,JSON.stringify(prefs));}
 function saveStats(){store.set(SKEY,JSON.stringify(stats));}
-function applyAudio(){A.set({sound:prefs.sound,ambience:prefs.ambience&&screen==='game',haptics:prefs.haptics,music:prefs.music!==false,musicLevel:screen==='game'?0.085:0.17,musicMood:screen==='game'&&G&&(G.mode==='daily'||G.mode==='dailyp')?'daily':'main'});}
+/* 13 Dec: the music comes in with the first game (the menus stay light on a first visit); after that it stays */
+function applyAudio(){if(screen==='game')ui.musicOn=true;A.set({sound:prefs.sound,ambience:prefs.ambience&&screen==='game',haptics:prefs.haptics,music:prefs.music!==false&&(screen==='game'||!!ui.musicOn),musicLevel:screen==='game'?0.085:0.17,musicMood:screen==='game'&&G&&(G.mode==='daily'||G.mode==='dailyp')?'daily':'main'});}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')A.sleep();else applyAudio();});
 
 /* ---------- games ---------- */
