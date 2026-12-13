@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v13.1';
+const VERSION='v13.3';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -25,6 +25,8 @@ const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
 const jget=(k,d)=>{try{const v=JSON.parse(store.get(k)||'null');return v==null?d:v;}catch(e){return d;}};
 
 function detectLang(){
+  /* a home page per language (/hr/, /de/ ...) opens in its language on a first visit (13 Dec) */
+  try{const w=String(window.JAMB_LANG||'');if(['en','hr','sr','bs','sl','de'].includes(w))return w;}catch(e){}
   let list=[];try{list=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||'en'];}catch(e){}
   for(const raw of list){
     const l=String(raw||'').toLowerCase();
@@ -36,6 +38,12 @@ function detectLang(){
 }
 let prefs=Object.assign({lang:detectLang(),sound:true,music:true,emotes:true,ambience:false,haptics:true,shake:true,hints:true,name:null,rules:E.normRules({}),sets:[],char:'mira',screen:'home',mode:null},jget(PKEY,{}));
 prefs.rules=E.normRules(prefs.rules);
+/* Two sets of house rules (13 Dec): one for the computer and real dice (Classic by default), one for games with other
+   people on phones, one phone or several (Quick by default). prefs.rules is the set in use; the slot follows the setup that is open. */
+prefs.rulesCpu=E.normRules(prefs.rulesCpu||prefs.rules);
+prefs.rulesF=E.normRules(prefs.rulesF||E.presetRules('quick'));
+let rulesSlot=null;
+function useRules(k){rulesSlot=k;prefs.rules=E.normRules(prefs[k]);}
 if(prefs.lang==='sr-Cyrl'||prefs.lang==='mk')prefs.lang='sr';
 if(!I.has(prefs.lang))prefs.lang='en';
 /* v6.5: the sheet fits the screen by default; the bigger sizes are now Large and Huge */
@@ -57,9 +65,10 @@ const tl=(k)=>I.arr(prefs.lang,k);
 const fmt=n=>{try{return Number(n).toLocaleString(I.locale(prefs.lang));}catch(e){return String(n);}};
 const rowName=r=>t('row.'+r);
 const colName=c=>t('col.'+c);
-function savePrefs(){store.set(PKEY,JSON.stringify(prefs));}
+function savePrefs(){if(rulesSlot)prefs[rulesSlot]=E.normRules(prefs.rules);store.set(PKEY,JSON.stringify(prefs));}
 function saveStats(){store.set(SKEY,JSON.stringify(stats));}
-function applyAudio(){A.set({sound:prefs.sound,ambience:prefs.ambience&&screen==='game',haptics:prefs.haptics,music:prefs.music!==false,musicLevel:screen==='game'?0.085:0.17,musicMood:screen==='game'&&G&&(G.mode==='daily'||G.mode==='dailyp')?'daily':'main'});}
+/* 13 Dec: the music comes in with the first game (the menus stay light on a first visit); after that it stays */
+function applyAudio(){if(screen==='game')ui.musicOn=true;A.set({sound:prefs.sound,ambience:prefs.ambience&&screen==='game',haptics:prefs.haptics,music:prefs.music!==false&&(screen==='game'||!!ui.musicOn),musicLevel:screen==='game'?0.085:0.17,musicMood:screen==='game'&&G&&(G.mode==='daily'||G.mode==='dailyp')?'daily':'main'});}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')A.sleep();else applyAudio();});
 
 /* ---------- games ---------- */
@@ -1156,7 +1165,7 @@ function renderHome(){
     /* the dice shown are today's real opening roll: the same for everyone */
     const first=firstRoll(d.day);
     daily=`${dkick}<div class="drow"><h2>${esc(t('daily'))}</h2>${ddate}</div>
-      <div class="minidice" role="img" aria-label="${esc(first?first.join(' '):t('daily'))}">${(first||[0,0,0,0,0]).map(mdie).join('')}</div>
+      <div class="minidice${first?'':' wait'}" role="img" aria-label="${esc(first?first.join(' '):t('daily'))}">${first?first.map(mdie).join(''):'<span class="mdie q" aria-hidden="true">?</span>'.repeat(5)}</div>
       <button type="button" class="btnRed" data-act="daily">${esc(inprog?t('dailyResume'):t('dailyPlay'))}</button>
       <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}`;
   }
@@ -1268,11 +1277,9 @@ function renderGame(){
     <header class="gtop"><button type="button" class="ibtn" data-act="exit" aria-label="${esc(t('exit'))}">${ICON.back}</button><div class="chips table n${Math.min(n,6)}">${chips}</div>
       <button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></header>
     ${onlineBanner()}
-    ${sideLayout()?'':`<div class="bubbleRow over" id="bubbleRow">${bubbleTop()}</div>`}
     ${waiting?lobbyCardHTML(g):`${peekBarHTML()}<div class="sheetWrap"><div class="paper" aria-label="${esc(t('sheetOf',{name:name(view)}))}">${sheetHTML(view)}</div></div>`}
   </div>`;
   if(keepTop){const w=$('game').querySelector('.sheetWrap');if(w){w.classList.add('tight');w.style.setProperty('--sheet-h',ow.style.getPropertyValue('--sheet-h'));w.scrollTop=keepTop;}}
-  if(!sideLayout()&&$('bubbleRow')&&$('bubbleRow').firstChild){fitBubble();placeBubble();}
 }
 /* a seat's portrait: the character for a computer, your own portrait on your phone, the painted portrait another
    player chose (online), else their initial in their colour */
@@ -1312,7 +1319,8 @@ function bubbleHTML(){
 }
 function bubbleTop(){
   const b=ui.bubble;if(!G||!b||!b.text||!isBot(b.i))return '';
-  return `<span class="bubble" role="status" data-p="${b.i}">${esc(b.text)}</span>`;
+  const ck=CHARS[G.players[b.i].char]?G.players[b.i].char:'profesor';
+  return `<span class="bubble" role="status" data-p="${b.i}"><span class="cmini bface" style="--ring:${CHARS[ck].ring}" aria-hidden="true">${avatar(ck)}</span>${esc(b.text)}</span>`;
 }
 /* under the seat of the one speaking, kept on screen */
 function placeBubble(){
@@ -1466,10 +1474,12 @@ function renderTray(){
      has nothing else to show (no clock, reactions, undo or call) it is left out and the chalkboard gets the room. */
   const emo=emoHTML(),bare=!clockOn&&!emo&&st===who&&g.mode!=='table';
   /* desktop: the computer player sits across the table, at the top of the tray panel */
-  const side=sideLayout()&&hasBots()?`<div class="bubbleRow fixed side" id="bubbleRow">${bubbleHTML()}</div>`:'';
+  /* phones (13 Dec): the computer speaks from the top of the tray, so the bubble no longer covers the column names */
+  const side=sideLayout()?(hasBots()?`<div class="bubbleRow fixed side" id="bubbleRow">${bubbleHTML()}</div>`:''):`<div class="bubbleRow over intray" id="bubbleRow">${bubbleTop()}</div>`;
   const before=trayPlaces();
   $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}<p class="hint" aria-live="polite">${hint}</p><div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
   trayGlide(before);landKeep();cupSync();
+  if(!side.includes('fixed side')&&$('bubbleRow')&&$('bubbleRow').firstChild){fitBubble();placeBubble();}
   stabTray();
 }
 /* the lobby: who has sat down, and empty chairs for the seats still free (up to four shown) */
@@ -1595,6 +1605,7 @@ ui.backs=[];
 /* opening a page from another page remembers the one underneath, so back returns there, one step at a time */
 function pushBack(){const m=ui.modal;if(!m||!isPage(m.kind))return;if(m.kind==='pp'||m.kind==='table')syncPlayers(m);ui.backs.push(Object.assign({},m));}
 function openModal(kind,o){
+  if(kind==='pp'||kind==='online')useRules('rulesF');else if(kind==='cpu'||kind==='table'||kind==='duel')useRules('rulesCpu');
   const M=$('modal'),wasOpen=!M.hidden&&!M.classList.contains('closing');
   clearTimeout(ui.closeT);M.classList.remove('closing');
   if(!wasOpen)A.swish();
@@ -2600,7 +2611,7 @@ function act(el,d){
       }
       break;}
     case 'close':if(ui.backs.length)back();else closeModal();break;
-    case 'editrules':{if(ui.modal&&ui.modal.kind!=='rules')pushBack();openModal('rules');break;}
+    case 'editrules':{if(!ui.modal&&screen==='game'&&G&&G.mode==='online')useRules('rulesF');if(ui.modal&&ui.modal.kind!=='rules')pushBack();openModal('rules');break;}
     case 'pladd':{const m=ui.modal;syncPlayers(m);if(m.players.length<6)m.players.push({kind:'human',name:''});renderModal();break;}
     case 'pladdbot':{const m=ui.modal;syncPlayers(m);if(m.players.length<6)m.players.push({kind:'cpu',char:nextChar(m.players)});renderModal();break;}
     case 'plchar':{const m=ui.modal;syncPlayers(m);const p=m.players[+d.i];if(p&&p.kind==='cpu')p.char=nextChar(m.players,p.char);renderModal();break;}
@@ -2677,7 +2688,7 @@ function act(el,d){
     case 'saveset':{const nm=($('setName').value||'').trim().slice(0,24);if(!nm){toast(t('setName'),true);break;}prefs.sets=(prefs.sets||[]).filter(s=>s.name!==nm);prefs.sets.unshift({name:myName()||null,rules:E.normRules(ui.draft)});prefs.sets=prefs.sets.slice(0,10);savePrefs();renderModal();break;}
     case 'loadset':{const s=prefs.sets[+d.i];if(s){ui.draft=E.normRules(s.rules);renderModal();}break;}
     case 'delset':prefs.sets.splice(+d.i,1);savePrefs();renderModal();break;
-    case 'userules':prefs.rules=E.normRules(ui.modal.rules);savePrefs();toast(t('rulesSaved'));closeModal();renderHome();break;
+    case 'userules':prefs.rules=E.normRules(ui.modal.rules);prefs.rulesCpu=prefs.rulesF=E.normRules(ui.modal.rules);savePrefs();toast(t('rulesSaved'));closeModal();renderHome();break;
     case 'scannow':{
       const v=$('scanV'),c=$('scanC');if(!v||!v.videoWidth){toast(t('scanNoCam'),true);break;}
       const img=SC.capture(v,c),res=SC.detect(img);
@@ -2752,7 +2763,9 @@ const okPortrait=id=>PORTRAITS.includes(id)||(PLUS_PORTRAITS.includes(id)&&(!PLU
 const PHOTO_KEY='jamb4-photo';
 function myPhoto(){try{return localStorage.getItem(PHOTO_KEY)||'';}catch(e){return '';}}
 const portraitSrc=id=>id==='photo'?myPhoto():ALL_PORTRAITS.includes(id)?`art/${id[0]==='p'?'plus':'regulars'}/${id.slice(1)}.webp`:'';
-function publicPortrait(){const d=acctOn()&&acctState(),a=d&&d.profile&&d.profile.avatar;return okPortrait(a)?a:(okPortrait(prefs.painted)?prefs.painted:(okPortrait(prefs.avatar)?prefs.avatar:''));}
+/* 13 Dec: nobody is a letter in a circle; until a player picks one, each device gets one of the twelve regulars at random */
+function dfltPortrait(){if(!PORTRAITS.includes(prefs.dflt)){prefs.dflt=PORTRAITS[Math.floor(Math.random()*PORTRAITS.length)];savePrefs();}return prefs.dflt;}
+function publicPortrait(){const d=acctOn()&&acctState(),a=d&&d.profile&&d.profile.avatar;return okPortrait(a)?a:(okPortrait(prefs.painted)?prefs.painted:(okPortrait(prefs.avatar)?prefs.avatar:dfltPortrait()));}
 function myPortrait(){return prefs.avatar==='photo'&&myPhoto()?'photo':publicPortrait();}
 function loadImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im);};im.onerror=e=>{URL.revokeObjectURL(u);rej(e);};im.src=u;});}
 async function takePhoto(f){
@@ -3281,7 +3294,8 @@ async function frAct(d){
    with who is in the café, and invites from a friend's row: a game now, a duel, today's Daily, a friends' table ---------- */
 function frFab(){
   let el=$('frfab');
-  const show=!!(C&&C.available())&&screen==='home'&&(!ui.modal||(isPage(ui.modal.kind)&&!['prijatelji','prIn','frpanel'].includes(ui.modal.kind)));
+  /* on the home menu and the pages about playing with others only (13 Dec: on settings, records and the rest it covered switches and text) */
+  const show=!!(C&&C.available())&&screen==='home'&&(!ui.modal||['friends','online','stoli','duel','dvoboji'].includes(ui.modal.kind));
   if(!show){if(el)el.hidden=true;return;}
   if(!el){el=document.createElement('button');el.type='button';el.id='frfab';el.className='frfab';el.dataset.act='frpanel';document.body.appendChild(el);}
   const d=acctOn()&&frData(),here=d?d.friends.filter(f=>f.here):[],asks=d?d.asks.length:0,inv=d?frOpenInvites(d).length:0;
@@ -3290,6 +3304,18 @@ function frFab(){
   el.innerHTML=`<span class="fabin">${faces?`<span class="fabfaces n${Math.min(here.length,2)}">${faces}</span>`:ICON.friends}</span>`+(here.length?`<i class="fabhere"><i class="frdot" aria-hidden="true"></i>${here.length}</i>`:'')+(asks+inv?`<i class="fabbadge">${asks+inv}</i>`:'');
   el.setAttribute('aria-label',t('frTitle')+(here.length?' · '+t('frHereN',{n:here.length}):'')+(asks+inv?' · '+(asks+inv):''));
   el.hidden=false;
+  if(!frFab.wired){frFab.wired=true;fabScroll();}
+}
+/* the bubble steps aside while the page scrolls down, so nothing stays under it, and comes back on the way up or when scrolling stops */
+function fabScroll(){
+  let last=new WeakMap(),t0=0;
+  document.addEventListener('scroll',e=>{
+    const el=$('frfab');if(!el||el.hidden)return;
+    const sc=e.target===document?document.scrollingElement:e.target;if(!sc||typeof sc.scrollTop!=='number')return;
+    const y=sc.scrollTop,py=last.get(sc)||0;last.set(sc,y);
+    if(y>py+4)el.classList.add('away');else if(y<py-4)el.classList.remove('away');
+    clearTimeout(t0);t0=setTimeout(()=>el.classList.remove('away'),1200);
+  },{capture:true,passive:true});
 }
 /* invites for me that wait in the panel (a duel, the Daily, a table); a game call is answered on its card */
 const frOpenInvites=d=>(d&&d.invites||[]).filter(x=>x.kind&&x.kind!=='game'&&!(ui.frDone||{})[x.id]);
@@ -3440,19 +3466,19 @@ async function fbAct(d){
   m.busy=false;if(ui.modal===m)renderModal();
 }
 /* the testers' four weeks, from the public start */
-const TEST_START='2026-11-30',TEST_END='2026-12-27';   /* four weeks, Monday to Sunday; testers' Plus starts on 14 Dec (the gift code's own date) */
+const TEST_START='2026-11-30',TEST_END='2026-12-20',TEST_WEEKS=3;   /* three weeks, Monday to Sunday (shortened from four on 13 Dec); testers' Plus starts on 14 Dec (the gift code's own date) */
 /* a tester: given Plus by a gift link (it may start later, in the third week), or, before the sale, anyone with Plus */
 const testerOn=()=>{const p=plusOf();return !!(p&&(p.gift||(p.plus&&!PLUS_LIVE)))&&E.localDay()<=TEST_END;};
 const testEndLabel=()=>{const d=new Date(TEST_END+'T12:00:00');return prefs.lang==='en'?d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]:d.getDate()+'. '+(d.getMonth()+1)+'.';};
-function testWeek(){const d=Math.floor((Date.parse(E.localDay()+'T12:00:00')-Date.parse(TEST_START+'T12:00:00'))/864e5);return d<0?0:Math.min(4,Math.floor(d/7)+1);}
+function testWeek(){const d=Math.floor((Date.parse(E.localDay()+'T12:00:00')-Date.parse(TEST_START+'T12:00:00'))/864e5);return d<0?0:Math.min(TEST_WEEKS,Math.floor(d/7)+1);}
 function testersHTML(){
   const w=testWeek(),loc=prefs.lang==='en'?'en-GB':prefs.lang;
   const dd=k=>{const x=new Date(Date.parse(TEST_START+'T12:00:00')+k*864e5);try{return x.toLocaleDateString(loc,{day:'numeric',month:'short'});}catch(e){return x.getDate()+'.'+(x.getMonth()+1)+'.';}};
   let h=head(t('tsTitle'))+`<p class="fine">${esc(t('tsLead'))}</p>`;
-  for(let i=1;i<=4;i++){
+  for(let i=1;i<=TEST_WEEKS;i++){
     const open=i===Math.max(1,w);
     h+=`<details class="tsweek"${open?' open':''}><summary><b>${esc(t('tsWeek',{n:i}))}</b><small>${esc(dd((i-1)*7))} – ${esc(dd(i*7-1))}</small>${i===w?`<i class="tsnow">${esc(t('tsNow'))}</i>`:''}</summary>
-      <ul>${t('tsW'+i).split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
+      <ul>${(i===TEST_WEEKS?t('tsW'+i).split('|').concat(t('tsW4').split('|').slice(-1)):t('tsW'+i).split('|')).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
   }
   return h+`<button type="button" class="btnRed" data-act="open" data-k="dojam">${esc(t('fbTitle'))}</button>`;
 }
