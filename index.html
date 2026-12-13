@@ -148,6 +148,10 @@ button{cursor:pointer}
 .drow .date{font:italic 500 15px var(--f-ui);color:var(--muted);white-space:nowrap}
 .menu .minidice{gap:8px;padding:0 2px}
 .menu .mdie{width:44px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28));box-shadow:none}
+/* today's dice not here yet (slow or no connection): five dice waiting, not an empty gap */
+.mdie.q{display:grid;place-items:center;background:#F1E8D6;border:1.5px dashed #CDB98F;box-sizing:border-box;color:#B39A6A;font:700 20px/1 var(--f-serif);filter:none}
+.minidice.wait{animation:qwait 1.6s ease-in-out infinite alternate}@keyframes qwait{from{opacity:.65}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.minidice.wait{animation:none}}
 .menu .mdie img.dface{object-fit:contain}
 .menu .btnRed{min-height:52px;border-radius:12px;font:800 20px var(--f-ui);box-shadow:0 4px 0 var(--cloth-lo),inset 0 1px 0 rgba(255,255,255,.18)}
 .menu .btnRed:active{box-shadow:0 1px 0 var(--cloth-lo)}
@@ -1182,6 +1186,12 @@ input,textarea,[contenteditable],.ftcode b,.linkbox{-webkit-user-select:text;use
 .bubbleRow.over{position:relative;height:0;margin:0;z-index:25;display:block}
 .bubbleRow.over .bubble{position:absolute;top:6px;left:0;max-width:min(300px,calc(100% - 8px));border-radius:16px;font-size:19px;box-shadow:0 4px 0 #D9CBAE,0 10px 18px -8px rgba(0,0,0,.55)}
 .bubbleRow.over .bubble::before{content:"";position:absolute;top:-7px;left:var(--tail,24px);margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#FBF8F1}
+/* 13 Dec: on phones the bubble sits at the top of the tray, with the speaker's face, tail pointing up to the seat line */
+#tray{position:relative}
+.bubbleRow.over.intray{position:absolute;top:2px;left:10px;right:10px;height:0;z-index:30}
+.bubbleRow.over.intray .bubble{top:0;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;font-size:18px}
+.bubbleRow.over.intray .bubble::before{display:none}
+.bubble .bface{flex:none;width:30px;height:30px}
 /* looking at someone else's sheet */
 .peekbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;padding:6px 6px 6px 14px;border-radius:12px;background:rgba(246,238,220,.12);color:var(--cream);font:600 14px var(--f-ui)}
 .peekbar .sbtn{background:var(--cream);color:var(--text);flex:none}
@@ -1249,6 +1259,8 @@ input,textarea,[contenteditable],.ftcode b,.linkbox{-webkit-user-select:text;use
 .frasks{display:block;width:100%;margin:4px 0 8px;padding:10px 12px;border:0;border-radius:10px;background:rgba(194,90,60,.12);color:var(--terra,#C25A3C);font:700 14.5px var(--f-ui);text-align:left;cursor:pointer}
 body.atTable .frfab{display:none}
 body:has(.frfab:not([hidden])) .homeIn{padding-bottom:72px}
+body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.frfab{transition:translate .25s ease,opacity .25s ease}.frfab.away{translate:0 110px;opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1277,15 +1289,15 @@ body:has(.frfab:not([hidden])) .homeIn{padding-bottom:72px}
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1310"></script>
-<script src="ai.js?v=1310"></script>
-<script src="i18n.js?v=1310"></script>
-<script src="audio.js?v=1310"></script>
-<script src="music.js?v=1310"></script>
-<script src="fx.js?v=1310"></script>
-<script src="scan.js?v=1310"></script>
-<script src="vendor/supabase.js?v=1310" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1310"></script>
-<script src="app.js?v=1310"></script>
+<script src="engine.js?v=1320"></script>
+<script src="ai.js?v=1320"></script>
+<script src="i18n.js?v=1320"></script>
+<script src="audio.js?v=1320"></script>
+<script src="music.js?v=1320"></script>
+<script src="fx.js?v=1320"></script>
+<script src="scan.js?v=1320"></script>
+<script src="vendor/supabase.js?v=1320" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1320"></script>
+<script src="app.js?v=1320"></script>
 </body>
 </html>

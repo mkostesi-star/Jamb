@@ -171,7 +171,8 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await home(a);
     ok(await a.$('[data-act=open][data-k=testeri]')!==null,'before launch, an account with Plus sees the testers\' guide on the menu');
     await a.click('[data-act=open][data-k=testeri]');await waitKind(a,'testeri');
-    ok((await a.$$('.tsweek')).length===4&&(await a.$$('.tsweek[open]')).length===1,'four weeks, one open');
+    ok((await a.$$('.tsweek')).length===3&&(await a.$$('.tsweek[open]')).length===1,'three weeks (shortened on 13 Dec), one open');
+    ok(await a.$eval('.tsweek:last-of-type ul',e=>e.children.length>=4),'the last week also asks for the last word');
     await shot(a,'f17_testers');
     await home(i);ok(await i.$('[data-act=open][data-k=testeri]')===null&&await i.$('[data-act=open][data-k=dojam]')!==null,'Ivo, without Plus, sees feedback but not the testers\' guide');
     // ---- 8. the free game: no Plus anywhere; a tester whose (old) Plus date is later
