@@ -96,7 +96,7 @@ function saveGame(meta){
   if(!G)return;
   G.updated=Date.now();
   if(G.mode==='online'){if(onlineReady()){if(!meta||!G.pos)stampPos(G);G.rev=(G.rev||0)+1;saveOnline();sendState();}}
-  else store.set(SLOT+G.mode,JSON.stringify(G));
+  else store.set(SLOT+(G.slot||G.mode),JSON.stringify(G));
 }
 const cur=()=>G.players[G.current];
 const isBot=i=>G.players[i]&&G.players[i].kind==='cpu';
@@ -1014,7 +1014,7 @@ function finishStats(g){
 }
 function openGame(g){
   cancelBot();
-  if(g.mode!=='online'&&g.mode!=='puzzle'&&!g.over&&!(g.log&&g.log.length)){const old=loadSlot(g.mode);if(old&&old.id!==g.id&&!old.over&&progress(old)>0)countQuit(old);}
+  if(g.mode!=='online'&&g.mode!=='puzzle'&&!g.over&&!(g.log&&g.log.length)){const old=loadSlot(g.slot||g.mode);if(old&&old.id!==g.id&&!old.over&&progress(old)>0)countQuit(old);}
   if(g.mode==='puzzle')weekMark();else played(g);
   if(G&&G.mode==='online'&&g.mode!=='online'){destroyPeer();online=null;}
   if(g.mode!=='online'&&g.mode!=='puzzle'&&!g.over&&!(g.log&&g.log.length))countStart(g);
@@ -1031,7 +1031,7 @@ function goHome(){
   cancelBot();A.rattleStop();
   if(G){
     if(G.mode==='online'){if(G.over)clearOnline();else saveOnline();destroyPeer();online=null;net.state='idle';}
-    else if(G.over)clearSlot(G.mode);else saveGame();
+    else if(G.over)clearSlot(G.slot||G.mode);else saveGame();
   }
   closeModal();showScreen('home');
 }
@@ -1040,7 +1040,7 @@ function endSaved(m){
   if(m==='online'){clearOnline();if(G&&G.mode==='online'){destroyPeer();online=null;}}
   else clearSlot(m);
   ui.endAsk=null;
-  if(screen==='game'&&G&&G.mode===m){G=null;closeModal();showScreen('home');}else renderHome();
+  if(screen==='game'&&G&&(G.slot||G.mode)===m){G=null;closeModal();showScreen('home');}else renderHome();
 }
 function resumeSaved(m){
   if(m==='online'){const s=loadOnline();if(s)resumeOnline(s);return;}
@@ -1056,7 +1056,7 @@ function rematch(){
     cancelBot();for(const k of Object.keys(G))delete G[k];Object.assign(G,g);   /* same game object, so the other phones' moves keep landing in it */
     ui.view=st;ui.sel=null;ui.just=null;saveGame();closeModal();render();if(online&&online.host)countStart(G);maybeBot();return;
   }
-  const g=makeGame(G.mode,G.rules,plist,{timer:G.timer||null});g.starter=st;g.current=st;g.view=st;startClock(g);
+  const g=makeGame(G.mode,G.rules,plist,Object.assign({timer:G.timer||null},G.camp?{camp:G.camp,slot:G.slot}:{}));g.starter=st;g.current=st;g.view=st;startClock(g);
   openGame(g);
 }
 
@@ -1116,6 +1116,7 @@ function rulesBrief(r){
 }
 function modeLabel(g,code){
   if(!g)return t('mOnline',{code:code||''});
+  if(g.camp&&CAMPS[g.camp.id])return t(CAMPS[g.camp.id].title)+' · '+t('cpChapter',{n:g.camp.ch+1});
   if(g.mode==='cpu'){return t('mCpu',{name:g.players.filter(p=>p.kind==='cpu').map(p=>(CHARS[p.char]||CHARS.profesor).name).join(', ')});}
   if(g.mode==='online')return t('mOnline',{code:g.code||code||''});
   if(g.mode==='dailyp')return t('practiceTag')+' · '+dateLabel(g.daily.day);
@@ -1126,11 +1127,11 @@ function dateLabel(day){
   try{const [y,m,d]=day.split('-').map(Number);return new Intl.DateTimeFormat(I.locale(prefs.lang),{weekday:'short',day:'numeric',month:'short'}).format(new Date(y,m-1,d));}catch(e){return day;}
 }
 
-/* ---------- v14: the café's extras. Stamps for things done, the ladder of the five computer players, the first game
+/* ---------- v14: the café's extras. Stamps for things done, the stories (Ema's homework), the first game
    with the Professor (he shows each move) and the puzzle of the week. All kept with the player's own stats on the phone. ---------- */
-const STAMPS=['first','jamb','bonus','clean','daily','streak7','friends','student','puzzle','prof','ladder','regular'];
+const STAMPS=['first','jamb','bonus','clean','daily','streak7','friends','student','puzzle','prof','campaign','regular'];
 /* a short mark inside each stamp, in the sheet's serif; the painted icons come with the brand work */
-const STAMP_MARK={first:'1',jamb:'J',bonus:'+30',clean:'0̸',daily:'D',streak7:'7',friends:'2+',student:'P',puzzle:'?',prof:'Pr',ladder:'5/5',regular:'50'};
+const STAMP_MARK={first:'1',jamb:'J',bonus:'+30',clean:'0̸',daily:'D',streak7:'7',friends:'2+',student:'P',puzzle:'?',prof:'Pr',campaign:'A',regular:'50'};
 const stampOf=id=>!!(stats.stamps&&stats.stamps[id]);
 function giveStamp(id,g){
   stats.stamps=stats.stamps||{};if(stats.stamps[id])return;
@@ -1158,31 +1159,80 @@ function stampsAfter(g,me){
     stats.beat=stats.beat||{};
     g.players.forEach(p=>{
       if(p.kind!=='cpu'||!CHARS[p.char]||stats.beat[p.char]||my<=E.total(rules,p.sheet))return;
-      stats.beat[p.char]=E.localDay();g.newRung=(g.newRung||[]).concat(p.char);
+      stats.beat[p.char]=E.localDay();
       if(C)C.stats([['feat','beat-'+p.char,1]]);
     });
     if(stats.beat.profesor)giveStamp('prof',g);
-    if(CHAR_ORDER.every(k=>stats.beat[k]))giveStamp('ladder',g);
+    campAfter(g,my);
+    if(stats.camp&&stats.camp.ema&&stats.camp.ema.done)giveStamp('campaign',g);
   }
   if((stats.played||0)>=50)giveStamp('regular',g);
 }
-/* the ladder: the five at the café, from Ema to the Professor; a first win against each lights their face */
-const beaten=k=>!!(stats.beat&&stats.beat[k]);
-const ladderN=()=>CHAR_ORDER.filter(beaten).length;
-const ladderNext=()=>CHAR_ORDER.find(k=>!beaten(k))||null;
-function ladderFaces(cls){
-  const nx=ladderNext();
-  return CHAR_ORDER.map(k=>`<span class="cmini rung${beaten(k)?' on':''}${k===nx&&ladderN()?' next':''}${cls?' '+cls:''}" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
+/* Stories (v14): a light story told in five games, one chapter at a time, each against one of the five at the café, with
+   its own rules and the wins it takes. The first story is Ema's homework, ending with the Professor's exam. Later stories
+   can bring new people at the same five levels. Progress lives with the player's stats: stats.camp[id]={ch,w,done}. */
+const CAMPS={ema:{title:'cpTitle',ch:[
+  {who:'ema',wins:1,rules:{cols:['free']}},
+  {who:'nono',wins:2,rules:{cols:['down','free']}},
+  {who:'mira',wins:2,rules:{cols:['free']}},
+  {who:'joza',wins:1,rules:{cols:['free','ann']}},
+  {who:'profesor',wins:1,rules:{}}]}};
+function campState(id){stats.camp=stats.camp||{};return stats.camp[id]||(stats.camp[id]={ch:0,w:0,done:null});}
+function startCamp(id,ci){
+  const c=CAMPS[id],st=campState(id);if(!c)return;
+  ci=Math.min(ci==null?st.ch:ci,st.done?c.ch.length-1:st.ch);
+  const ch=c.ch[ci];
+  const g=makeGame('cpu',ch.rules,[{name:myName()||null,kind:'human'},{kind:'cpu',char:ch.who}],{camp:{id,ch:ci},slot:'camp'});
+  if(C)C.stats([['feat','camp-'+id+(ci+1),1]]);
+  openGame(g);
 }
-function ladderLine(){const nx=ladderNext();return t('ladN',{n:ladderN()})+' '+(nx?t('ladNext',{name:CHARS[nx].name}):t('ladAll'));}
-function ladderSlip(g){
-  if(g.mode!=='cpu'||g.guided)return '';
-  const nw=(g.newRung||[]).map(k=>`<p class="lnew">${esc(t('ladNew',{name:CHARS[k].name}))}</p>`).join('');
-  return `<div class="slip ladder"><div class="faces" aria-hidden="true">${ladderFaces()}</div>${nw}<p>${esc(ladderLine())}</p></div>`;
+/* a finished story game: a win counts toward its chapter, when it is the chapter the player is on */
+function campAfter(g,my){
+  const k=g.camp;if(!k||!CAMPS[k.id])return;
+  const c=CAMPS[k.id],st=campState(k.id),ch=c.ch[k.ch],bot=g.players.find(p=>p.kind==='cpu');
+  const won=!!bot&&my>E.total(g.rules,bot.sheet);
+  g.campRes={won,adv:false,end:false};
+  if(st.done||k.ch!==st.ch||!won)return;
+  st.w++;
+  if(st.w>=ch.wins){
+    st.ch++;st.w=0;g.campRes.adv=true;
+    if(st.ch>=c.ch.length){st.ch=c.ch.length-1;st.done=E.localDay();g.campRes.end=true;if(C)C.stats([['feat','camp-'+k.id+'-end',1]]);}
+  }
+}
+function campLine(id){
+  const c=CAMPS[id],st=campState(id);
+  if(st.done)return t('cpDoneLine');
+  if(!st.ch&&!st.w)return t('cpLine');
+  return t('cpProg',{n:st.ch+1,title:t('cp'+(st.ch+1)+'t')});
+}
+function campPageHTML(id){
+  const c=CAMPS[id],st=campState(id);
+  let h=head(t(c.title))+`<p class="cpintro">${esc(t('cpIntro'))}</p><ol class="chapters">`;
+  c.ch.forEach((ch,i)=>{
+    const done=!!st.done||i<st.ch,now=!st.done&&i===st.ch,cls=done?'done':now?'now':'later';
+    h+=`<li class="chap ${cls}"><span class="cmini" style="--ring:${CHARS[ch.who].ring}" aria-hidden="true">${avatar(ch.who)}</span><div class="ctext">
+      <span class="cnum">${esc(t('cpChapter',{n:i+1}))}${done?` · ${esc(t('cpDone'))} ✓`:''}</span><b>${esc(t('cp'+(i+1)+'t'))}</b>
+      ${done||now?`<p>${esc(t('cp'+(i+1)))}</p><p class="fine">${esc(t('cpGoal',{n:ch.wins}))} · ${esc(rulesBrief(ch.rules))}${now&&ch.wins>1?` · ${esc(t('cpWins',{a:st.w,b:ch.wins}))}`:''}</p>`:`<p class="fine">${esc(t('cpLocked'))}</p>`}
+      ${now?`<button type="button" class="btnRed" data-act="campplay" data-id="${id}" data-ch="${i}">${esc(t('cpPlay'))}</button>`:done?`<button type="button" class="btnInk" data-act="campplay" data-id="${id}" data-ch="${i}">${esc(t('playAgain'))}</button>`:''}</div></li>`;
+  });
+  h+='</ol>';
+  if(st.done)h+=`<div class="slip cpend"><h3>${esc(t('cpEndT'))}</h3><p>${esc(t('cpEnd'))}</p></div>`;
+  return h;
+}
+function campSlip(g){
+  const k=g.camp,r=g.campRes;if(!k||!r)return '';
+  const c=CAMPS[k.id],st=campState(k.id),ch=c.ch[k.ch];
+  let p;
+  if(r.end)p=`<b>${esc(t('cpAdv'))}</b></p><p>${esc(t('cpEnd'))}`;
+  else if(r.adv)p=`<b>${esc(t('cpAdv'))}</b></p><p>${esc(t('cpChapter',{n:st.ch+1}))}: ${esc(t('cp'+(st.ch+1)+'t'))}`;
+  else if(r.won&&!st.done&&k.ch===st.ch)p=esc(t('cpOneMore'));
+  else if(!r.won)p=esc(t('cpAgain',{name:CHARS[ch.who].name}));
+  else p=esc(t('cpWins',{a:ch.wins,b:ch.wins}));
+  return `<div class="slip camp"><span class="cnum">${esc(t(c.title))} · ${esc(t('cpChapter',{n:k.ch+1}))}</span><p>${p}</p><button type="button" class="btnRed" data-act="open" data-k="camp">${esc(t('cpNext'))}</button></div>`;
 }
 function stampsSlip(g){
   const n=g.newStamps||[];if(!n.length)return '';
-  return `<div class="slip newst"><h3>${esc(t('stNew'))}</h3><div class="stamps">${n.map(stampHTML).join('')}</div><button type="button" class="lnk" data-act="open" data-k="records">${esc(t('stSee'))}</button></div>`;
+  return `<div class="slip newst"><h3>${esc(t('stNew'))}</h3><div class="stamps">${n.map(stampHTML).join('')}</div><button type="button" class="btnInk" data-act="open" data-k="records">${esc(t('stSee'))}</button></div>`;
 }
 
 /* the first game with the Professor: Quick rules, one column. He plays gently (as Ema would), and after each of the
@@ -1340,7 +1390,7 @@ function renderHome(){
   setTimeout(frFab,0);
   const d=dailyToday(),res=stats.daily.results[d.day];
   const items=[];
-  for(const m of ['cpu','pp','duel','table','daily','dailyp']){
+  for(const m of ['cpu','camp','pp','duel','table','daily','dailyp']){
     const g=loadSlot(m);if(!g||g.over||progress(g)===0)continue;
     if(m==='dailyp'&&plusLocked())continue;
     if(m==='daily'&&(!g.daily||g.daily.day!==d.day))continue;
@@ -1372,7 +1422,7 @@ function renderHome(){
       <button type="button" class="btnRed" data-act="daily">${esc(inprog?t('dailyResume'):t('dailyPlay'))}</button>
       <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}`;
   }
-  const faces=ladderFaces();
+  const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
   loadDuels();const news=duelNewsHTML();
   $('home').innerHTML=`
     <div class="hero">
@@ -1387,10 +1437,11 @@ function renderHome(){
       <section class="menu"><div class="menuIn">
         <div class="special">${daily}
         ${mline('puzzle',t('pzTitle'),pzDesc(),0,newTag('puzzle'))}
+        ${mline('camp',t('cpTitle'),campLine('ema'),0,newTag('camp')+`<span class="faces" aria-hidden="true">${CAMPS.ema.ch.map((c,i)=>`<span class="cmini${i<campState('ema').ch||campState('ema').done?' on':''}" style="--ring:${CHARS[c.who].ring}">${avatar(c.who)}</span>`).join('')}</span>`,'campline')}
         ${mline('stoli',t('ftTitle'),t('ftLine'),0)}</div>
         <h2 class="sec next">${esc(t('atTable'))}</h2>
         ${(stats.played||0)<3&&!stampOf('student')?mline('guided',t('gTitle'),t('gLine'),0,'','newp'):''}
-        ${mline('cpu',t('playChar'),ladderN()?t('cpuD')+' · '+t('ladShort',{n:ladderN()}):t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
+        ${mline('cpu',t('playChar'),t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
         ${mline('friends',t('friends'),t('friendsD'),bestOf(['pp','online','duel','table']))}
         <h2 class="sec next">${esc(t('menuSides'))}</h2>
         <div class="sides">
@@ -1874,7 +1925,7 @@ function renderModal(){
       m.chars=(m.chars||(Array.isArray(prefs.chars)&&prefs.chars.length?prefs.chars.filter(k=>CHARS[k]).slice(0,5):[m.ch||prefs.char])).filter(k=>!charLocked(k));
       if(!m.chars.length)m.chars=['ema'];
       const ch=m.focus||m.chars[m.chars.length-1],c=CHARS[ch];
-      h=head(t('playChar'))+`<p class="fine">${esc(t('pickOpp'))}</p><p class="ladline">${esc(ladderLine())}</p><div class="charpick">${CHAR_ORDER.map(k=>`<button type="button" data-act="setchar" data-ch="${k}" style="--ring:${CHARS[k].ring}" aria-pressed="${m.chars.includes(k)}"${charLocked(k)?' class="locked"':beaten(k)?' class="beat"':''} aria-label="${esc(CHARS[k].name)}${charLocked(k)?' · Plus':''}">${avatar(k)}${charLocked(k)?'<i class="pmark xs" aria-hidden="true">Plus</i>':''}</button>`).join('')}</div>
+      h=head(t('playChar'))+`<p class="fine">${esc(t('pickOpp'))}</p><div class="charpick">${CHAR_ORDER.map(k=>`<button type="button" data-act="setchar" data-ch="${k}" style="--ring:${CHARS[k].ring}" aria-pressed="${m.chars.includes(k)}"${charLocked(k)?' class="locked"':''} aria-label="${esc(CHARS[k].name)}${charLocked(k)?' · Plus':''}">${avatar(k)}${charLocked(k)?'<i class="pmark xs" aria-hidden="true">Plus</i>':''}</button>`).join('')}</div>
         <p class="fine" style="margin:2px 0 8px">${esc(t('oppCount',{n:m.chars.length,names:m.chars.map(k=>CHARS[k].name).join(', ')}))}</p>
         <div class="charcard" style="--ring:${c.ring}"><span class="cdisc">${avatar(ch)}</span><span><b>${esc(c.name)}</b><q>${esc(t('ch.'+ch+'.quote'))}</q><span style="display:block;margin-top:4px">${dots(AI.CHARACTERS[ch].level).replace(/rgba\(246,238,220,.25\)/g,'')}</span></span></div>
         ${nameField(nameVal)}
@@ -1945,6 +1996,7 @@ function renderModal(){
     case 'result':h=resultHTML();break;
     case 'records':h=recordsHTML();break;
     case 'puzzle':h=puzzleHTML(m.res||(G&&G.pzDone));break;
+    case 'camp':h=campPageHTML(m.id||'ema');break;
     case 'account':h=accountHTML(m);break;
     case 'plus':h=plusHTML(m);break;
     case 'wall':h=wallHTML();break;
@@ -2085,8 +2137,8 @@ function resultHTML(){
       if(acctOn())a+=`<p class="onwoodp">${esc(t('duelAuto'))}</p>`+(prefs.notif&&prefs.notif.duels?'':`<button type="button" class="lnk onwood ntask" data-act="ntduelask">${esc(t('ntAskDuel'))}</button>`);
     }
   }
-  if(G.guided)h+=`<div class="slip guided"><h3>${esc(t('gDoneT'))}</h3><p>${esc(t('gDoneD'))}</p><div class="btnRow"><button type="button" class="btnRed" style="margin-top:0" data-act="daily">${esc(t('daily'))}</button><button type="button" class="btnInk" style="margin-top:0" data-act="pickchar" data-ch="ema">${esc(CHARS.ema.name)}</button></div></div>`;
-  h+=stampsSlip(G)+ladderSlip(G);
+  if(G.guided)h+=`<div class="slip guided"><h3>${esc(t('gDoneT'))}</h3><p>${esc(t('gDoneD'))}</p><div class="btnRow"><button type="button" class="btnRed" style="margin-top:0" data-act="daily">${esc(t('daily'))}</button><button type="button" class="btnInk" style="margin-top:0" data-act="open" data-k="camp">${esc(t('cpTitle'))}</button></div></div>`;
+  h+=campSlip(G)+stampsSlip(G);
   let more=gameStatsHTML(G);
   G.players.forEach((p,i)=>{if(p.kind==='human'&&G.log.some(ev=>ev.p===i))more+=reviewHTML(i);});
   if(more)h+=`<div class="slip">${more}</div>`;
@@ -2201,7 +2253,7 @@ function recordsHTML(){
     <div class="pinlabel"><b>${esc(me)}</b><span>${esc(t('recGames'))}: ${games}${best?` · ${esc(t('menuBest',{s:fmt(best)}))}`:''}</span></div></div>`;
   const modes=['cpu','pp','online','duel','table','daily'],mt={cpu:t('playChar'),pp:t('modePP'),online:t('modeOnline'),duel:t('modeDuel'),table:t('modeTable'),daily:t('daily')};
   const wallBtn=`<button type="button" class="btnInk wallbtn" data-act="open" data-k="wall">${esc(t('wallTitle'))}</button>`;
-  h+=`<h3 class="corkh">${esc(t('stTitle'))} · ${stampCount()}/${STAMPS.length}</h3><div class="stamps card">${STAMPS.map(stampHTML).join('')}</div>`;
+  h+=`<h3 class="corkh">${esc(t('stmTitle'))} · ${stampCount()}/${STAMPS.length}</h3><div class="stamps card">${STAMPS.map(stampHTML).join('')}</div>`;
   if(!recs.length)return h+`<p class="pnote none">${esc(t('recNone'))}</p>${wallBtn}</div>`+(where?`<div class="slip">${where}</div>`:'');
   modes.forEach(m=>{
     const list=recs.filter(r=>r.mode===m).sort((a,b)=>(b.best?b.best.s:0)-(a.best?a.best.s:0));if(!list.length)return;
@@ -2828,6 +2880,7 @@ function act(el,d){
       else if(k==='rules')openModal('rules');
       else if(k==='puzzle'){prefs.seenNew=Object.assign({},prefs.seenNew,{puzzle:1});savePrefs();if(!ui.pzBusy)startPuzzle();}
       else if(k==='guided')startGuided();
+      else if(k==='camp'){prefs.seenNew=Object.assign({},prefs.seenNew,{camp:1});savePrefs();openModal('camp',{id:'ema'});}
       else{
         openModal(k);
         if((k==='records'||k==='account')&&cloud.uid&&(!cloud.state||Date.now()-cloud.state.at>60000))syncCloud();
@@ -2898,6 +2951,7 @@ function act(el,d){
     case 'guestpick':toast(t('guestPicD'));{const b=$('panel').querySelector('.gbtn,[data-act="signin"]');if(b){try{b.scrollIntoView({behavior:'smooth',block:'center'});b.focus({preventScroll:true});}catch(e){}}}break;
     case 'newsok':prefs.seen14=true;savePrefs();renderHome();break;
     case 'pzshow':openModal('puzzle');break;
+    case 'campplay':startCamp(d.id,+d.ch);break;
     case 'nudgeno':prefs.nudged=true;savePrefs();renderHome();break;
     case 'pref':{const k=d.k;prefs[k]=!prefs[k];savePrefs();applyAudio();if(k==='shake'){ui.motionAsked=false;if(prefs.shake)askMotion();else A.motion.stop();}if(k==='sound'&&prefs.sound)A.tap();renderModal();break;}
     case 'setlang':prefs.lang=d.v;savePrefs();notifRefresh(true);document.documentElement.lang=I.locale(prefs.lang);closeModal();if(screen==='home')renderHome();else render();break;
