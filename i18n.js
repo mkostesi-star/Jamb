@@ -86,7 +86,7 @@ startOnline:'Start a two-phone game',orJoin:'Or join with a code',codeLabel:'Cod
 D.hr={
 player:'Igrač {n}',tagline:'pet kocaka, tri bacanja, jedan stol',language:'Jezik',settings:'Postavke',
 daily:'Dnevni Jamb',dailyTitle:'Iste kocke za sve danas.',dailyPlay:'Igraj današnje kocke',dailyResume:'Nastavi današnju igru',
-dailyHow:'Jedan stupac, oko pet minuta',dailyDone:'Danas: {s} bodova',profScore:'Profesor: {s}',streak:'{n} dana zaredom',
+dailyHow:'Jedan stupac, oko pet minuta',dailyDone:'Danas: {s} {s|bod|boda|bodova}',profScore:'Profesor: {s}',streak:'{n} dana zaredom',
 dailyNext:'Nove kocke sutra',seeReceipt:'Pogledaj račun',dailySame:'iste kocke za sve',streakShort:'Niz',shareResult:'Podijeli rezultat',
 continue:'Nastavi',end:'Završi',endQ:'Završiti ovu igru?',endYes:'Završi igru',keep:'Zadrži',turnOf:'Potez {a} od {b}',waitingPhone:'Čeka se drugi mobitel',
 atTable:'Tko sjedi za stolom',moreWays:'Drugi načini igre',
@@ -167,7 +167,7 @@ startOnline:'Započni igru na dva mobitela',orJoin:'Ili se pridruži kodom',code
 D.sr=Object.assign({},D.hr,{
 player:'Igrač {n}',tagline:'pet kockica, tri bacanja, jedan sto',language:'Jezik',settings:'Podešavanja',
 daily:'Dnevni Jamb',dailyTitle:'Iste kockice za sve danas.',dailyPlay:'Igraj današnje kockice',dailyResume:'Nastavi današnju igru',dailyHow:'Jedna kolona, oko pet minuta',
-dailyDone:'Danas: {s} poena',dailyNext:'Nove kockice sutra',seeReceipt:'Pogledaj račun',dailySame:'iste kockice za sve',streakShort:'Niz',shareResult:'Podeli rezultat',
+dailyDone:'Danas: {s} {s|poen|poena|poena}',dailyNext:'Nove kockice sutra',seeReceipt:'Pogledaj račun',dailySame:'iste kockice za sve',streakShort:'Niz',shareResult:'Podeli rezultat',
 endQ:'Završiti ovu igru?',turnOf:'Potez {a} od {b}',waitingPhone:'Čeka se drugi telefon',atTable:'Ko sedi za stolom',moreWays:'Drugi načini igre',
 modeDuel:'Duel sa prijateljem',modeDuelD:'Iste kockice za oboje. Pobeđuje bolji.',modePP:'Jedan telefon',modePPD:'Dva do šest igrača, jedan telefon',
 modeOnline:'Dva telefona',modeOnlineD:'Uživo, svako na svom telefonu',modeTable:'Prave kockice',modeTableD:'Bacaj za stolom, dodirni ili skeniraj rezultat',
@@ -260,7 +260,7 @@ startOnline:'Počni igru na dva telefona',
 D.sl={
 player:'Igralec {n}',tagline:'pet kock, trije meti, ena miza',language:'Jezik',settings:'Nastavitve',
 daily:'Dnevni Jamb',dailyTitle:'Danes iste kocke za vse.',dailyPlay:'Igraj današnje kocke',dailyResume:'Nadaljuj današnjo igro',
-dailyHow:'En stolpec, približno pet minut',dailyDone:'Danes: {s} točk',profScore:'Profesor: {s}',streak:'{n} dni zapored',
+dailyHow:'En stolpec, približno pet minut',dailyDone:'Danes: {s} {s|točka|točki|točke|točk}',profScore:'Profesor: {s}',streak:'{n} dni zapored',
 dailyNext:'Nove kocke jutri',seeReceipt:'Poglej račun',dailySame:'iste kocke za vse',streakShort:'Niz',shareResult:'Deli rezultat',
 continue:'Nadaljuj',end:'Končaj',endQ:'Končam to igro?',endYes:'Končaj igro',keep:'Obdrži',turnOf:'Poteza {a} od {b}',waitingPhone:'Čakam na drugi telefon',
 atTable:'Kdo sedi za mizo',moreWays:'Drugi načini igre',
@@ -420,7 +420,7 @@ startOnline:'Почни игра на два телефона',orJoin:'Или п
 D.de={
 player:'Spieler {n}',tagline:'fünf Würfel, drei Würfe, ein Tisch',language:'Sprache',settings:'Einstellungen',
 daily:'Tages-Jamb',dailyTitle:'Heute dieselben Würfel für alle.',dailyPlay:'Heutige Würfel spielen',dailyResume:'Heutiges Spiel fortsetzen',
-dailyHow:'Eine Spalte, etwa fünf Minuten',dailyDone:'Heute: {s} Punkte',profScore:'Profesor: {s}',streak:'{n} Tage in Folge',
+dailyHow:'Eine Spalte, etwa fünf Minuten',dailyDone:'Heute: {s} {s|Punkt|Punkte}',profScore:'Profesor: {s}',streak:'{n} Tage in Folge',
 dailyNext:'Neue Würfel morgen',seeReceipt:'Beleg ansehen',dailySame:'dieselben Würfel für alle',streakShort:'Serie',shareResult:'Ergebnis teilen',
 continue:'Weiter',end:'Beenden',endQ:'Dieses Spiel beenden?',endYes:'Spiel beenden',keep:'Behalten',turnOf:'Zug {a} von {b}',waitingPhone:'Warte auf das andere Handy',
 atTable:'Wer sitzt am Tisch',moreWays:'Weitere Spielarten',
@@ -611,7 +611,7 @@ Object.assign(D['bs'],{"stTitle": "Statistika igre", "stJambs": "Jambovi", "stZe
 
 /* v6.5: Daily card by date ("Dice of the day"), sheet sizes Fit / Large / Huge, shorter labels that fit, Grandpa's new names. */
 const V65={
-en:{dailyTitle:'Dice of the day',dailyPlay:'Play',dailyResume:'Continue',dailyDone:'Today: {s} points',seeReceipt:'See result',
+en:{dailyTitle:'Dice of the day',dailyPlay:'Play',dailyResume:'Continue',dailyDone:'Today: {s} {s|point|points}',seeReceipt:'See result',
   zFit:'Fit',zLarge:'Large',zHuge:'Huge',installShort:'Install',tOff:'Off',addPlayer:'Player',addComputer:'Computer','ch.nono.name':'Grandpa Gus','ch.nono.mono':'GG'},
 hr:{dailyTitle:'Kocke dana',dailyPlay:'Igraj',dailyResume:'Nastavi',seeReceipt:'Pogledaj rezultat',
   zFit:'Cijeli',zLarge:'Veći',zHuge:'Najveći',installShort:'Instaliraj',tOff:'Bez',addPlayer:'Igrač',addComputer:'Računalo',startOnline:'Pokreni igru','ch.nono.name':'Djed Ivo','ch.nono.mono':'DI'},
@@ -1214,10 +1214,10 @@ for(const l in FREE13)if(D[l])Object.assign(D[l],FREE13[l]);
 /* v14.0: puzzle of the week, the ladder, stamps, the first game with the Professor, the guest portrait, "New at the café" */
 const V14={
 en:{pzTitle:'Puzzle of the week',pzLine:'One position, last roll. Where would the Professor write? New every Monday.',
-  pzDoneBest:'Solved: the Professor agrees. A new one on Monday.',pzDoneOff:'Answered: {n} points from the best. A new one on Monday.',
+  pzDoneBest:'Solved: the Professor agrees. A new one on Monday.',pzDoneOff:'Answered: {n} {n|point|points} from the best. A new one on Monday.',
   pzBanner:'Puzzle of the week. The last roll is done: where do you write it?',pzHint:'Pick the box you would write in.',
   pzYou:'Your move: {s} in {row}, column {col}.',pzBest:'Spot on. The Professor picks the same box.',pzProf:'The Professor writes {s} in {row}, column {col}.',
-  pzLoss:'Over the rest of the game your move costs about {n} points, on average.',pzNext:'A new puzzle comes every Monday.',pzSee:'See the answer',pzSheet:'Look at the sheet',
+  pzLoss:'Over the rest of the game your move costs about {n} {n|point|points}, on average.',pzNext:'A new puzzle comes every Monday.',pzSee:'See the answer',pzSheet:'Look at the sheet',
   gTitle:'First game with the Professor',gLine:'New to Jamb? A short game with one column, and the Professor shows you each move.',
   gHello:'Let\'s play one column together. After each roll I\'ll say what I would do, and the box I would pick lights up.',
   gSay:'My advice: {what}.',gfBetter:'Not bad. I would have gone for: {what}.',gfGood:['Good choice.','That\'s what I would do.','Well played.','Exactly right.'],
@@ -1233,10 +1233,10 @@ en:{pzTitle:'Puzzle of the week',pzLine:'One position, last roll. Where would th
   newT:'New at the café',newD:'Puzzle of the week, under the Daily|Up the ladder: beat the café\'s five, one by one|Stamps for what you have done, on your Records|A first game with the Professor, in How to play',
   newWord:'New',guestPic:'Guest',guestPicD:'Sign in and pick your own portrait.'},
 hr:{pzTitle:'Zagonetka tjedna',pzLine:'Jedna pozicija, zadnje bacanje. Gdje bi Profesor upisao? Nova svakog ponedjeljka.',
-  pzDoneBest:'Riješeno: Profesor se slaže. Nova u ponedjeljak.',pzDoneOff:'Odgovoreno: {n} bodova od najboljeg. Nova u ponedjeljak.',
+  pzDoneBest:'Riješeno: Profesor se slaže. Nova u ponedjeljak.',pzDoneOff:'Odgovoreno: {n} {n|bod|boda|bodova} od najboljeg. Nova u ponedjeljak.',
   pzBanner:'Zagonetka tjedna. Zadnje bacanje je gotovo: gdje ga upisuješ?',pzHint:'Odaberi polje za upis.',
   pzYou:'Tvoj potez: {s} u {row}, stupac {col}.',pzBest:'Točno. Profesor bira isto polje.',pzProf:'Profesor upisuje {s} u {row}, stupac {col}.',
-  pzLoss:'Do kraja igre tvoj potez u prosjeku košta oko {n} bodova.',pzNext:'Nova zagonetka stiže svakog ponedjeljka.',pzSee:'Pogledaj odgovor',pzSheet:'Pogledaj listić',
+  pzLoss:'Do kraja igre tvoj potez u prosjeku košta oko {n} {n|bod|boda|bodova}.',pzNext:'Nova zagonetka stiže svakog ponedjeljka.',pzSee:'Pogledaj odgovor',pzSheet:'Pogledaj listić',
   gTitle:'Prva igra s Profesorom',gLine:'Tek počinješ s Jambom? Kratka igra s jednim stupcem, a Profesor pokazuje svaki potez.',
   gHello:'Igrajmo zajedno jedan stupac. Nakon svakog bacanja reći ću što bih ja napravio, a polje koje bih odabrao zasvijetli.',
   gSay:'Moj savjet: {what}.',gfBetter:'Nije loše. Ja bih ovako: {what}.',gfGood:['Dobar izbor.','I ja bih tako.','Dobro odigrano.','Točno tako.'],
@@ -1252,10 +1252,10 @@ hr:{pzTitle:'Zagonetka tjedna',pzLine:'Jedna pozicija, zadnje bacanje. Gdje bi P
   newT:'Novo u kafiću',newD:'Zagonetka tjedna, ispod Dnevnog|Ljestvica: pobijedi petoro iz kafića, jedno po jedno|Pečati za ono što ti uspije, u Rekordima|Prva igra s Profesorom, u Kako se igra',
   newWord:'Novo',guestPic:'Gost',guestPicD:'Prijavi se i odaberi svoj portret.'},
 sr:{pzTitle:'Zagonetka nedelje',pzLine:'Jedna pozicija, poslednje bacanje. Gde bi Profesor upisao? Nova svakog ponedeljka.',
-  pzDoneBest:'Rešeno: Profesor se slaže. Nova u ponedeljak.',pzDoneOff:'Odgovoreno: {n} poena od najboljeg. Nova u ponedeljak.',
+  pzDoneBest:'Rešeno: Profesor se slaže. Nova u ponedeljak.',pzDoneOff:'Odgovoreno: {n} {n|poen|poena|poena} od najboljeg. Nova u ponedeljak.',
   pzBanner:'Zagonetka nedelje. Poslednje bacanje je gotovo: gde ga upisuješ?',pzHint:'Izaberi polje za upis.',
   pzYou:'Tvoj potez: {s} u {row}, kolona {col}.',pzBest:'Tačno. Profesor bira isto polje.',pzProf:'Profesor upisuje {s} u {row}, kolona {col}.',
-  pzLoss:'Do kraja igre tvoj potez u proseku košta oko {n} poena.',pzNext:'Nova zagonetka stiže svakog ponedeljka.',pzSee:'Pogledaj odgovor',pzSheet:'Pogledaj listić',
+  pzLoss:'Do kraja igre tvoj potez u proseku košta oko {n} {n|poen|poena|poena}.',pzNext:'Nova zagonetka stiže svakog ponedeljka.',pzSee:'Pogledaj odgovor',pzSheet:'Pogledaj listić',
   gTitle:'Prva igra sa Profesorom',gLine:'Tek počinješ sa Jambom? Kratka igra sa jednom kolonom, a Profesor pokazuje svaki potez.',
   gHello:'Igrajmo zajedno jednu kolonu. Posle svakog bacanja reći ću šta bih ja uradio, a polje koje bih izabrao zasvetli.',
   gSay:'Moj savet: {what}.',gfBetter:'Nije loše. Ja bih ovako: {what}.',gfGood:['Dobar izbor.','I ja bih tako.','Dobro odigrano.','Tačno tako.'],
@@ -1271,10 +1271,10 @@ sr:{pzTitle:'Zagonetka nedelje',pzLine:'Jedna pozicija, poslednje bacanje. Gde b
   newT:'Novo u kafiću',newD:'Zagonetka nedelje, ispod Dnevnog|Lestvica: pobedi petoro iz kafića, jedno po jedno|Pečati za ono što ti uspe, u Rekordima|Prva igra sa Profesorom, u Kako se igra',
   newWord:'Novo',guestPic:'Gost',guestPicD:'Prijavi se i izaberi svoj portret.'},
 bs:{pzTitle:'Zagonetka sedmice',pzLine:'Jedna pozicija, zadnje bacanje. Gdje bi Profesor upisao? Nova svakog ponedjeljka.',
-  pzDoneBest:'Riješeno: Profesor se slaže. Nova u ponedjeljak.',pzDoneOff:'Odgovoreno: {n} bodova od najboljeg. Nova u ponedjeljak.',
+  pzDoneBest:'Riješeno: Profesor se slaže. Nova u ponedjeljak.',pzDoneOff:'Odgovoreno: {n} {n|bod|boda|bodova} od najboljeg. Nova u ponedjeljak.',
   pzBanner:'Zagonetka sedmice. Zadnje bacanje je gotovo: gdje ga upisuješ?',pzHint:'Odaberi polje za upis.',
   pzYou:'Tvoj potez: {s} u {row}, kolona {col}.',pzBest:'Tačno. Profesor bira isto polje.',pzProf:'Profesor upisuje {s} u {row}, kolona {col}.',
-  pzLoss:'Do kraja igre tvoj potez u prosjeku košta oko {n} bodova.',pzNext:'Nova zagonetka stiže svakog ponedjeljka.',pzSee:'Pogledaj odgovor',pzSheet:'Pogledaj listić',
+  pzLoss:'Do kraja igre tvoj potez u prosjeku košta oko {n} {n|bod|boda|bodova}.',pzNext:'Nova zagonetka stiže svakog ponedjeljka.',pzSee:'Pogledaj odgovor',pzSheet:'Pogledaj listić',
   gTitle:'Prva igra s Profesorom',gLine:'Tek počinješ s Jambom? Kratka igra s jednom kolonom, a Profesor pokazuje svaki potez.',
   gHello:'Igrajmo zajedno jednu kolonu. Nakon svakog bacanja reći ću šta bih ja uradio, a polje koje bih odabrao zasvijetli.',
   gSay:'Moj savjet: {what}.',gfBetter:'Nije loše. Ja bih ovako: {what}.',gfGood:['Dobar izbor.','I ja bih tako.','Dobro odigrano.','Tačno tako.'],
@@ -1290,10 +1290,10 @@ bs:{pzTitle:'Zagonetka sedmice',pzLine:'Jedna pozicija, zadnje bacanje. Gdje bi 
   newT:'Novo u kafiću',newD:'Zagonetka sedmice, ispod Dnevnog|Ljestvica: pobijedi petoro iz kafića, jedno po jedno|Pečati za ono što ti uspije, u Rekordima|Prva igra s Profesorom, u Kako se igra',
   newWord:'Novo',guestPic:'Gost',guestPicD:'Prijavi se i odaberi svoj portret.'},
 sl:{pzTitle:'Uganka tedna',pzLine:'En položaj, zadnji met. Kam bi vpisal Profesor? Nova vsak ponedeljek.',
-  pzDoneBest:'Rešeno: Profesor se strinja. Nova v ponedeljek.',pzDoneOff:'Odgovorjeno: {n} točk od najboljšega. Nova v ponedeljek.',
+  pzDoneBest:'Rešeno: Profesor se strinja. Nova v ponedeljek.',pzDoneOff:'Odgovorjeno: {n} {n|točka|točki|točke|točk} od najboljšega. Nova v ponedeljek.',
   pzBanner:'Uganka tedna. Zadnji met je končan: kam ga vpišeš?',pzHint:'Izberi polje za vpis.',
   pzYou:'Tvoja poteza: {s} v {row}, stolpec {col}.',pzBest:'Natanko. Profesor izbere isto polje.',pzProf:'Profesor vpiše {s} v {row}, stolpec {col}.',
-  pzLoss:'Do konca igre te tvoja poteza v povprečju stane okoli {n} točk.',pzNext:'Nova uganka pride vsak ponedeljek.',pzSee:'Poglej odgovor',pzSheet:'Poglej list',
+  pzLoss:'Do konca igre te tvoja poteza v povprečju stane okoli {n} {n|točka|točki|točke|točk}.',pzNext:'Nova uganka pride vsak ponedeljek.',pzSee:'Poglej odgovor',pzSheet:'Poglej list',
   gTitle:'Prva igra s Profesorjem',gLine:'Šele začenjaš z Jambom? Kratka igra z enim stolpcem, Profesor pa pokaže vsako potezo.',
   gHello:'Igrajva skupaj en stolpec. Po vsakem metu povem, kaj bi naredil, polje, ki bi ga izbral, pa zasveti.',
   gSay:'Moj nasvet: {what}.',gfBetter:'Ni slabo. Jaz bi takole: {what}.',gfGood:['Dobra izbira.','Tudi jaz bi tako.','Dobro odigrano.','Natanko tako.'],
@@ -1309,10 +1309,10 @@ sl:{pzTitle:'Uganka tedna',pzLine:'En položaj, zadnji met. Kam bi vpisal Profes
   newT:'Novo v kavarni',newD:'Uganka tedna, pod Dnevnim|Lestvica: premagaj peterico iz kavarne, enega za drugim|Žigi za to, kar ti uspe, v Rekordih|Prva igra s Profesorjem, v Kako se igra',
   newWord:'Novo',guestPic:'Gost',guestPicD:'Prijavi se in izberi svoj portret.'},
 de:{pzTitle:'Rätsel der Woche',pzLine:'Eine Stellung, letzter Wurf. Wohin würde der Professor schreiben? Jeden Montag neu.',
-  pzDoneBest:'Gelöst: Der Professor stimmt zu. Ein neues am Montag.',pzDoneOff:'Beantwortet: {n} Punkte vom besten Zug. Ein neues am Montag.',
+  pzDoneBest:'Gelöst: Der Professor stimmt zu. Ein neues am Montag.',pzDoneOff:'Beantwortet: {n} {n|Punkt|Punkte} vom besten Zug. Ein neues am Montag.',
   pzBanner:'Rätsel der Woche. Der letzte Wurf ist gefallen: Wohin schreibst du ihn?',pzHint:'Wähle das Feld, in das du schreiben würdest.',
   pzYou:'Dein Zug: {s} in {row}, Spalte {col}.',pzBest:'Genau. Der Professor wählt dasselbe Feld.',pzProf:'Der Professor schreibt {s} in {row}, Spalte {col}.',
-  pzLoss:'Bis zum Spielende kostet dein Zug im Schnitt etwa {n} Punkte.',pzNext:'Jeden Montag kommt ein neues Rätsel.',pzSee:'Antwort ansehen',pzSheet:'Block ansehen',
+  pzLoss:'Bis zum Spielende kostet dein Zug im Schnitt etwa {n} {n|Punkt|Punkte}.',pzNext:'Jeden Montag kommt ein neues Rätsel.',pzSee:'Antwort ansehen',pzSheet:'Block ansehen',
   gTitle:'Erstes Spiel mit dem Professor',gLine:'Neu bei Jamb? Ein kurzes Spiel mit einer Spalte, und der Professor zeigt dir jeden Zug.',
   gHello:'Spielen wir zusammen eine Spalte. Nach jedem Wurf sage ich, was ich tun würde, und das Feld, das ich wählen würde, leuchtet auf.',
   gSay:'Mein Rat: {what}.',gfBetter:'Nicht schlecht. Ich hätte so gespielt: {what}.',gfGood:['Gute Wahl.','Genau so würde ich es machen.','Gut gespielt.','Ganz richtig.'],
@@ -1433,13 +1433,13 @@ for(const l in NEWS142)if(D[l])Object.assign(D[l],NEWS142[l]);
 const TILE143={
   en:{tDone:'Done · {s}',tPzNew:'New this week',tPzBest:'Solved ✓',tPzOff:'{n} pts off',tStNew:'5 chapters',tStCh:'Chapter {n} of 5',tStDone:'Finished ✓',
     storyT:'Stories',storyIntro:'Light stories told in games against the people at the café. Each chapter has its own sheet and its own opponent.',storySoon:'A new story',storySoonD:'Coming soon'},
-  hr:{tDone:'Gotovo · {s}',tPzNew:'Nova ovaj tjedan',tPzBest:'Riješeno ✓',tPzOff:'{n} bod. manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+  hr:{tDone:'Gotovo · {s}',tPzNew:'Nova ovaj tjedan',tPzBest:'Riješeno ✓',tPzOff:'{n} {n|bod|boda|bodova} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
     storyT:'Priče',storyIntro:'Kratke priče koje se igraju partijama protiv ljudi iz kafića. Svako poglavlje ima svoj listić i svog protivnika.',storySoon:'Nova priča',storySoonD:'Uskoro'},
-  sr:{tDone:'Gotovo · {s}',tPzNew:'Nova ove nedelje',tPzBest:'Rešeno ✓',tPzOff:'{n} poena manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+  sr:{tDone:'Gotovo · {s}',tPzNew:'Nova ove nedelje',tPzBest:'Rešeno ✓',tPzOff:'{n} {n|poen|poena|poena} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
     storyT:'Priče',storyIntro:'Kratke priče koje se igraju partijama protiv ljudi iz kafića. Svako poglavlje ima svoj listić i svog protivnika.',storySoon:'Nova priča',storySoonD:'Uskoro'},
-  bs:{tDone:'Gotovo · {s}',tPzNew:'Nova ove sedmice',tPzBest:'Riješeno ✓',tPzOff:'{n} bod. manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+  bs:{tDone:'Gotovo · {s}',tPzNew:'Nova ove sedmice',tPzBest:'Riješeno ✓',tPzOff:'{n} {n|bod|boda|bodova} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
     storyT:'Priče',storyIntro:'Kratke priče koje se igraju partijama protiv ljudi iz kafića. Svako poglavlje ima svoj listić i svog protivnika.',storySoon:'Nova priča',storySoonD:'Uskoro'},
-  sl:{tDone:'Končano · {s}',tPzNew:'Nova ta teden',tPzBest:'Rešeno ✓',tPzOff:'{n} točk manj',tStNew:'5 poglavij',tStCh:'Poglavje {n} od 5',tStDone:'Končano ✓',
+  sl:{tDone:'Končano · {s}',tPzNew:'Nova ta teden',tPzBest:'Rešeno ✓',tPzOff:'{n} {n|točka|točki|točke|točk} manj',tStNew:'5 poglavij',tStCh:'Poglavje {n} od 5',tStDone:'Končano ✓',
     storyT:'Zgodbe',storyIntro:'Kratke zgodbe, ki se igrajo s partijami proti ljudem iz kavarne. Vsako poglavje ima svoj list in svojega nasprotnika.',storySoon:'Nova zgodba',storySoonD:'Kmalu'},
   de:{tDone:'Fertig · {s}',tPzNew:'Neu diese Woche',tPzBest:'Gelöst ✓',tPzOff:'{n} Pkt. weniger',tStNew:'5 Kapitel',tStCh:'Kapitel {n} von 5',tStDone:'Beendet ✓',
     storyT:'Geschichten',storyIntro:'Kleine Geschichten, erzählt in Partien gegen die Leute im Café. Jedes Kapitel hat seinen eigenen Block und seinen eigenen Gegner.',storySoon:'Eine neue Geschichte',storySoonD:'Demnächst'}
@@ -1448,27 +1448,27 @@ for(const l in TILE143)if(D[l])Object.assign(D[l],TILE143[l]);
 /* v14.3: the puzzle's answer explained */
 const PZW143={
   en:{pzWhyT:'Why',pzWhyD:'Each move against what that box usually brings over a game. Higher is better.',pzTagProf:'Professor',pzTagYou:'You',pzTagTrap:'Tempting',pzTagNext:'Next best',
-    pzMove:'{s} in {row}, {col}',pzWBase:'{s} points, this box usually brings {p}',pzWMin:'{s} in Min, usually {p} here (lower is better)',pzWBonusUp:'closer to the {b}-point bonus',pzWBonusDown:'the {b}-point bonus gets harder',
+    pzMove:'{s} in {row}, {col}',pzWBase:'{s} {s|point|points}, this box usually brings {p}',pzWMin:'{s} in Min, usually {p} here (lower is better)',pzWBonusUp:'closer to the {b}-point bonus',pzWBonusDown:'the {b}-point bonus gets harder',
     pzWOnes:'Ones multiply (Max − Min) in this column',pzWMid:'Max − Min counts {e} times here, once for each point in Ones',pzWOrder:'keeps the column moving: the next box opens',
     pzTrap:'The trap: {s} in {row} is the most points right now, but over the game it costs about {n} more than the Professor\'s move.'},
   hr:{pzWhyT:'Zašto',pzWhyD:'Svaki potez u odnosu na ono što to polje obično donese kroz igru. Više je bolje.',pzTagProf:'Profesor',pzTagYou:'Ti',pzTagTrap:'Primamljivo',pzTagNext:'Sljedeći najbolji',
-    pzMove:'{s} u {row}, {col}',pzWBase:'{s} bodova, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovdje obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} bodova',pzWBonusDown:'bonus od {b} bodova postaje teži',
+    pzMove:'{s} u {row}, {col}',pzWBase:'{s} {s|bod|boda|bodova}, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovdje obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} {b|bod|boda|bodova}',pzWBonusDown:'bonus od {b} {b|bod|boda|bodova} postaje teži',
     pzWOnes:'jedinice množe (Max − Min) u ovom stupcu',pzWMid:'Max − Min se ovdje broji {e} puta, koliko je bodova u jedinicama',pzWOrder:'stupac ide dalje: otvara se sljedeće polje',
     pzTrap:'Zamka: {s} u {row} je najviše bodova odmah, ali kroz igru košta oko {n} više od Profesorova poteza.'},
   sr:{pzWhyT:'Zašto',pzWhyD:'Svaki potez u odnosu na ono što to polje obično donese kroz igru. Više je bolje.',pzTagProf:'Profesor',pzTagYou:'Ti',pzTagTrap:'Primamljivo',pzTagNext:'Sledeći najbolji',
-    pzMove:'{s} u {row}, {col}',pzWBase:'{s} poena, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovde obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} poena',pzWBonusDown:'bonus od {b} poena postaje teži',
+    pzMove:'{s} u {row}, {col}',pzWBase:'{s} {s|poen|poena|poena}, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovde obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} {b|poen|poena|poena}',pzWBonusDown:'bonus od {b} {b|poen|poena|poena} postaje teži',
     pzWOnes:'jedinice množe (Max − Min) u ovoj koloni',pzWMid:'Max − Min se ovde broji {e} puta, koliko je poena u jedinicama',pzWOrder:'kolona ide dalje: otvara se sledeće polje',
     pzTrap:'Zamka: {s} u {row} je najviše poena odmah, ali kroz igru košta oko {n} više od Profesorovog poteza.'},
   bs:{pzWhyT:'Zašto',pzWhyD:'Svaki potez u odnosu na ono što to polje obično donese kroz igru. Više je bolje.',pzTagProf:'Profesor',pzTagYou:'Ti',pzTagTrap:'Primamljivo',pzTagNext:'Sljedeći najbolji',
-    pzMove:'{s} u {row}, {col}',pzWBase:'{s} bodova, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovdje obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} bodova',pzWBonusDown:'bonus od {b} bodova postaje teži',
+    pzMove:'{s} u {row}, {col}',pzWBase:'{s} {s|bod|boda|bodova}, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovdje obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} {b|bod|boda|bodova}',pzWBonusDown:'bonus od {b} {b|bod|boda|bodova} postaje teži',
     pzWOnes:'jedinice množe (Max − Min) u ovoj koloni',pzWMid:'Max − Min se ovdje broji {e} puta, koliko je bodova u jedinicama',pzWOrder:'kolona ide dalje: otvara se sljedeće polje',
     pzTrap:'Zamka: {s} u {row} je najviše bodova odmah, ali kroz igru košta oko {n} više od Profesorovog poteza.'},
   sl:{pzWhyT:'Zakaj',pzWhyD:'Vsaka poteza v primerjavi s tem, kar polje običajno prinese v igri. Več je bolje.',pzTagProf:'Profesor',pzTagYou:'Ti',pzTagTrap:'Mamljivo',pzTagNext:'Naslednja najboljša',
-    pzMove:'{s} v {row}, {col}',pzWBase:'{s} točk, to polje običajno prinese {p}',pzWMin:'{s} v Min, tu običajno {p} (manj je bolje)',pzWBonusUp:'bližje bonusu {b} točk',pzWBonusDown:'bonus {b} točk postane težji',
+    pzMove:'{s} v {row}, {col}',pzWBase:'{s} {s|točka|točki|točke|točk}, to polje običajno prinese {p}',pzWMin:'{s} v Min, tu običajno {p} (manj je bolje)',pzWBonusUp:'bližje bonusu {b} {b|točka|točki|točke|točk}',pzWBonusDown:'bonus {b} {b|točka|točki|točke|točk} postane težji',
     pzWOnes:'enice množijo (Max − Min) v tem stolpcu',pzWMid:'Max − Min tu šteje {e}-krat, kolikor je točk v enicah',pzWOrder:'stolpec gre naprej: odpre se naslednje polje',
     pzTrap:'Past: {s} v {row} je največ točk takoj, a v igri stane okoli {n} več kot Profesorjeva poteza.'},
   de:{pzWhyT:'Warum',pzWhyD:'Jeder Zug verglichen mit dem, was dieses Feld im Spiel meist bringt. Mehr ist besser.',pzTagProf:'Professor',pzTagYou:'Du',pzTagTrap:'Verlockend',pzTagNext:'Zweitbester',
-    pzMove:'{s} in {row}, {col}',pzWBase:'{s} Punkte, dieses Feld bringt meist {p}',pzWMin:'{s} in Min, hier meist {p} (weniger ist besser)',pzWBonusUp:'näher am Bonus von {b} Punkten',pzWBonusDown:'der Bonus von {b} Punkten wird schwerer',
+    pzMove:'{s} in {row}, {col}',pzWBase:'{s} {s|Punkt|Punkte}, dieses Feld bringt meist {p}',pzWMin:'{s} in Min, hier meist {p} (weniger ist besser)',pzWBonusUp:'näher am Bonus von {b} {b|Punkt|Punkten}',pzWBonusDown:'der Bonus von {b} {b|Punkt|Punkten} wird schwerer',
     pzWOnes:'die Einser multiplizieren (Max − Min) in dieser Spalte',pzWMid:'Max − Min zählt hier {e}-mal, so viel wie die Einser',pzWOrder:'die Spalte läuft weiter: das nächste Feld öffnet sich',
     pzTrap:'Die Falle: {s} in {row} bringt sofort die meisten Punkte, kostet im Spiel aber etwa {n} mehr als der Zug des Professors.'}
 };
@@ -1488,8 +1488,10 @@ const PL={en:n=>n===1?0:1,de:n=>n===1?0:1,hr:slavPl,sr:slavPl,'sr-Cyrl':slavPl,b
   mk:n=>n%10===1&&n%100!==11?0:1,sl:n=>{const m=n%100;return m===1?0:m===2?1:m===3||m===4?2:3;}};
 function plural(lang,s,vars){
   return s.replace(/\{(\w+)\|([^{}]*)\}/g,(m,v,f)=>{
-    const forms=f.split('|'),n=parseInt(String(vars&&vars[v]!=null?vars[v]:'').replace(/\D/g,''),10);
+    const raw=String(vars&&vars[v]!=null?vars[v]:''),forms=f.split('|'),n=parseInt(raw.replace(/\D/g,''),10);
     if(isNaN(n))return forms[forms.length-1];
+    /* a decimal such as 30,4 takes the "few" form: 30,4 boda, 30,4 točke, 2.5 points */
+    if(/[.,]\d$/.test(raw))return forms[Math.min(lang==='sl'?2:1,forms.length-1)];
     return forms[Math.min((PL[lang]||PL.en)(n),forms.length-1)];
   });
 }
