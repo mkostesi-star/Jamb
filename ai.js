@@ -225,6 +225,26 @@ function judge(g,action){
   const cv=chosen?chosen.v:r.value;
   return{best:r.action,bestValue:r.value,chosenValue:cv,loss:Math.max(0,r.value-cv)};
 }
+/* Why a write is good or bad, in parts a person can follow: the points now against what this box usually brings,
+   the change in the chance of the bonus above the line, the Ones' effect on (Max − Min), and the rest, which is
+   keeping an ordered column moving. The parts add up to the option's value. Top n writes, best first. */
+function explain(g,n){
+  const r=best(g);if(!r)return null;
+  const {rules,sheet,turn}=g,pars=parsFor(rules),c=decode(keyOf(turn.dice));
+  const ws=r.opts.filter(o=>o.t==='w').sort((a,b)=>b.v-a.v);
+  const one=o=>{
+    const m=colModel(rules,sheet[o.c],o.c==='hand'?pars.H:pars.S),ri=ROWS.indexOf(o.r),s=E.scoreC(rules,ri,c,turn.roll),par=m.par[ri];
+    let base=ri===7?par-s:s-par,bonus=0,mid=0;
+    if(ri<6){const rest=m.open.filter(i=>i!==ri);bonus=rules.bonus*(pBonus(rules,m.UW+s,rest,m.par)-m.pb);
+      if(ri===0&&rules.mid!=='plain')mid=(m.Emax-m.Emin)*(s-m.par[0]);}
+    else if(ri===6||ri===7)mid=base*(m.E1-1);
+    return{c:o.c,r:o.r,s,par,v:o.v,base,bonus,mid,e:m.E1,order:o.v-base-bonus-mid};
+  };
+  /* the box that pays the most points right now, the move that tempts */
+  let greedy=null,gs=-1;
+  for(const o of ws){const ri=ROWS.indexOf(o.r);if(ri===7)continue;const s=E.scoreC(rules,ri,c,turn.roll);if(s>gs){gs=s;greedy=o;}}
+  return{top:ws.slice(0,n||3).map(one),all:ws,greedy:greedy?one(greedy):null,bestV:ws.length?ws[0].v:0,one};
+}
 /* Luck of one roll: value of what came up minus the value you could expect before rolling. */
 function luck(g,afterDice){
   const ctx=buildCtx(g,CHARACTERS.profesor),t=g.turn;
@@ -236,7 +256,7 @@ function luck(g,afterDice){
   return got-exp;
 }
 
-const API={decide,best,judge,luck,CHARACTERS,LEVELS,parsFor,_:{OUTS,decode,holds,keyOf,V,W,holdValue,bump:()=>++gen}};
+const API={decide,best,judge,explain,luck,CHARACTERS,LEVELS,parsFor,_:{OUTS,decode,holds,keyOf,V,W,holdValue,bump:()=>++gen}};
 root.JambAI=API;
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 })(typeof self!=='undefined'?self:this);
