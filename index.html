@@ -1340,7 +1340,7 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .tile .tst{font:600 12.5px/1.25 var(--f-ui);color:var(--terra-ink,#A84A2F)}
 .tile.done .tst{color:#4E7A55}
 .tile .newtag{position:absolute;top:-9px;right:6px;margin:0}
-.menu .tile .minidice{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:3px;padding:0}
+.menu .tile .minidice{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0}.tile .minidice .dr{display:flex;gap:3px}
 .menu .tile .mdie{width:19px;height:19px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .menu .tile .mdie.q{font-size:11px;border-width:1px}
 .tile .pzpic{width:62px;height:46px}
@@ -1364,18 +1364,19 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .cover .pages{display:flex;gap:4px}.cover .pages i{width:7px;height:7px;border-radius:50%;background:rgba(243,213,142,.3)}.cover .pages i.on{background:#F3D58E}
 .cover.soon{--bk:#5E6B62;filter:saturate(.6)}
 .cover.soon .cmini.q{display:grid;place-items:center;background:#D9D2C2;color:#6E6A60;font:700 15px var(--f-serif);filter:none;opacity:1}
-/* Ema's homework reads like her school notebook: lined paper, a red margin, the chapter names in her hand */
-.k-camp .chapters{gap:0;padding:6px 0;background:#FFFDF6 repeating-linear-gradient(transparent 0 27px,rgba(70,110,170,.22) 27px 28px);border-left:2px solid rgba(200,50,43,.45);box-shadow:-24px 0 0 -22px rgba(200,50,43,.45),0 6px 14px -8px var(--shadow);border-radius:2px}
-.k-camp .chap{background:none;box-shadow:none;border-radius:0;padding:12px 12px 14px 14px;border-bottom:1px dashed rgba(70,110,170,.3)}
-.k-camp .chap:last-child{border-bottom:0}
-.k-camp .chap .ctext b{font:700 25px/1.05 var(--f-hand);color:#2C4C86}
-.k-camp .cpintro{font:500 21px/1.25 var(--f-hand);color:#3E3A6A}
+/* each story has its own page; Ema's homework is her school notebook: lined paper, a red margin, her hand */
+.panel.k-camp:has(.story.notebook){background:#FBF8EE repeating-linear-gradient(transparent 0 31px,rgba(70,110,170,.16) 31px 32px)}
+.story.notebook .chapters{gap:0;padding:6px 0;background:#FFFDF6 repeating-linear-gradient(transparent 0 27px,rgba(70,110,170,.22) 27px 28px);border-left:2px solid rgba(200,50,43,.45);box-shadow:-24px 0 0 -22px rgba(200,50,43,.45),0 6px 14px -8px var(--shadow);border-radius:2px}
+.story.notebook .chap{background:none;box-shadow:none;border-radius:0;padding:12px 12px 14px 14px;border-bottom:1px dashed rgba(70,110,170,.3)}
+.story.notebook .chap:last-child{border-bottom:0}
+.story.notebook .chap .ctext b{font:700 25px/1.05 var(--f-hand);color:#2C4C86}
+.story.notebook .cpintro{font:500 21px/1.25 var(--f-hand);color:#3E3A6A}
 /* v14.3 the puzzle's answer explained */
 .slip.pzwhy h3{margin:0 0 2px}
 .pzopt{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(42,26,18,.04)}
 .pzopt.best{background:rgba(78,122,85,.12);box-shadow:inset 0 0 0 1.5px rgba(78,122,85,.5)}
 .pzh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.pzt{font:700 11.5px var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--terra-ink,#A84A2F)}
+.pzt{flex-basis:100%;font:700 11.5px var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--terra-ink,#A84A2F)}
 .pzopt.best .pzt{color:#4E7A55}
 .pzm{flex:1;min-width:0;font:700 16px var(--f-serif)}
 .pzv{font:800 17px var(--f-ui);font-variant-numeric:tabular-nums}
@@ -1384,6 +1385,9 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .pzopt li b{display:inline-block;min-width:3.2em;font-variant-numeric:tabular-nums}
 .pztrap{margin:10px 0 0;font:italic 500 15px/1.4 var(--f-serif)}
 .tile.busy .tpic{animation:qwait .7s ease-in-out infinite alternate}
+.pzroll{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 0 12px}
+.pzroll .mdie{width:46px;height:46px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}
+.btnInk.pzsheet{display:block;width:100%;margin-top:14px}
 </style>
 </head>
 <body>
@@ -1412,15 +1416,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1431"></script>
-<script src="ai.js?v=1431"></script>
-<script src="i18n.js?v=1431"></script>
-<script src="audio.js?v=1431"></script>
-<script src="music.js?v=1431"></script>
-<script src="fx.js?v=1431"></script>
-<script src="scan.js?v=1431"></script>
-<script src="vendor/supabase.js?v=1431" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1431"></script>
-<script src="app.js?v=1431"></script>
+<script src="engine.js?v=1432"></script>
+<script src="ai.js?v=1432"></script>
+<script src="i18n.js?v=1432"></script>
+<script src="audio.js?v=1432"></script>
+<script src="music.js?v=1432"></script>
+<script src="fx.js?v=1432"></script>
+<script src="scan.js?v=1432"></script>
+<script src="vendor/supabase.js?v=1432" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1432"></script>
+<script src="app.js?v=1432"></script>
 </body>
 </html>
