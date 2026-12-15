@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.3.3';
+const VERSION='v14.3.4';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1602,7 +1602,7 @@ function renderGame(){
   $('game').innerHTML=`<div class="wrap">
     <header class="gtop"><button type="button" class="ibtn" data-act="exit" aria-label="${esc(t('exit'))}">${ICON.back}</button><div class="chips table n${Math.min(n,6)}">${chips}</div>
       <button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></header>
-    ${onlineBanner()}${g.mode==='puzzle'&&!g.pzDone?`<div class="peekbar pzbar" role="status"><span>${esc(t('pzBanner'))}</span></div>`:''}
+    ${onlineBanner()}${g.mode==='puzzle'&&!g.pzDone?`<div class="peekbar pzbar" role="status"><span>${esc(t('pzBanner'))}</span></div>`:''}${g.mode==='daily'&&progress(g)===0?`<div class="peekbar dbar"><span>${esc(t('dBarT'))}</span><button type="button" class="sbtn" data-act="dailypage">${esc(t('dBar'))} ›</button></div>`:''}
     ${waiting?lobbyCardHTML(g):`${peekBarHTML()}<div class="sheetWrap"><div class="paper" aria-label="${esc(t('sheetOf',{name:name(view)}))}">${sheetHTML(view)}</div></div>`}
   </div>`;
   if(keepTop){const w=$('game').querySelector('.sheetWrap');if(w){w.classList.add('tight');w.style.setProperty('--sheet-h',ow.style.getPropertyValue('--sheet-h'));w.scrollTop=keepTop;}}
