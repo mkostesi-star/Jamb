@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.3.4';
+const VERSION='v14.4';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -731,7 +731,7 @@ function finishDaily(){
   const keys=Object.keys(stats.daily.results).sort();while(keys.length>60)delete stats.daily.results[keys.shift()];
   saveStats();clearSlot('daily');
   delete boards['d'+d.day];delete boards['w'+d.day];sendDailies().then(acctUI);
-  profPlay(G.seed,G.rules,s=>{const r=stats.daily.results[d.day];if(r){r.prof=s;saveStats();}if(ui.modal&&(ui.modal.kind==='result'||ui.modal.kind==='daily'))renderModal();if(screen==='home')renderHome();});
+  profPlay(G.seed,G.rules,s=>{const r=stats.daily.results[d.day];if(r){r.prof=s;if(r.score>s)giveStamp('dailyprof',G&&G.daily&&G.daily.day===d.day?G:null);saveStats();}if(ui.modal&&(ui.modal.kind==='result'||ui.modal.kind==='daily'))renderModal();if(screen==='home')renderHome();});
 }
 function profPlay(seed,rules,cb){
   const sheet=E.newSheet(rules);let tn=0;
@@ -1130,44 +1130,103 @@ function dateLabel(day){
 
 /* ---------- v14: the café's extras. Stamps for things done, the stories (Ema's homework), the first game
    with the Professor (he shows each move) and the puzzle of the week. All kept with the player's own stats on the phone. ---------- */
-const STAMPS=['first','jamb','bonus','clean','daily','streak7','friends','student','puzzle','prof','campaign','regular'];
-/* a short mark inside each stamp, in the sheet's serif; the painted icons come with the brand work */
-const STAMP_MARK={first:'1',jamb:'J',bonus:'+30',clean:'0̸',daily:'D',streak7:'7',friends:'2+',student:'P',puzzle:'?',prof:'Pr',campaign:'A',regular:'50'};
+/* v14.4: the stamp card in six groups, one for each section of Records. Stamps from before v14.4 keep their ids. */
+const STAMP_GROUPS=[
+  ['games',['first','g10','regular','g100','g250','night','morning']],
+  ['sheet',['jamb','jamb1','jamb2','bonus','bonusall','clean','k1000']],
+  ['cpu',['b-ema','b-nono','b-mira','b-joza','prof','prof5']],
+  ['friends',['friends','duelwin','online','table']],
+  ['daily',['daily','streak7','daily20','streak30','dailyprof']],
+  ['stories',['student','puzzle','puzzle4','campaign','campclean']]];
+const STAMPS=STAMP_GROUPS.flatMap(g=>g[1]);
+/* a short mark inside each stamp, in the sheet's serif; the painted icons come with the brand work. The four "beat"
+   stamps show the face of the one beaten. */
+const STAMP_MARK={first:'1',g10:'10',regular:'50',g100:'100',g250:'250',night:'☾',morning:'☕',
+  jamb:'J',jamb1:'J¹',jamb2:'JJ',bonus:'+30',bonusall:'+30⁴',clean:'0̸',k1000:'1000',
+  prof:'Pr',prof5:'Pr⁵',friends:'2+',duelwin:'⚔',online:'⇄',table:'⚂',
+  daily:'D',streak7:'7',daily20:'20',streak30:'30',dailyprof:'D>Pr',
+  student:'P',puzzle:'?',puzzle4:'4?',campaign:'A',campclean:'A✓'};
+const stampChar=id=>id.startsWith('b-')&&CHARS[id.slice(2)]?id.slice(2):null;
 const stampOf=id=>!!(stats.stamps&&stats.stamps[id]);
-function giveStamp(id,g){
+function giveStamp(id,g,day,quiet){
   stats.stamps=stats.stamps||{};if(stats.stamps[id])return;
-  stats.stamps[id]=E.localDay();
+  stats.stamps[id]=day||E.localDay();
   if(g)g.newStamps=(g.newStamps||[]).concat(id);
-  if(C)C.stats([['feat','st-'+id,1]]);
+  if(!quiet&&C)C.stats([['feat','st-'+id,1]]);
 }
-const stampCount=()=>STAMPS.filter(stampOf).length;
+const stampCount=(ids)=>(ids||STAMPS).filter(stampOf).length;
 function stampHTML(id){
-  const d=stats.stamps&&stats.stamps[id],rot=((id.charCodeAt(0)*7+id.length*5)%9)-4;
-  return `<div class="stamp${d?' got':''}" style="--rot:${rot}deg"><span class="smark" aria-hidden="true">${esc(d?STAMP_MARK[id]:'')}</span><b>${esc(t('st.'+id))}</b><small>${esc(d?dateLabel(d):t('st.'+id+'.how'))}</small></div>`;
+  const d=stats.stamps&&stats.stamps[id],rot=((id.charCodeAt(0)*7+id.length*5)%9)-4,ch=stampChar(id);
+  const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark" aria-hidden="true">${esc(d?STAMP_MARK[id]:'')}</span>`;
+  const name=ch?t('st.beat',{name:CHARS[ch].name}):t('st.'+id),how=ch?t('st.beat.how',{name:CHARS[ch].name}):t('st.'+id+'.how');
+  return `<div class="stamp${d?' got':''}" style="--rot:${rot}deg">${mark}<b>${esc(name)}</b><small>${esc(d?dateLabel(d):how)}</small></div>`;
 }
+/* stamps the phone can already tell from what it keeps: games played, who was beaten, the Daily, the puzzles.
+   Runs at start and after the account's extras come in; these stamps carry the day they were earned when it is known. */
+function backfillStamps(){
+  const n=stats.played||0,dl=stats.daily||{},res=dl.results||{};
+  if(n>=10)giveStamp('g10',0,0,1);if(n>=50)giveStamp('regular',0,0,1);if(n>=100)giveStamp('g100',0,0,1);if(n>=250)giveStamp('g250',0,0,1);
+  const bt=stats.beat||{};
+  for(const k of ['ema','nono','mira','joza'])if(bt[k])giveStamp('b-'+k,0,bt[k],1);
+  if(bt.profesor)giveStamp('prof',0,bt.profesor,1);
+  if(bt.profesor&&!(stats.profW>=1))stats.profW=1;
+  if(Math.max(dl.maxStreak||0,dl.streak||0)>=30)giveStamp('streak30',0,0,1);
+  if(Math.max(dl.maxStreak||0,dl.streak||0)>=7)giveStamp('streak7',0,0,1);
+  const days=Object.keys(res).filter(d=>res[d]&&res[d].done);
+  const dRec=Object.values(stats.records||{}).filter(r=>r&&r.mode==='daily').reduce((a,r)=>a+(r.games||0),0);
+  stats.dailyN=Math.max(stats.dailyN||0,days.length,dRec);
+  if(stats.dailyN>=20)giveStamp('daily20',0,0,1);
+  for(const d of days.sort()){const r=res[d];if(r.prof!=null&&r.score>r.prof){giveStamp('dailyprof',0,d,1);break;}}
+  const pz=stats.puzzle||{},pw=stats.pzWins=stats.pzWins||[];
+  for(const w in pz)if(pz[w]&&!pz[w].loss&&!pw.includes(w))pw.push(w);
+  if(pw.length>=4)giveStamp('puzzle4',0,0,1);
+}
+backfillStamps();
 function stampsAfter(g,me){
   if(me<0||g.mode==='puzzle')return;
-  const rules=g.rules,sh=g.players[me].sheet,my=E.total(rules,sh);
+  const rules=g.rules,sh=g.players[me].sheet,my=E.total(rules,sh),x=(g.stats||[])[me]||{};
   giveStamp('first',g);
+  const n=stats.played||0;
+  if(n>=10)giveStamp('g10',g);if(n>=50)giveStamp('regular',g);if(n>=100)giveStamp('g100',g);if(n>=250)giveStamp('g250',g);
+  const hr=new Date().getHours();
+  if(hr<4)giveStamp('night',g);
+  else if(hr>=5&&hr<8)giveStamp('morning',g);
   if(rules.cols.some(c=>sh[c].jamb>0))giveStamp('jamb',g);
+  if(x.jambRoll===1&&g.mode!=='table')giveStamp('jamb1',g);
+  if(rules.cols.filter(c=>sh[c].jamb>0).length>=2)giveStamp('jamb2',g);
   if(rules.cols.some(c=>E.colTotals(rules,sh[c]).bonus>0))giveStamp('bonus',g);
+  if(rules.cols.length>=4&&rules.cols.every(c=>E.colTotals(rules,sh[c]).bonus>0))giveStamp('bonusall',g);
   if(rules.cols.every(c=>E.ROWS.every(r=>sh[c][r]!==0)))giveStamp('clean',g);
-  if(g.mode==='daily')giveStamp('daily',g);
+  if(my>=1000&&E.sameRules(rules,E.presetRules('classic')))giveStamp('k1000',g);
+  if(g.mode==='daily'){
+    giveStamp('daily',g);
+    stats.dailyN=(stats.dailyN||0)+1;
+    if(stats.dailyN>=20)giveStamp('daily20',g);
+  }
   if((stats.daily.streak||0)>=7)giveStamp('streak7',g);
+  if((stats.daily.streak||0)>=30)giveStamp('streak30',g);
   if(g.mode==='duel'||g.players.filter(p=>p.kind!=='cpu').length>1)giveStamp('friends',g);
+  if(g.mode==='duel'&&g.duel&&g.duel.from&&g.duel.from.s!=null&&my>g.duel.from.s)giveStamp('duelwin',g);
+  if(g.mode==='online')giveStamp('online',g);
+  if(g.mode==='table')giveStamp('table',g);
   if(g.guided)giveStamp('student',g);
   if(g.mode==='cpu'&&!g.guided){
     stats.beat=stats.beat||{};
     g.players.forEach(p=>{
-      if(p.kind!=='cpu'||!CHARS[p.char]||stats.beat[p.char]||my<=E.total(rules,p.sheet))return;
+      if(p.kind!=='cpu'||!CHARS[p.char]||my<=E.total(rules,p.sheet))return;
+      if(p.char==='profesor')stats.profW=(stats.profW||0)+1;
+      if(stats.beat[p.char])return;
       stats.beat[p.char]=E.localDay();
       if(C)C.stats([['feat','beat-'+p.char,1]]);
     });
+    for(const k of ['ema','nono','mira','joza'])if(stats.beat[k])giveStamp('b-'+k,g);
     if(stats.beat.profesor)giveStamp('prof',g);
+    if((stats.profW||0)>=5)giveStamp('prof5',g);
     campAfter(g,my);
-    if(stats.camp&&stats.camp.ema&&stats.camp.ema.done)giveStamp('campaign',g);
+    const cp=stats.camp&&stats.camp.ema;
+    if(cp&&cp.done)giveStamp('campaign',g);
+    if(g.campRes&&g.campRes.end&&cp&&!cp.lost)giveStamp('campclean',g);
   }
-  if((stats.played||0)>=50)giveStamp('regular',g);
 }
 /* Stories (v14): a light story told in five games, one chapter at a time, each against one of the five at the café, with
    its own rules and the wins it takes. The first story is Ema's homework, ending with the Professor's exam. Later stories
@@ -1193,7 +1252,8 @@ function campAfter(g,my){
   const c=CAMPS[k.id],st=campState(k.id),ch=c.ch[k.ch],bot=g.players.find(p=>p.kind==='cpu');
   const won=!!bot&&my>E.total(g.rules,bot.sheet);
   g.campRes={won,adv:false,end:false};
-  if(st.done||k.ch!==st.ch||!won)return;
+  if(st.done||k.ch!==st.ch)return;
+  if(!won){st.lost=1;return;}
   st.w++;
   if(st.w>=ch.wins){
     st.ch++;st.w=0;g.campRes.adv=true;
@@ -1368,7 +1428,7 @@ function puzzleAnswer(c,r){
   if(res.loss<0.5){res.loss=0;res.bc=c;res.br=r;res.bs=res.s;}
   stats.puzzle=stats.puzzle||{};stats.puzzle[g.puzzle.week]=res;
   const ks=Object.keys(stats.puzzle).sort();while(ks.length>8)delete stats.puzzle[ks.shift()];
-  if(!res.loss)giveStamp('puzzle',g);
+  if(!res.loss){giveStamp('puzzle',g);const pw=stats.pzWins=stats.pzWins||[];if(!pw.includes(g.puzzle.week))pw.push(g.puzzle.week);if(pw.length>=4)giveStamp('puzzle4',g);}
   if(C)C.stats([['feat',res.loss?'puzzle-off':'puzzle-best',1]]);
   saveStats();if(acctOn())syncCloud();
   g.pzDone=res;ui.sel=null;
@@ -1424,7 +1484,7 @@ const fmt1=n=>(Math.round(n*10)/10).toLocaleString(I.locale(prefs.lang),{maximum
 /* "What's new": a small button in the corner of the menu that opens the list (strings newPill, newT, newD). Shown to
    players who were here before NEWS_ID, until NEWS_UNTIL; the dot stays until they open it. For the next update change
    NEWS_ID and NEWS_UNTIL here and the newD lines in i18n.js. */
-const NEWS_ID='v14.3',NEWS_UNTIL='2027-01-17';
+const NEWS_ID='v14.4',NEWS_UNTIL='2027-01-17';
 /* a new player finds everything in its place: no "New" tags, and no list for the update they arrived with */
 function newsFirstVisit(){if(!(stats.played>0)&&prefs.news0!==NEWS_ID&&!prefs.newsSeen){prefs.newcomer=true;prefs.news0=NEWS_ID;savePrefs();}}
 const newsOn=()=>(stats.played||0)>0&&prefs.news0!==NEWS_ID&&E.localDay()<=NEWS_UNTIL;
@@ -2315,31 +2375,62 @@ function recordGame(g){
   saveStats();
   queueResult(g,seat,score,won,humans);
 }
+/* v14.4: Records as café sections that open and close (the stamps open at first; the page remembers the rest), under a
+   short header: the portrait and three numbers. Each closed section says in one line what is inside. */
+function recSec(id,title,sum,body){
+  const open=(prefs.recOpen||{st:1})[id];
+  return `<details class="rsec" data-sec="${id}"${open?' open':''}><summary><span class="rt">${esc(title)}</span><span class="rs">${esc(sum)}</span></summary><div class="rbody">${body}</div></details>`;
+}
+function recNotes(list,m){
+  return `<div class="pnotes">${list.map(r=>{
+    const many=m!=='daily'&&m!=='duel'&&m!=='table';
+    return `<div class="pnote"><span class="pr">${esc(rulesLabel(r.rules))}</span><b>${r.best?fmt(r.best.s):'–'}</b><span class="pb">${r.best?esc(t('recBy',{name:r.best.name||'',date:dateLabel(r.best.day)})):''}</span>
+      <span class="pf">${esc(t('recGames'))}: ${r.games} · ${esc(t('recAvg'))}: ${fmt(Math.round(r.sum/Math.max(1,r.games)))}${many&&m!=='pp'?` · ${esc(t('recWins'))}: ${r.wins}`:''}</span></div>`;}).join('')}</div>`;
+}
+const recFact=(k,v)=>`<div class="pnote fact"><span class="pr">${esc(k)}</span><b>${esc(String(v))}</b></div>`;
+function recSum(list){
+  const n=list.reduce((a,r)=>a+(r.games||0),0),s=list.reduce((m,r)=>r.best&&r.best.s>m?r.best.s:m,0);
+  return n?t('recSum',{s:fmt(s),n}):'–';
+}
 function recordsHTML(){
   const av=acctView(),recs=av?av.recs:Object.values(stats.records||{});
   const where=(av?'':`<p class="fine">${esc(t('recPhone'))}</p>`)+(acctOn()||!C||!C.available()?'':`<button type="button" class="btnInk" data-act="open" data-k="account">${esc(t('recSignIn'))}</button>`);
-  /* the regulars' pinboard: your portrait as a taped print, every best game on a pinned note */
   const me=acctName()||myName()||t('youName'),games=recs.reduce((a,r)=>a+(r.games||0),0),best=recs.reduce((m,r)=>r.best&&r.best.s>m?r.best.s:m,0);
-  let h=head(t('records'))+`<div class="cork"><div class="pinme"><button type="button" class="print big" data-act="open" data-k="account" aria-label="${esc(t('profile'))}">${portraitHTML(myPortrait(),me,'full')}${pinOnPrint(myPin())}</button>
-    <div class="pinlabel"><b>${esc(me)}</b><span>${esc(t('recGames'))}: ${games}${best?` · ${esc(t('menuBest',{s:fmt(best)}))}`:''}</span></div></div>`;
-  const modes=['cpu','pp','online','duel','table','daily'],mt={cpu:t('playChar'),pp:t('modePP'),online:t('modeOnline'),duel:t('modeDuel'),table:t('modeTable'),daily:t('daily')};
-  const wallBtn=`<button type="button" class="btnInk wallbtn" data-act="open" data-k="wall">${esc(t('wallTitle'))}</button>`;
-  h+=`<h3 class="corkh">${esc(t('stmTitle'))} · ${stampCount()}/${STAMPS.length}</h3><div class="stamps card">${STAMPS.map(stampHTML).join('')}</div>`;
-  if(!recs.length)return h+`<p class="pnote none">${esc(t('recNone'))}</p>${wallBtn}</div>`+(where?`<div class="slip">${where}</div>`:'');
-  modes.forEach(m=>{
-    const list=recs.filter(r=>r.mode===m).sort((a,b)=>(b.best?b.best.s:0)-(a.best?a.best.s:0));if(!list.length)return;
-    h+=`<h3 class="corkh">${esc(mt[m])}</h3><div class="pnotes">`;
-    list.forEach(r=>{
-      const many=m!=='daily'&&m!=='duel'&&m!=='table';
-      h+=`<div class="pnote"><span class="pr">${esc(rulesLabel(r.rules))}</span><b>${r.best?fmt(r.best.s):'\u2013'}</b><span class="pb">${r.best?esc(t('recBy',{name:r.best.name||'',date:dateLabel(r.best.day)})):''}</span>
-        <span class="pf">${esc(t('recGames'))}: ${r.games} · ${esc(t('recAvg'))}: ${fmt(Math.round(r.sum/Math.max(1,r.games)))}${many&&m!=='pp'?` · ${esc(t('recWins'))}: ${r.wins}`:''}</span></div>`;
-    });
-    if(m==='daily')h+=`<div class="pnote"><span class="pr">${esc(t('recStreak'))}</span><b>${Math.max(stats.daily.maxStreak||0,stats.daily.streak||0,av?av.maxStreak:0)}</b></div>`;
-    h+=`</div>`;
-  });
-  h+=wallBtn;
+  const num=(v,k)=>`<span><b>${esc(String(v))}</b><small>${esc(k)}</small></span>`;
+  let h=head(t('records'))+`<div class="cork rec2"><div class="rhead"><button type="button" class="print" data-act="open" data-k="account" aria-label="${esc(t('profile'))}">${portraitHTML(myPortrait(),me,'full')}${pinOnPrint(myPin())}</button>
+    <div class="pinlabel"><b>${esc(me)}</b><div class="rnums">${num(games,t('recGames'))}${num(best?fmt(best):'–',t('recBestT'))}${num(stampCount()+'/'+STAMPS.length,t('stmTitle'))}</div></div></div>`;
+  const empty=`<p class="fine rnone">${esc(t('recEmpty'))}</p>`;
+  /* stamps, in the six groups */
+  h+=recSec('st',t('stmTitle'),t('recStampsSum',{n:stampCount(),m:STAMPS.length}),STAMP_GROUPS.map(([g,ids])=>
+    `<h4 class="stg">${esc(g==='daily'?t('daily'):t('stg.'+g))} <small>${stampCount(ids)}/${ids.length}</small></h4><div class="stamps card">${ids.map(stampHTML).join('')}</div>`).join(''));
+  /* against the computer */
+  const byBest=m=>recs.filter(r=>r.mode===m).sort((a,b)=>(b.best?b.best.s:0)-(a.best?a.best.s:0));
+  const cpu=byBest('cpu');
+  h+=recSec('cpu',t('stg.cpu'),recSum(cpu),(cpu.length?recNotes(cpu,'cpu'):empty)+(stats.profW?`<div class="pnotes">${recFact(t('recProfW'),stats.profW)}</div>`:''));
+  /* with friends: one device, several devices, duels, real dice */
+  const fm=['pp','online','duel','table'],mt={pp:t('modePP'),online:t('modeOnline'),duel:t('modeDuel'),table:t('modeTable')};
+  const fr=recs.filter(r=>fm.includes(r.mode));
+  h+=recSec('friends',t('stg.friends'),recSum(fr),fr.length?fm.map(m=>{const l=byBest(m);return l.length?`<h4 class="stg">${esc(mt[m])}</h4>${recNotes(l,m)}`:'';}).join(''):empty);
+  /* the Daily */
+  const dl=byBest('daily'),streak=Math.max(stats.daily.maxStreak||0,stats.daily.streak||0,av?av.maxStreak:0);
+  h+=recSec('daily',t('daily'),recSum(dl),(dl.length?recNotes(dl,'daily'):'')+`<div class="pnotes">${recFact(t('recStreak'),streak)}${stats.dailyN?recFact(t('recDailyN'),stats.dailyN):''}</div>`);
+  /* stories and puzzles */
+  let sb='<div class="pnotes">',done=0,all=0;
+  for(const id in CAMPS){
+    const c=CAMPS[id],st=campState(id),n=st.done?c.ch.length:st.ch;done+=n;all+=c.ch.length;
+    sb+=`<div class="pnote fact"><span class="pr">${esc(t(c.title))}</span><b>${n}/${c.ch.length}</b></div>`;
+  }
+  const pzN=(stats.pzWins||[]).length;
+  sb+=recFact(t('recPzN'),pzN)+'</div>';
+  h+=recSec('stories',t('stg.stories'),t('recStSum',{a:done,b:all,n:pzN}),sb);
+  h+=`<button type="button" class="btnInk wallbtn" data-act="open" data-k="wall">${esc(t('wallTitle'))}</button>`;
   return h+`</div>`+(where?`<div class="slip">${where}</div>`:'');
 }
+/* the sections remember whether they were open */
+document.addEventListener('toggle',e=>{
+  const d=e.target;if(!d||!d.classList||!d.classList.contains('rsec'))return;
+  prefs.recOpen=Object.assign({st:1},prefs.recOpen);prefs.recOpen[d.dataset.sec]=d.open?1:0;savePrefs();
+},true);
 
 /* ---------- table mode ---------- */
 function tableDie(i){if(!mayAct())return;ui.pick=ui.pick===i?-1:i;ui.sel=null;ui.tip=null;ui.tipText='';A.tap();renderTray();}
@@ -3230,7 +3321,7 @@ function mergeExtras(r){
   const cp=Object.assign({},stats.camp),sc=x=>x&&typeof x==='object'?(x.done?1e6:0)+(+x.ch||0)*100+(+x.w||0):-1;
   if(r.cp&&typeof r.cp==='object')for(const id in r.cp){
     const b=r.cp[id],c=CAMPS[id];if(!c||sc(b)<=sc(cp[id]))continue;
-    cp[id]={ch:Math.max(0,Math.min(c.ch.length-1,+b.ch||0)),w:Math.max(0,+b.w||0),done:day(b.done)?b.done:null};
+    cp[id]={ch:Math.max(0,Math.min(c.ch.length-1,+b.ch||0)),w:Math.max(0,+b.w||0),done:day(b.done)?b.done:null,lost:b.lost?1:0};
   }
   stats.camp=cp;
   const pz=Object.assign({},stats.puzzle);
@@ -3242,6 +3333,7 @@ function mergeExtras(r){
 function syncExtras(r){
   const was=JSON.stringify(r||{});
   mergeExtras(r);
+  backfillStamps();saveStats();
   const now=extrasOf();
   if(cloudLive()&&JSON.stringify(now)!==was)Promise.resolve(C.rpc('save_extras',{p:now})).catch(()=>{});
 }
