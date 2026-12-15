@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.3.1';
+const VERSION='v14.3.2';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1172,7 +1172,7 @@ function stampsAfter(g,me){
 /* Stories (v14): a light story told in five games, one chapter at a time, each against one of the five at the café, with
    its own rules and the wins it takes. The first story is Ema's homework, ending with the Professor's exam. Later stories
    can bring new people at the same five levels. Progress lives with the player's stats: stats.camp[id]={ch,w,done}. */
-const CAMPS={ema:{title:'cpTitle',ch:[
+const CAMPS={ema:{title:'cpTitle',theme:'notebook',ch:[
   {who:'ema',wins:1,rules:{cols:['free']}},
   {who:'nono',wins:2,rules:{cols:['down','free']}},
   {who:'mira',wins:2,rules:{cols:['free']}},
@@ -1228,7 +1228,7 @@ function campLine(id){
 }
 function campPageHTML(id){
   const c=CAMPS[id],st=campState(id);
-  let h=head(t(c.title))+`<p class="cpintro">${esc(t('cpIntro'))}</p><ol class="chapters">`;
+  let h=head(t(c.title))+`<div class="story ${c.theme||''}"><p class="cpintro">${esc(t('cpIntro'))}</p><ol class="chapters">`;
   c.ch.forEach((ch,i)=>{
     const done=!!st.done||i<st.ch,now=!st.done&&i===st.ch,cls=done?'done':now?'now':'later';
     h+=`<li class="chap ${cls}"><span class="cmini" style="--ring:${CHARS[ch.who].ring}" aria-hidden="true">${avatar(ch.who)}</span><div class="ctext">
@@ -1238,7 +1238,7 @@ function campPageHTML(id){
   });
   h+='</ol>';
   if(st.done)h+=`<div class="slip cpend"><h3>${esc(t('cpEndT'))}</h3><p>${esc(t('cpEnd'))}</p></div>`;
-  return h;
+  return h+'</div>';
 }
 function campSlip(g){
   const k=g.camp,r=g.campRes;if(!k||!r)return '';
@@ -1386,7 +1386,7 @@ function pzWhyHTML(g,res){
   const find=(c,r)=>{const o=x.all.find(o=>o.c===c&&o.r===r);return o?x.one(o):null;};
   const rows=[];const add=(o,tag)=>{if(o&&!rows.some(z=>z.o.c===o.c&&z.o.r===o.r))rows.push({o,tag});else if(o){const z=rows.find(z=>z.o.c===o.c&&z.o.r===o.r);z.tag+=' · '+tag;}};
   add(x.top[0],t('pzTagProf'));add(find(res.c,res.r),t('pzTagYou'));
-  if(x.greedy)add(x.greedy,t('pzTagTrap'));
+  if(x.greedy&&!(x.greedy.c===x.top[0].c&&x.greedy.r===x.top[0].r))add(x.greedy,t('pzTagTrap'));
   if(rows.length<3&&x.top[1])add(x.top[1],t('pzTagNext'));
   const n1=v=>(v>=0?'+':'−')+fmt1(Math.abs(v));
   const why=o=>{
@@ -1409,14 +1409,15 @@ function puzzleHTML(res){
   const g=G&&G.mode==='puzzle'?G:null;
   let h=head(t('pzTitle'));
   if(!res)return h;
+  if(g&&g.turn)h+=`<div class="pzroll" role="img" aria-label="${esc(g.turn.dice.join(' '))}"><div class="minidice">${g.turn.dice.map(mdie).join('')}</div><span class="fine">${esc(t('pzRoll'))}</span></div>`;
   h+=`<div class="slip pzres"><p>${esc(t('pzYou',{s:res.s,row:rowName(res.r),col:colName(res.c)}))}</p>`;
   if(!res.loss)h+=`<p class="big">${esc(t('pzBest'))}</p>`;
   else h+=`<p><b>${esc(t('pzProf',{s:res.bs,row:rowName(res.br),col:colName(res.bc)}))}</b></p><p>${esc(t('pzLoss',{n:fmt1(res.loss)}))}</p>`;
   h+=`<p class="fine">${esc(t('pzNext'))}</p></div>`;
-  if(g&&g.puzzle&&g.puzzle.week>=PZ2)h+=pzWhyHTML(g,res);
+  if(g&&g.puzzle)h+=pzWhyHTML(g,res);
   if(res.loss&&!stampOf('puzzle'))h+=`<div class="stamps one">${stampHTML('puzzle')}</div>`;
   else if(g&&(g.newStamps||[]).includes('puzzle'))h+=`<div class="stamps one">${stampHTML('puzzle')}</div>`;
-  h+=`<div class="btnRow" style="margin-top:16px">${g?`<button type="button" class="btnInk" style="margin-top:0" data-act="close">${esc(t('pzSheet'))}</button>`:''}<button type="button" class="btnRed" style="margin-top:0" data-act="exit">${esc(t('menu'))}</button></div>`;
+  if(g)h+=`<button type="button" class="btnInk pzsheet" data-act="pzsheet">${esc(t('pzSheet'))}</button>`;
   return h;
 }
 const fmt1=n=>(Math.round(n*10)/10).toLocaleString(I.locale(prefs.lang),{maximumFractionDigits:1});
@@ -1480,15 +1481,15 @@ function renderHome(){
      The Daily's high scores and the sign-in nudge stay as quiet links under the row. */
   const inprog=items.find(x=>x.m==='daily'),first=firstRoll(d.day);
   const dStat=res&&res.done?t('tDone',{s:fmt(res.score)}):inprog?t('continue'):dateLabel(d.day);
-  const dPic=`<span class="minidice${first?'':' wait'}" aria-hidden="true">${first?first.map(mdie).join(''):'<span class="mdie q">?</span>'.repeat(5)}</span>`;
+  const dPic=`<span class="minidice${first?'':' wait'}" aria-hidden="true">${(first?first.map(mdie):Array(5).fill('<span class="mdie q">?</span>')).map((d,i)=>(i===0?'<span class="dr">':i===2?'</span><span class="dr">':'')+d).join('')+'</span>'}</span>`;
   const pr=(stats.puzzle||{})[mondayOf()];
   const pStat=pr?(pr.loss?t('tPzOff',{n:fmt1(pr.loss)}):t('tPzBest')):t('tPzNew');
-  const cs=campState('ema'),cStat=cs.done?t('tStDone'):(!cs.ch&&!cs.w)?t('tStNew'):t('tStCh',{n:cs.ch+1});
+  const ids=Object.keys(CAMPS),nDone=ids.filter(id=>campState(id).done).length,cs=campState('ema'),cStat=nDone+'/'+ids.length;
   const tile=(cls,act,k,pic,name,stat,done,tag)=>`<button type="button" class="tile ${cls}${done?' done':''}" data-act="${act}"${k?` data-k="${k}"`:''}><span class="tpic">${pic}</span><span class="tn">${esc(name)}</span><span class="tst">${esc(stat)}</span>${tag||''}</button>`;
   const daily=`<h2 class="sec">${esc(t('menuSpecial'))}</h2><div class="trio">
       ${tile('tdaily','daily','',dPic,t('daily'),dStat,res&&res.done)}
       ${tile('tpuzzle','open','puzzle',PZPIC,t('pzTitle'),pStat,!!pr,newTag('puzzle'))}
-      ${tile('tstory','open','stories',storyPic(),t('storyT'),cStat,!!cs.done,newTag('camp'))}
+      ${tile('tstory','open','stories',storyPic(),t('storyT'),cStat,nDone===ids.length,newTag('camp'))}
     </div><div class="tlinks"><button type="button" class="lnk dpage" data-act="dailypage">${esc(t('board'))} ›</button>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}</div>`;
   const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
   loadDuels();const news=duelNewsHTML();
@@ -1933,7 +1934,9 @@ function turnFx(){
 const SHEETS=['install','scan','rulesIn','frpanel','whatsnew'];
 const MENUCARD=['friends','settings','howto','lang','rules','cpu','pp','table','duel','duelIn','online','account','plus','stoli','stol','stolIn','dar','who','dojam','testeri','dvoboji','obavijesti','prijatelji','prIn'];   /* 'wall' is a cork board of its own */
 const isPage=k=>!!k&&!SHEETS.includes(k);
-window.addEventListener('popstate',()=>{if(ui.modal&&isPage(ui.modal.kind)){if(ui.backs.length)back();else closeModal();}});
+window.addEventListener('popstate',()=>{if(ui.modal&&isPage(ui.modal.kind)){if(ui.backs.length)back();else if(pzLeave())goHome();else closeModal();}});
+/* v14.3.2: the puzzle's answer is the end of the puzzle: back from it goes to the menu, not to the sheet */
+const pzLeave=()=>ui.modal&&ui.modal.kind==='puzzle'&&G&&G.mode==='puzzle'&&screen==='game';
 ui.backs=[];
 /* opening a page from another page remembers the one underneath, so back returns there, one step at a time */
 function pushBack(){const m=ui.modal;if(!m||!isPage(m.kind))return;if(m.kind==='pp'||m.kind==='table')syncPlayers(m);ui.backs.push(Object.assign({},m));}
@@ -2955,7 +2958,8 @@ function act(el,d){
         if((k==='records'||k==='account')&&cloud.uid&&(!cloud.state||Date.now()-cloud.state.at>60000))syncCloud();
       }
       break;}
-    case 'close':if(ui.backs.length)back();else closeModal();break;
+    case 'close':if(ui.backs.length)back();else if(pzLeave())goHome();else closeModal();break;
+    case 'pzsheet':closeModal();break;
     case 'editrules':{if(!ui.modal&&screen==='game'&&G&&G.mode==='online')useRules('rulesF');if(ui.modal&&ui.modal.kind!=='rules')pushBack();openModal('rules');break;}
     case 'pladd':{const m=ui.modal;syncPlayers(m);if(m.players.length<6)m.players.push({kind:'human',name:''});renderModal();break;}
     case 'pladdbot':{const m=ui.modal;syncPlayers(m);if(m.players.length<6)m.players.push({kind:'cpu',char:nextChar(m.players)});renderModal();break;}
