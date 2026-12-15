@@ -1421,14 +1421,58 @@ for(const l in CAMP14)if(D[l])Object.assign(D[l],CAMP14[l]);
 /* v14.2: "What's new" is a small button on the menu that opens this list. For the next update, change NEWS_ID in app.js
    and these lines (items split by |); every player who was here before sees the button once more. */
 const NEWS142={
-en:{newPill:'What\'s new',newT:'What\'s new at the café',newD:'Friends\' table now lives on the Daily Jamb page, as its private league: tap High scores|Puzzle of the week, under the Daily|Emma\'s homework: a short story in five games, also under the Daily|Stamps for what you have done, on your Records|A first game with the Professor, in How to play'},
-hr:{newPill:'Što je novo',newT:'Što je novo u kafiću',newD:'Stol prijatelja sada je na stranici Dnevnog Jamba, kao njegova privatna liga: dodirni Ljestvica|Zagonetka tjedna, ispod Dnevnog|Emina zadaća: kratka priča u pet igara, također ispod Dnevnog|Pečati za ono što ti uspije, u Rekordima|Prva igra s Profesorom, u Kako se igra'},
-sr:{newPill:'Šta je novo',newT:'Šta je novo u kafiću',newD:'Sto prijatelja je sada na stranici Dnevnog Jamba, kao njegova privatna liga: dodirni Rang-lista|Zagonetka nedelje, ispod Dnevnog|Emin domaći: kratka priča u pet igara, takođe ispod Dnevnog|Pečati za ono što ti uspe, u Rekordima|Prva igra sa Profesorom, u Kako se igra'},
-bs:{newPill:'Šta je novo',newT:'Šta je novo u kafiću',newD:'Sto prijatelja je sada na stranici Dnevnog Jamba, kao njegova privatna liga: dodirni Rang-lista|Zagonetka sedmice, ispod Dnevnog|Emina zadaća: kratka priča u pet igara, također ispod Dnevnog|Pečati za ono što ti uspije, u Rekordima|Prva igra s Profesorom, u Kako se igra'},
-sl:{newPill:'Kaj je novega',newT:'Kaj je novega v kavarni',newD:'Miza prijateljev je zdaj na strani Dnevnega Jamba, kot njegova zasebna liga: tapni Lestvica|Uganka tedna, pod Dnevnim|Emina domača naloga: kratka zgodba v petih igrah, prav tako pod Dnevnim|Žigi za to, kar ti uspe, v Rekordih|Prva igra s Profesorjem, v Kako se igra'},
-de:{newPill:'Was ist neu',newT:'Was ist neu im Café',newD:'Der Freundestisch ist jetzt auf der Seite des Tages-Yamb, als seine private Liga: tippe auf Bestenliste|Rätsel der Woche, unter dem Tages-Yamb|Emmas Hausaufgabe: eine kurze Geschichte in fünf Spielen, ebenfalls unter dem Tages-Yamb|Stempel für das, was dir gelingt, bei den Rekorden|Ein erstes Spiel mit dem Professor, unter Spielregeln'}};
+en:{newPill:'What\'s new',newT:'What\'s new at the café',newD:'Today\'s special: the Daily, the Puzzle of the week and Stories, side by side|Stories: Emma\'s homework, now in her school notebook, and a new story coming soon|A harder Puzzle of the week from Monday 21 Dec, and after you answer it explains why: the Professor\'s move, yours and the tempting one|Friends\' table lives on the Daily Jamb page: tap High scores'},
+hr:{newPill:'Što je novo',newT:'Što je novo u kafiću',newD:'Preporuka dana: Dnevni Jamb, Zagonetka tjedna i Priče, jedno do drugog|Priče: Emina zadaća, sada u njezinoj školskoj bilježnici, i nova priča uskoro|Teža Zagonetka tjedna od ponedjeljka 21. 12., a nakon odgovora objašnjava zašto: Profesorov potez, tvoj i onaj primamljivi|Stol prijatelja je na stranici Dnevnog Jamba: dodirni Ljestvica'},
+sr:{newPill:'Šta je novo',newT:'Šta je novo u kafiću',newD:'Preporuka dana: Dnevni Jamb, Zagonetka nedelje i Priče, jedno pored drugog|Priče: Emin domaći, sada u njenoj školskoj svesci, i nova priča uskoro|Teža Zagonetka nedelje od ponedeljka 21. 12, a posle odgovora objašnjava zašto: Profesorov potez, tvoj i onaj primamljivi|Sto prijatelja je na stranici Dnevnog Jamba: dodirni Rang-lista'},
+bs:{newPill:'Šta je novo',newT:'Šta je novo u kafiću',newD:'Preporuka dana: Dnevni Jamb, Zagonetka sedmice i Priče, jedno do drugog|Priče: Emina zadaća, sada u njenoj školskoj svesci, i nova priča uskoro|Teža Zagonetka sedmice od ponedjeljka 21. 12., a nakon odgovora objašnjava zašto: Profesorov potez, tvoj i onaj primamljivi|Sto prijatelja je na stranici Dnevnog Jamba: dodirni Rang-lista'},
+sl:{newPill:'Kaj je novega',newT:'Kaj je novega v kavarni',newD:'Priporočilo dneva: Dnevni Jamb, Uganka tedna in Zgodbe, drug ob drugem|Zgodbe: Emina domača naloga, zdaj v njenem šolskem zvezku, in nova zgodba kmalu|Težja Uganka tedna od ponedeljka 21. 12., po odgovoru pa razloži zakaj: Profesorjeva poteza, tvoja in tista mamljiva|Miza prijateljev je na strani Dnevnega Jamba: tapni Lestvica'},
+de:{newPill:'Was ist neu',newT:'Was ist neu im Café',newD:'Tagesempfehlung: Tages-Yamb, Rätsel der Woche und Geschichten nebeneinander|Geschichten: Emmas Hausaufgabe, jetzt in ihrem Schulheft, und bald eine neue Geschichte|Ein schwereres Rätsel der Woche ab Montag, 21. 12., und nach der Antwort erklärt es, warum: der Zug des Professors, deiner und der verlockende|Der Freundestisch ist auf der Seite des Tages-Yamb: tippe auf Bestenliste'}};
 for(const l in NEWS142)if(D[l])Object.assign(D[l],NEWS142[l]);
 
+/* v14.3: Today's special as three equal tiles; the story shelf */
+const TILE143={
+  en:{tDone:'Done · {s}',tPzNew:'New this week',tPzBest:'Solved ✓',tPzOff:'{n} pts off',tStNew:'5 chapters',tStCh:'Chapter {n} of 5',tStDone:'Finished ✓',
+    storyT:'Stories',storyIntro:'Light stories told in games against the people at the café. Each chapter has its own sheet and its own opponent.',storySoon:'A new story',storySoonD:'Coming soon'},
+  hr:{tDone:'Gotovo · {s}',tPzNew:'Nova ovaj tjedan',tPzBest:'Riješeno ✓',tPzOff:'{n} bod. manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+    storyT:'Priče',storyIntro:'Kratke priče koje se igraju partijama protiv ljudi iz kafića. Svako poglavlje ima svoj listić i svog protivnika.',storySoon:'Nova priča',storySoonD:'Uskoro'},
+  sr:{tDone:'Gotovo · {s}',tPzNew:'Nova ove nedelje',tPzBest:'Rešeno ✓',tPzOff:'{n} poena manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+    storyT:'Priče',storyIntro:'Kratke priče koje se igraju partijama protiv ljudi iz kafića. Svako poglavlje ima svoj listić i svog protivnika.',storySoon:'Nova priča',storySoonD:'Uskoro'},
+  bs:{tDone:'Gotovo · {s}',tPzNew:'Nova ove sedmice',tPzBest:'Riješeno ✓',tPzOff:'{n} bod. manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+    storyT:'Priče',storyIntro:'Kratke priče koje se igraju partijama protiv ljudi iz kafića. Svako poglavlje ima svoj listić i svog protivnika.',storySoon:'Nova priča',storySoonD:'Uskoro'},
+  sl:{tDone:'Končano · {s}',tPzNew:'Nova ta teden',tPzBest:'Rešeno ✓',tPzOff:'{n} točk manj',tStNew:'5 poglavij',tStCh:'Poglavje {n} od 5',tStDone:'Končano ✓',
+    storyT:'Zgodbe',storyIntro:'Kratke zgodbe, ki se igrajo s partijami proti ljudem iz kavarne. Vsako poglavje ima svoj list in svojega nasprotnika.',storySoon:'Nova zgodba',storySoonD:'Kmalu'},
+  de:{tDone:'Fertig · {s}',tPzNew:'Neu diese Woche',tPzBest:'Gelöst ✓',tPzOff:'{n} Pkt. weniger',tStNew:'5 Kapitel',tStCh:'Kapitel {n} von 5',tStDone:'Beendet ✓',
+    storyT:'Geschichten',storyIntro:'Kleine Geschichten, erzählt in Partien gegen die Leute im Café. Jedes Kapitel hat seinen eigenen Block und seinen eigenen Gegner.',storySoon:'Eine neue Geschichte',storySoonD:'Demnächst'}
+};
+for(const l in TILE143)if(D[l])Object.assign(D[l],TILE143[l]);
+/* v14.3: the puzzle's answer explained */
+const PZW143={
+  en:{pzWhyT:'Why',pzWhyD:'Each move against what that box usually brings over a game. Higher is better.',pzTagProf:'Professor',pzTagYou:'You',pzTagTrap:'Tempting',pzTagNext:'Next best',
+    pzMove:'{s} in {row}, {col}',pzWBase:'{s} points, this box usually brings {p}',pzWMin:'{s} in Min, usually {p} here (lower is better)',pzWBonusUp:'closer to the {b}-point bonus',pzWBonusDown:'the {b}-point bonus gets harder',
+    pzWOnes:'Ones multiply (Max − Min) in this column',pzWMid:'Max − Min counts {e} times here, once for each point in Ones',pzWOrder:'keeps the column moving: the next box opens',
+    pzTrap:'The trap: {s} in {row} is the most points right now, but over the game it costs about {n} more than the Professor\'s move.'},
+  hr:{pzWhyT:'Zašto',pzWhyD:'Svaki potez u odnosu na ono što to polje obično donese kroz igru. Više je bolje.',pzTagProf:'Profesor',pzTagYou:'Ti',pzTagTrap:'Primamljivo',pzTagNext:'Sljedeći najbolji',
+    pzMove:'{s} u {row}, {col}',pzWBase:'{s} bodova, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovdje obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} bodova',pzWBonusDown:'bonus od {b} bodova postaje teži',
+    pzWOnes:'jedinice množe (Max − Min) u ovom stupcu',pzWMid:'Max − Min se ovdje broji {e} puta, koliko je bodova u jedinicama',pzWOrder:'stupac ide dalje: otvara se sljedeće polje',
+    pzTrap:'Zamka: {s} u {row} je najviše bodova odmah, ali kroz igru košta oko {n} više od Profesorova poteza.'},
+  sr:{pzWhyT:'Zašto',pzWhyD:'Svaki potez u odnosu na ono što to polje obično donese kroz igru. Više je bolje.',pzTagProf:'Profesor',pzTagYou:'Ti',pzTagTrap:'Primamljivo',pzTagNext:'Sledeći najbolji',
+    pzMove:'{s} u {row}, {col}',pzWBase:'{s} poena, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovde obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} poena',pzWBonusDown:'bonus od {b} poena postaje teži',
+    pzWOnes:'jedinice množe (Max − Min) u ovoj koloni',pzWMid:'Max − Min se ovde broji {e} puta, koliko je poena u jedinicama',pzWOrder:'kolona ide dalje: otvara se sledeće polje',
+    pzTrap:'Zamka: {s} u {row} je najviše poena odmah, ali kroz igru košta oko {n} više od Profesorovog poteza.'},
+  bs:{pzWhyT:'Zašto',pzWhyD:'Svaki potez u odnosu na ono što to polje obično donese kroz igru. Više je bolje.',pzTagProf:'Profesor',pzTagYou:'Ti',pzTagTrap:'Primamljivo',pzTagNext:'Sljedeći najbolji',
+    pzMove:'{s} u {row}, {col}',pzWBase:'{s} bodova, ovo polje obično donese {p}',pzWMin:'{s} u Min, ovdje obično {p} (manje je bolje)',pzWBonusUp:'bliže bonusu od {b} bodova',pzWBonusDown:'bonus od {b} bodova postaje teži',
+    pzWOnes:'jedinice množe (Max − Min) u ovoj koloni',pzWMid:'Max − Min se ovdje broji {e} puta, koliko je bodova u jedinicama',pzWOrder:'kolona ide dalje: otvara se sljedeće polje',
+    pzTrap:'Zamka: {s} u {row} je najviše bodova odmah, ali kroz igru košta oko {n} više od Profesorovog poteza.'},
+  sl:{pzWhyT:'Zakaj',pzWhyD:'Vsaka poteza v primerjavi s tem, kar polje običajno prinese v igri. Več je bolje.',pzTagProf:'Profesor',pzTagYou:'Ti',pzTagTrap:'Mamljivo',pzTagNext:'Naslednja najboljša',
+    pzMove:'{s} v {row}, {col}',pzWBase:'{s} točk, to polje običajno prinese {p}',pzWMin:'{s} v Min, tu običajno {p} (manj je bolje)',pzWBonusUp:'bližje bonusu {b} točk',pzWBonusDown:'bonus {b} točk postane težji',
+    pzWOnes:'enice množijo (Max − Min) v tem stolpcu',pzWMid:'Max − Min tu šteje {e}-krat, kolikor je točk v enicah',pzWOrder:'stolpec gre naprej: odpre se naslednje polje',
+    pzTrap:'Past: {s} v {row} je največ točk takoj, a v igri stane okoli {n} več kot Profesorjeva poteza.'},
+  de:{pzWhyT:'Warum',pzWhyD:'Jeder Zug verglichen mit dem, was dieses Feld im Spiel meist bringt. Mehr ist besser.',pzTagProf:'Professor',pzTagYou:'Du',pzTagTrap:'Verlockend',pzTagNext:'Zweitbester',
+    pzMove:'{s} in {row}, {col}',pzWBase:'{s} Punkte, dieses Feld bringt meist {p}',pzWMin:'{s} in Min, hier meist {p} (weniger ist besser)',pzWBonusUp:'näher am Bonus von {b} Punkten',pzWBonusDown:'der Bonus von {b} Punkten wird schwerer',
+    pzWOnes:'die Einser multiplizieren (Max − Min) in dieser Spalte',pzWMid:'Max − Min zählt hier {e}-mal, so viel wie die Einser',pzWOrder:'die Spalte läuft weiter: das nächste Feld öffnet sich',
+    pzTrap:'Die Falle: {s} in {row} bringt sofort die meisten Punkte, kostet im Spiel aber etwa {n} mehr als der Zug des Professors.'}
+};
+for(const l in PZW143)if(D[l])Object.assign(D[l],PZW143[l]);
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},

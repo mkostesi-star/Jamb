@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.2.2';
+const VERSION='v14.3';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1200,6 +1200,26 @@ function campAfter(g,my){
     if(st.ch>=c.ch.length){st.ch=c.ch.length-1;st.done=E.localDay();g.campRes.end=true;if(C)C.stats([['feat','camp-'+k.id+'-end',1]]);}
   }
 }
+/* the pictures on the Today's special tiles: a corner of the score sheet with one box asked about, and a story book
+   with the face of the one waiting in the next chapter */
+const PZPIC=`<svg class="pzpic" viewBox="0 0 60 44" aria-hidden="true"><g fill="#FFFDF6" stroke="#B88A4A" stroke-width="1.2">${[0,1,2,3].map(r=>[0,1,2].map(c=>`<rect x="${4+c*18}" y="${3+r*10}" width="16" height="8" rx="1.5"/>`).join('')).join('')}</g><g fill="#6B4A2E" font-size="6.5" font-family="Georgia,serif" text-anchor="middle"><text x="12" y="9.6">3</text><text x="30" y="9.6">8</text><text x="12" y="19.6">12</text><text x="48" y="19.6">5</text><text x="30" y="29.6">24</text></g><rect x="40" y="23" width="16" height="8" rx="1.5" fill="#F6D9C9" stroke="#C4553A" stroke-width="1.6"/><text x="48" y="29.8" fill="#C4553A" font-size="7.5" font-weight="700" font-family="Georgia,serif" text-anchor="middle">?</text></svg>`;
+function storyPic(){
+  const c=CAMPS.ema,st=campState('ema'),who=c.ch[Math.min(st.ch,c.ch.length-1)].who;
+  return `<span class="book" aria-hidden="true"><span class="cmini" style="--ring:${CHARS[who].ring}">${avatar(who)}</span></span>`;
+}
+/* the story shelf: each story is a book on the shelf; the next one waits face down until it comes */
+function storiesHTML(){
+  let h=head(t('storyT'))+`<p class="cpintro">${esc(t('storyIntro'))}</p><div class="shelf">`;
+  for(const id in CAMPS){
+    const c=CAMPS[id],st=campState(id),n=st.done?c.ch.length:st.ch;
+    h+=`<button type="button" class="cover" data-act="open" data-k="camp" data-id="${id}"><span class="ctitle">${esc(t(c.title))}</span>
+      <span class="faces">${c.ch.map((x,i)=>`<span class="cmini${i<n?' on':''}" style="--ring:${CHARS[x.who].ring}">${avatar(x.who)}</span>`).join('')}</span>
+      <span class="ribbon">${esc(st.done?t('tStDone'):(!st.ch&&!st.w)?t('tStNew'):t('tStCh',{n:st.ch+1}))}</span>
+      <span class="pages">${c.ch.map((x,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></button>`;
+  }
+  h+=`<div class="cover soon" aria-disabled="true"><span class="ctitle">${esc(t('storySoon'))}</span><span class="faces">${'<span class="cmini q">?</span>'.repeat(5)}</span><span class="ribbon">${esc(t('storySoonD'))}</span></div></div>`;
+  return h;
+}
 function campLine(id){
   const c=CAMPS[id],st=campState(id);
   if(st.done)return t('cpDoneLine');
@@ -1268,13 +1288,16 @@ function guidedFeedback(j,dice,roll){
    alone, so every phone gets the same one. Chosen so that the Professor's box is clearly the best (at least 2 points
    ahead of the next one over the rest of the game) and scores something. */
 function mondayOf(d){d=d||new Date();const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return E.localDay(x);}
+/* v14.3, from the week of 21 Dec 2026: harder puzzles. Later in the game (45-75% of the sheet), and always a trap: the
+   box that pays the most points right now is not the Professor's choice, and costs at least 2 points over the game. */
+const PZ2='2026-12-21';
 function tryPuzzle(week,k){
-  const rules=E.normRules(E.presetRules('classic'));
+  const rules=E.normRules(E.presetRules('classic')),hard=week>=PZ2;
   {
     const seed='puzzle:'+week+':'+k;
     let a=E.hashStr(seed)>>>0;
     const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-    const sheet=E.newSheet(rules),boxes=E.boxes(rules),target=Math.floor(boxes*0.3+rnd()*boxes*0.4);
+    const sheet=E.newSheet(rules),boxes=E.boxes(rules),target=Math.floor(hard?boxes*0.45+rnd()*boxes*0.3:boxes*0.3+rnd()*boxes*0.4);
     let tn=0;
     for(;tn<target;tn++){
       /* a quick, plausible hand: keep the most common face, three rolls, then a good-looking box (not the Professor's
@@ -1299,21 +1322,26 @@ function tryPuzzle(week,k){
       turn.held=d&&d.held?d.held:turn.held.map(()=>false);
       turn=E.rollDice(turn,seed,tn);
     }
-    if(E.legalList(rules,sheet,turn).length<6)return null;
+    if(E.legalList(rules,sheet,turn).length<(hard?4:6))return null;
     const b=AI.best({rules,sheet,turn});
     if(!b||b.action.type!=='write'||b.margin<2||b.margin>25||!E.score(rules,b.action.r,turn.dice,turn.roll))return null;
+    if(hard){
+      const x=AI.explain({rules,sheet,turn},3),gr=x&&x.greedy;
+      const bs=E.score(rules,b.action.r,turn.dice,turn.roll);
+      if(!gr||(gr.c===b.action.c&&gr.r===b.action.r)||gr.s<=bs||x.bestV-gr.v<2)return null;
+    }
     return {week,k,rules,sheet,turn};
   }
 }
 /* tried one seed at a time, so the phone stays responsive; the week's good seed is kept on the phone */
 function makePuzzle(week,cb){
-  const c=stats.pzk&&stats.pzk.week===week?stats.pzk.k:null;
+  const c=stats.pzk&&stats.pzk.week===week&&(week<PZ2||stats.pzk.v===2)?stats.pzk.k:null;
   if(c!=null){const p=tryPuzzle(week,c);if(p){cb(p);return;}}
   let k=0;
   const step=()=>{
     const p=tryPuzzle(week,k);
-    if(p){stats.pzk={week,k};saveStats();cb(p);return;}
-    if(++k>=60){cb(null);return;}
+    if(p){stats.pzk={week,k,v:2};saveStats();cb(p);return;}
+    if(++k>=(week>=PZ2?200:60)){cb(null);return;}
     setTimeout(step,0);
   };
   setTimeout(step,0);
@@ -1322,7 +1350,7 @@ function startPuzzle(){
   const wk=mondayOf();ui.pzBusy=true;
   makePuzzle(wk,pz=>{
     ui.pzBusy=false;
-    if(!pz)return;
+    if(!pz){const tl=document.querySelector('#home .tile.tpuzzle');if(tl)tl.classList.remove('busy');return;}
     const g=makeGame('puzzle',pz.rules,[{name:myName()||null,kind:'human'}],{puzzle:{week:wk,k:pz.k}});
     g.players[0].sheet=pz.sheet;g.turn=pz.turn;
     const done=(stats.puzzle||{})[wk];
@@ -1348,6 +1376,35 @@ function puzzleAnswer(c,r){
   saveGame();render();
   setTimeout(()=>{if(G===g&&screen==='game')openModal('puzzle',{res});},500);
 }
+/* v14.3: the answer explained. The Professor's move, the player's, and the tempting one (most points right now), each
+   as points against what that box usually brings over a game, split into the reasons: the points, the bonus above the
+   line, the Ones' multiplier for (Max − Min), and keeping an ordered column moving. */
+function pzWhyHTML(g,res){
+  let x=g.pzWhy;
+  if(!x){try{x=AI.explain({rules:g.rules,sheet:g.players[0].sheet,turn:g.turn},3);}catch(e){x=null;}g.pzWhy=x;}
+  if(!x)return '';
+  const find=(c,r)=>{const o=x.all.find(o=>o.c===c&&o.r===r);return o?x.one(o):null;};
+  const rows=[];const add=(o,tag)=>{if(o&&!rows.some(z=>z.o.c===o.c&&z.o.r===o.r))rows.push({o,tag});else if(o){const z=rows.find(z=>z.o.c===o.c&&z.o.r===o.r);z.tag+=' · '+tag;}};
+  add(x.top[0],t('pzTagProf'));add(find(res.c,res.r),t('pzTagYou'));
+  if(x.greedy)add(x.greedy,t('pzTagTrap'));
+  if(rows.length<3&&x.top[1])add(x.top[1],t('pzTagNext'));
+  const n1=v=>(v>=0?'+':'−')+fmt1(Math.abs(v));
+  const why=o=>{
+    const ri=E.ROWS.indexOf(o.r),l=[];
+    l.push([o.base,ri===7?t('pzWMin',{s:o.s,p:fmt1(o.par)}):t('pzWBase',{s:o.s,p:fmt1(o.par)})]);
+    if(Math.abs(o.bonus)>=0.5)l.push([o.bonus,t(o.bonus>0?'pzWBonusUp':'pzWBonusDown',{b:g.rules.bonus})]);
+    if(Math.abs(o.mid)>=0.5)l.push([o.mid,t(ri===0?'pzWOnes':'pzWMid',{e:fmt1(o.e)})]);
+    if(Math.abs(o.order)>=0.5)l.push([o.order,t('pzWOrder')]);
+    return l.map(([v,s])=>`<li><b class="${v>=0?'up':'dn'}">${esc(n1(v))}</b> ${esc(s)}</li>`).join('');
+  };
+  let h=`<div class="slip pzwhy"><h3>${esc(t('pzWhyT'))}</h3><p class="fine">${esc(t('pzWhyD'))}</p>`;
+  for(const {o,tag} of rows){
+    const best=o.c===x.top[0].c&&o.r===x.top[0].r;
+    h+=`<div class="pzopt${best?' best':''}"><div class="pzh"><span class="pzt">${esc(tag)}</span><span class="pzm">${esc(t('pzMove',{s:o.s,row:rowName(o.r),col:colName(o.c)}))}</span><span class="pzv ${o.v>=0?'up':'dn'}">${esc(n1(o.v))}</span></div><ul>${why(o)}</ul></div>`;
+  }
+  if(x.greedy&&!(x.greedy.c===x.top[0].c&&x.greedy.r===x.top[0].r))h+=`<p class="pztrap">${esc(t('pzTrap',{s:x.greedy.s,row:rowName(x.greedy.r),n:fmt1(x.top[0].v-x.greedy.v)}))}</p>`;
+  return h+'</div>';
+}
 function puzzleHTML(res){
   const g=G&&G.mode==='puzzle'?G:null;
   let h=head(t('pzTitle'));
@@ -1356,6 +1413,7 @@ function puzzleHTML(res){
   if(!res.loss)h+=`<p class="big">${esc(t('pzBest'))}</p>`;
   else h+=`<p><b>${esc(t('pzProf',{s:res.bs,row:rowName(res.br),col:colName(res.bc)}))}</b></p><p>${esc(t('pzLoss',{n:fmt1(res.loss)}))}</p>`;
   h+=`<p class="fine">${esc(t('pzNext'))}</p></div>`;
+  if(g&&g.puzzle&&g.puzzle.week>=PZ2)h+=pzWhyHTML(g,res);
   if(res.loss&&!stampOf('puzzle'))h+=`<div class="stamps one">${stampHTML('puzzle')}</div>`;
   else if(g&&(g.newStamps||[]).includes('puzzle'))h+=`<div class="stamps one">${stampHTML('puzzle')}</div>`;
   h+=`<div class="btnRow" style="margin-top:16px">${g?`<button type="button" class="btnInk" style="margin-top:0" data-act="close">${esc(t('pzSheet'))}</button>`:''}<button type="button" class="btnRed" style="margin-top:0" data-act="exit">${esc(t('menu'))}</button></div>`;
@@ -1365,7 +1423,7 @@ const fmt1=n=>(Math.round(n*10)/10).toLocaleString(I.locale(prefs.lang),{maximum
 /* "What's new": a small button in the corner of the menu that opens the list (strings newPill, newT, newD). Shown to
    players who were here before NEWS_ID, until NEWS_UNTIL; the dot stays until they open it. For the next update change
    NEWS_ID and NEWS_UNTIL here and the newD lines in i18n.js. */
-const NEWS_ID='v14.2',NEWS_UNTIL='2027-01-17';
+const NEWS_ID='v14.3',NEWS_UNTIL='2027-01-17';
 /* a new player finds everything in its place: no "New" tags, and no list for the update they arrived with */
 function newsFirstVisit(){if(!(stats.played>0)&&prefs.news0!==NEWS_ID&&!prefs.newsSeen){prefs.newcomer=true;prefs.news0=NEWS_ID;savePrefs();}}
 const newsOn=()=>(stats.played||0)>0&&prefs.news0!==NEWS_ID&&E.localDay()<=NEWS_UNTIL;
@@ -1417,23 +1475,21 @@ function renderHome(){
       :`<button type="button" class="sbtn" data-act="resume" data-m="${it.m}">${esc(t('continue'))}</button><button type="button" class="sbtn ghost" data-act="endask" data-m="${it.m}" aria-label="${esc(t('end'))}">×</button>`;
     return `<div class="tagcard"><span class="tt"><span class="tl">${esc(modeLabel(g,it.code))}</span><span class="tm">${esc(ui.endAsk===it.m?t('endQ'):meta)}</span></span>${score&&ui.endAsk!==it.m?`<span class="ts">${esc(score)}</span>`:''}<span class="tb">${btns}</span></div>`;
   }).join('');
-  let daily;
   loadBoard('d',d.day);   /* fetched now so the newspaper opens with today's high scores */
-  /* v14.2.1: Friends' table is the Daily's private league, so it lives only on the Daily's own page (high scores,
-     your tables); before today's game a quiet link leads there, after it "See the receipt" does */
-  const dkick=`<h2 class="sec">${esc(t('menuSpecial'))}</h2>`,ddate=`<span class="date">${esc(dateLabel(d.day))}</span>`;
-  if(res&&res.done){
-    daily=`${dkick}<div class="drow"><h2>${esc(t('dailyDone',{s:fmt(res.score)}))}</h2>${ddate}</div>
-      <button type="button" class="btnRed" data-act="daily">${esc(t('seeReceipt'))}</button>`;
-  }else{
-    const inprog=items.find(x=>x.m==='daily');
-    /* the dice shown are today's real opening roll: the same for everyone */
-    const first=firstRoll(d.day);
-    daily=`${dkick}<div class="drow"><h2>${esc(t('daily'))}</h2>${ddate}</div>
-      <div class="minidice${first?'':' wait'}" role="img" aria-label="${esc(first?first.join(' '):t('daily'))}">${first?first.map(mdie).join(''):'<span class="mdie q" aria-hidden="true">?</span>'.repeat(5)}</div>
-      <button type="button" class="btnRed" data-act="daily">${esc(inprog?t('dailyResume'):t('dailyPlay'))}</button>
-      <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}<button type="button" class="lnk dpage" data-act="dailypage">${esc(t('board'))} ›</button>`;
-  }
+  /* v14.3: Today's special is three equal tiles, the Daily, the puzzle of the week and the stories; a tap plays.
+     The Daily's high scores and the sign-in nudge stay as quiet links under the row. */
+  const inprog=items.find(x=>x.m==='daily'),first=firstRoll(d.day);
+  const dStat=res&&res.done?t('tDone',{s:fmt(res.score)}):inprog?t('continue'):dateLabel(d.day);
+  const dPic=`<span class="minidice${first?'':' wait'}" aria-hidden="true">${first?first.map(mdie).join(''):'<span class="mdie q">?</span>'.repeat(5)}</span>`;
+  const pr=(stats.puzzle||{})[mondayOf()];
+  const pStat=pr?(pr.loss?t('tPzOff',{n:fmt1(pr.loss)}):t('tPzBest')):t('tPzNew');
+  const cs=campState('ema'),cStat=cs.done?t('tStDone'):(!cs.ch&&!cs.w)?t('tStNew'):t('tStCh',{n:cs.ch+1});
+  const tile=(cls,act,k,pic,name,stat,done,tag)=>`<button type="button" class="tile ${cls}${done?' done':''}" data-act="${act}"${k?` data-k="${k}"`:''}><span class="tpic">${pic}</span><span class="tn">${esc(name)}</span><span class="tst">${esc(stat)}</span>${tag||''}</button>`;
+  const daily=`<h2 class="sec">${esc(t('menuSpecial'))}</h2><div class="trio">
+      ${tile('tdaily','daily','',dPic,t('daily'),dStat,res&&res.done)}
+      ${tile('tpuzzle','open','puzzle',PZPIC,t('pzTitle'),pStat,!!pr,newTag('puzzle'))}
+      ${tile('tstory','open','stories',storyPic(),t('storyT'),cStat,!!cs.done,newTag('camp'))}
+    </div><div class="tlinks"><button type="button" class="lnk dpage" data-act="dailypage">${esc(t('board'))} ›</button>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}</div>`;
   const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
   loadDuels();const news=duelNewsHTML();
   $('home').innerHTML=`
@@ -1448,8 +1504,6 @@ function renderHome(){
       ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}
       <section class="menu"><div class="menuIn">
         <div class="special">${daily}
-        ${mline('puzzle',t('pzTitle'),pzDesc(),0,newTag('puzzle'))}
-        ${mline('camp',t('cpTitle'),campLine('ema'),0,newTag('camp')+`<span class="faces" aria-hidden="true">${CAMPS.ema.ch.map((c,i)=>`<span class="cmini${i<campState('ema').ch||campState('ema').done?' on':''}" style="--ring:${CHARS[c.who].ring}">${avatar(c.who)}</span>`).join('')}</span>`,'campline')}
         </div>
         <h2 class="sec next">${esc(t('atTable'))}</h2>
         ${(stats.played||0)<3&&!stampOf('student')?mline('guided',t('gTitle'),t('gLine'),0,'','newp'):''}
@@ -2008,6 +2062,7 @@ function renderModal(){
     case 'records':h=recordsHTML();break;
     case 'puzzle':h=puzzleHTML(m.res||(G&&G.pzDone));break;
     case 'camp':h=campPageHTML(m.id||'ema');break;
+    case 'stories':h=storiesHTML();break;
     case 'account':h=accountHTML(m);break;
     case 'plus':h=plusHTML(m);break;
     case 'wall':h=wallHTML();break;
@@ -2891,9 +2946,10 @@ function act(el,d){
       if(k==='pp')openModal('pp',{players:[{kind:'human',name:myName()},{kind:'human',name:''}]});
       else if(k==='table')openModal('table',{players:[{kind:'human',name:myName()}]});
       else if(k==='rules')openModal('rules');
-      else if(k==='puzzle'){prefs.seenNew=Object.assign({},prefs.seenNew,{puzzle:1});savePrefs();if(!ui.pzBusy)startPuzzle();}
+      else if(k==='puzzle'){prefs.seenNew=Object.assign({},prefs.seenNew,{puzzle:1});savePrefs();if(!ui.pzBusy){const tl=document.querySelector('#home .tile.tpuzzle');if(tl)tl.classList.add('busy');startPuzzle();}}
       else if(k==='guided')startGuided();
-      else if(k==='camp'){prefs.seenNew=Object.assign({},prefs.seenNew,{camp:1});savePrefs();openModal('camp',{id:'ema'});}
+      else if(k==='camp')openModal('camp',{id:d.id||'ema'});
+      else if(k==='stories'){prefs.seenNew=Object.assign({},prefs.seenNew,{camp:1});savePrefs();openModal('stories');}
       else{
         openModal(k);
         if((k==='records'||k==='account')&&cloud.uid&&(!cloud.state||Date.now()-cloud.state.at>60000))syncCloud();
