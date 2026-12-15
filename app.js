@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.1';
+const VERSION='v14.2';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1085,6 +1085,7 @@ const mdie=v=>`<span class="mdie" aria-hidden="true">${pipsHTML(v)}</span>`;
 /* the sheet's upper rows are labelled with the same painted dice */
 function miniFace(v){return `<img class="mini" src="${FACES[v]}" alt="" aria-hidden="true" width="48" height="48" draggable="false">`;}
 const ICON={
+  spark:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.5 4.6 2.4 6.6 7 7.1v.8c-4.6.5-6.5 2.5-7 7.1h-.8c-.5-4.6-2.4-6.6-7-7.1v-.8c4.6-.5 6.5-2.5 7-7.1z"/><path d="M19 15.5c.2 1.8 1 2.6 2.8 2.8v.4c-1.8.2-2.6 1-2.8 2.8h-.4c-.2-1.8-1-2.6-2.8-2.8v-.4c1.8-.2 2.6-1 2.8-2.8z"/></svg>',
   friends:'<svg class="fabico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.2-5.4 6.2-5.4s5.6 2 6.2 5.4"/><circle cx="17" cy="9.2" r="2.7"/><path d="M16.4 14.2c2.6.1 4.4 1.8 4.9 4.6"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.6 L10.2 1.7 L13.8 1.7 L14.1 4.6 L15.8 5.3 L18.0 3.5 L20.5 6.0 L18.7 8.2 L19.4 9.9 L22.3 10.2 L22.3 13.8 L19.4 14.1 L18.7 15.8 L20.5 18.0 L18.0 20.5 L15.8 18.7 L14.1 19.4 L13.8 22.3 L10.2 22.3 L9.9 19.4 L8.2 18.7 L6.0 20.5 L3.5 18.0 L5.3 15.8 L4.6 14.1 L1.7 13.8 L1.7 10.2 L4.6 9.9 L5.3 8.2 L3.5 6.0 L6.0 3.5 L8.2 5.3Z"></path><circle cx="12" cy="12" r="3.2"></circle></svg>',
   back:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 3L5 8l5 5"></path></svg>',
@@ -1361,37 +1362,21 @@ function puzzleHTML(res){
   return h;
 }
 const fmt1=n=>(Math.round(n*10)/10).toLocaleString(I.locale(prefs.lang),{maximumFractionDigits:1});
-/* "New at the café": once, for players who were here before v14; new players simply find everything in its place */
-function cafeNewsHTML(){
-  if(prefs.seen14)return '';
-  if(!(stats.played>0)){prefs.seen14=true;prefs.newcomer=true;savePrefs();return '';}
-  return `<div class="nudge cafenews" role="note"><b>${esc(t('newT'))}</b><ul>${t('newD').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row2"><button type="button" class="sbtn" data-act="newsok">${esc(t('gotIt'))}</button></div></div>`;
+/* "What's new": a small button in the corner of the menu that opens the list (strings newPill, newT, newD). Shown to
+   players who were here before NEWS_ID, until NEWS_UNTIL; the dot stays until they open it. For the next update change
+   NEWS_ID and NEWS_UNTIL here and the newD lines in i18n.js. */
+const NEWS_ID='v14.2',NEWS_UNTIL='2027-01-17';
+/* a new player finds everything in its place: no "New" tags, and no list for the update they arrived with */
+function newsFirstVisit(){if(!(stats.played>0)&&prefs.news0!==NEWS_ID&&!prefs.newsSeen){prefs.newcomer=true;prefs.news0=NEWS_ID;savePrefs();}}
+const newsOn=()=>(stats.played||0)>0&&prefs.news0!==NEWS_ID&&E.localDay()<=NEWS_UNTIL;
+const newsUnseen=()=>newsOn()&&prefs.newsSeen!==NEWS_ID;
+function newsBtnHTML(){
+  if(!newsOn())return '';
+  return `<button type="button" class="ibtn newsbtn${newsUnseen()?' unseen':''}" data-act="open" data-k="whatsnew" aria-label="${esc(t('newPill'))}">${ICON.spark}<span class="nl">${esc(t('newPill'))}</span>${newsUnseen()?'<i class="ndot" aria-hidden="true"></i>':''}</button>`;
 }
-
-/* v14.1: the Sunday paper. On Sundays a page in the style of the Daily's newspaper: the week's Daily high scores, the
-   player's own week (Daily days, best, new stamps), the puzzle of the week and the story. Built from what the phone
-   knows and the week's board; nothing new is stored. */
-const isSunday=()=>new Date().getDay()===0;
-function paperHTML(){
-  const wk=mondayOf(),today=dailyToday().day,days=[];
-  {const [y,m,d]=wk.split('-').map(Number);for(let i=0;i<7;i++)days.push(E.localDay(new Date(y,m-1,d+i)));}
-  const res=days.map(d=>stats.daily.results[d]).filter(r=>r&&r.done),best=res.reduce((m,r)=>Math.max(m,r.score||0),0);
-  const fresh=STAMPS.filter(id=>stats.stamps&&stats.stamps[id]&&stats.stamps[id]>=wk);
-  const pz=(stats.puzzle||{})[wk],st=campState('ema');
-  ui.boardTab='w';
-  let h=head(t('ppTitle'))+`<div class="newsWrap"><article class="news paper">
-    <header class="nmast"><span class="nbrand">Yamb Café</span><h1>${esc(t('ppName'))}</h1><p class="ndate"><span>${esc(dateLabel(days[6]))}</span><span>${esc(t('ppIssue'))}</span></p></header>
-    <section class="nboard">${boardHTML(today)}</section>
-    <section class="pcol"><h3>${esc(t('ppYou'))}</h3>
-      <p>${esc(res.length?t('ppDays',{n:res.length}):t('ppNoDays'))}</p>${best?`<p>${esc(t('ppBest',{s:fmt(best)}))}</p>`:''}
-      <h3>${esc(t('ppStamps'))}</h3>${fresh.length?`<div class="stamps">${fresh.map(stampHTML).join('')}</div>`:`<p>${esc(t('ppNoStamps'))}</p>`}</section>
-    <section class="pcol"><h3>${esc(t('ppPuzzle'))}</h3>
-      ${pz?`<p>${esc(t('pzYou',{s:pz.s,row:rowName(pz.r),col:colName(pz.c)}))}</p><p>${esc(pz.loss?t('pzProf',{s:pz.bs,row:rowName(pz.br),col:colName(pz.bc)}):t('pzBest'))}</p>`
-        :`<p>${esc(t('ppPzOpen'))}</p><button type="button" class="btnRed" data-act="open" data-k="puzzle">${esc(t('ppPzPlay'))}</button>`}
-      <h3>${esc(t('ppStory'))} · ${esc(t('cpTitle'))}</h3><p>${esc(campLine('ema'))}</p>${st.done?'':`<button type="button" class="btnInk" data-act="open" data-k="camp">${esc(t('cpNext'))}</button>`}
-      <h3>${esc(t('ppNext'))}</h3><p>${esc(t('ppNextD'))}</p></section>
-  </article></div>`;
-  return h;
+function whatsNewHTML(){
+  if(prefs.newsSeen!==NEWS_ID){prefs.newsSeen=NEWS_ID;savePrefs();if(screen==='home')setTimeout(renderHome,0);}
+  return head(t('newT'))+`<ul class="newslist">${t('newD').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="btnRed" data-act="close">${esc(t('gotIt'))}</button>`;
 }
 /* ---------- home ---------- */
 /* after the second finished game, one gentle suggestion to keep Jamb on the home screen (Install also lives in Settings) */
@@ -1412,7 +1397,7 @@ function pzDesc(){const r=(stats.puzzle||{})[mondayOf()];return r?(r.loss?t('pzD
 /* a small "New" on a line until it is first opened, only for players who were here before it came */
 function newTag(k){return (stats.played||0)>0&&!(prefs.seenNew&&prefs.seenNew[k])&&!prefs.newcomer?`<span class="newtag">${esc(t('newWord'))}</span>`:'';}
 function renderHome(){
-  setTimeout(frFab,0);
+  setTimeout(frFab,0);newsFirstVisit();
   const d=dailyToday(),res=stats.daily.results[d.day];
   const items=[];
   for(const m of ['cpu','camp','pp','duel','table','daily','dailyp']){
@@ -1434,10 +1419,12 @@ function renderHome(){
   }).join('');
   let daily;
   loadBoard('d',d.day);   /* fetched now so the newspaper opens with today's high scores */
+  /* v14.2: Friends' table is the Daily's private league, so it sits in the Daily's card, not on the menu */
+  const dtable=`<button type="button" class="dtable" data-act="open" data-k="stoli"><span class="dtt"><b>${esc(t('ftTitle'))}</b><small>${esc(t('ftLine'))}</small></span>${ICON.chev}</button>`;
   const dkick=`<h2 class="sec">${esc(t('menuSpecial'))}</h2>`,ddate=`<span class="date">${esc(dateLabel(d.day))}</span>`;
   if(res&&res.done){
     daily=`${dkick}<div class="drow"><h2>${esc(t('dailyDone',{s:fmt(res.score)}))}</h2>${ddate}</div>
-      <button type="button" class="btnRed" data-act="daily">${esc(t('seeReceipt'))}</button>`;
+      <button type="button" class="btnRed" data-act="daily">${esc(t('seeReceipt'))}</button>${dtable}`;
   }else{
     const inprog=items.find(x=>x.m==='daily');
     /* the dice shown are today's real opening roll: the same for everyone */
@@ -1445,7 +1432,7 @@ function renderHome(){
     daily=`${dkick}<div class="drow"><h2>${esc(t('daily'))}</h2>${ddate}</div>
       <div class="minidice${first?'':' wait'}" role="img" aria-label="${esc(first?first.join(' '):t('daily'))}">${first?first.map(mdie).join(''):'<span class="mdie q" aria-hidden="true">?</span>'.repeat(5)}</div>
       <button type="button" class="btnRed" data-act="daily">${esc(inprog?t('dailyResume'):t('dailyPlay'))}</button>
-      <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}`;
+      <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}${dtable}`;
   }
   const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
   loadDuels();const news=duelNewsHTML();
@@ -1454,16 +1441,16 @@ function renderHome(){
       <div class="shop" aria-hidden="true"><picture><source media="(min-width:600px)" srcset="art/shop/wide-900.webp 900w, art/shop/wide-1376.webp 1376w" sizes="100vw"><img class="pic" src="art/shop/phone-768.webp" srcset="art/shop/phone-480.webp 480w, art/shop/phone-768.webp 768w" sizes="100vw" alt="" decoding="async"></picture><span class="sign">Yamb Café</span><img class="cupSign" src="art/cup/1.webp" alt="" width="192" height="169" decoding="async"></div>
       <div class="wrap"><header class="top">
         <h1 class="sr">Yamb Café</h1>
-        <div class="icons"><button type="button" class="ibtn${acctOn()?' on':''}${!acctOn()&&C&&C.available()?' signin':''}" data-act="open" data-k="account" aria-label="${esc(acctOn()?t('acSignedAs',{name:acctName()}):t('profile'))}">${acctOn()&&myPortrait()?portraitHTML(myPortrait(),'','hdr'):ICON.user}${!acctOn()&&C&&C.available()?`<span class="si">${esc(t('acSignShort'))}</span>`:''}</button><button type="button" class="ibtn" data-act="open" data-k="lang" aria-label="${esc(t('language'))}">${esc(I.short(prefs.lang))}</button><button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></div>
+        <div class="icons">${newsBtnHTML()}<button type="button" class="ibtn${acctOn()?' on':''}${!acctOn()&&C&&C.available()?' signin':''}" data-act="open" data-k="account" aria-label="${esc(acctOn()?t('acSignedAs',{name:acctName()}):t('profile'))}">${acctOn()&&myPortrait()?portraitHTML(myPortrait(),'','hdr'):ICON.user}${!acctOn()&&C&&C.available()?`<span class="si">${esc(t('acSignShort'))}</span>`:''}</button><button type="button" class="ibtn" data-act="open" data-k="lang" aria-label="${esc(t('language'))}">${esc(I.short(prefs.lang))}</button><button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></div>
       </header></div>
     </div>
     <div class="wrap"><main class="homeIn">
-      ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}${cafeNewsHTML()}
+      ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}
       <section class="menu"><div class="menuIn">
-        <div class="special">${isSunday()?mline('paper',t('ppTitle'),t('ppLine'),0,'','paperline'):''}${daily}
+        <div class="special">${daily}
         ${mline('puzzle',t('pzTitle'),pzDesc(),0,newTag('puzzle'))}
         ${mline('camp',t('cpTitle'),campLine('ema'),0,newTag('camp')+`<span class="faces" aria-hidden="true">${CAMPS.ema.ch.map((c,i)=>`<span class="cmini${i<campState('ema').ch||campState('ema').done?' on':''}" style="--ring:${CHARS[c.who].ring}">${avatar(c.who)}</span>`).join('')}</span>`,'campline')}
-        ${mline('stoli',t('ftTitle'),t('ftLine'),0)}</div>
+        </div>
         <h2 class="sec next">${esc(t('atTable'))}</h2>
         ${(stats.played||0)<3&&!stampOf('student')?mline('guided',t('gTitle'),t('gLine'),0,'','newp'):''}
         ${mline('cpu',t('playChar'),t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
@@ -1475,7 +1462,6 @@ function renderHome(){
         ${mline('dojam',t('fbTitle'),t('fbLine'),0)}
         ${plusOpen()?mline('plus','Yamb Café Plus',hasPlus()?t('plusHave'):t('plusLine'),0,'','plusline'):''}
         </div>
-        ${testerOn()?mline('testeri',t('tsTitle'),t('tsLine'),0,`<span class="tempnote">${esc(t('tsTemp',{date:testEndLabel()}))}</span>`,'temp'):''}
       </div></section>${nudgeHTML()}
       <p class="homeabout">${esc(t('homeAbout'))}</p>
       <p class="homefoot">Yamb Café · ${siteLinks()}</p>
@@ -1890,7 +1876,7 @@ function turnFx(){
 
 /* ---------- pages and sheets ----------
    Everything but a few small sheets opens as a full page with a back arrow; the phone's own back gesture closes it. */
-const SHEETS=['install','scan','rulesIn','frpanel'];
+const SHEETS=['install','scan','rulesIn','frpanel','whatsnew'];
 const MENUCARD=['friends','settings','howto','lang','rules','cpu','pp','table','duel','duelIn','online','account','plus','stoli','stol','stolIn','dar','who','dojam','testeri','dvoboji','obavijesti','prijatelji','prIn'];   /* 'wall' is a cork board of its own */
 const isPage=k=>!!k&&!SHEETS.includes(k);
 window.addEventListener('popstate',()=>{if(ui.modal&&isPage(ui.modal.kind)){if(ui.backs.length)back();else closeModal();}});
@@ -2022,7 +2008,6 @@ function renderModal(){
     case 'records':h=recordsHTML();break;
     case 'puzzle':h=puzzleHTML(m.res||(G&&G.pzDone));break;
     case 'camp':h=campPageHTML(m.id||'ema');break;
-    case 'paper':h=paperHTML();break;
     case 'account':h=accountHTML(m);break;
     case 'plus':h=plusHTML(m);break;
     case 'wall':h=wallHTML();break;
@@ -2034,6 +2019,7 @@ function renderModal(){
     case 'frpanel':h=frPanelHTML(m);break;
     case 'dar':h=giftHTML(m);break;
     case 'who':h=whoHTML(m);break;
+    case 'whatsnew':h=whatsNewHTML();break;
     case 'dojam':h=feedbackHTML(m);break;
     case 'testeri':h=testersHTML();break;
     case 'dvoboji':h=duelsHTML(m);break;
@@ -2975,7 +2961,6 @@ function act(el,d){
     case 'guideagain':prefs.guideSeen={};prefs.guideDone=false;savePrefs();closeModal();toast(t('guideOn'));break;
     case 'nudgeyes':prefs.nudged=true;savePrefs();renderHome();doInstall();break;
     case 'guestpick':toast(t('guestPicD'));{const b=$('panel').querySelector('.gbtn,[data-act="signin"]');if(b){try{b.scrollIntoView({behavior:'smooth',block:'center'});b.focus({preventScroll:true});}catch(e){}}}break;
-    case 'newsok':prefs.seen14=true;savePrefs();renderHome();break;
     case 'pzshow':openModal('puzzle');break;
     case 'campplay':startCamp(d.id,+d.ch);break;
     case 'nudgeno':prefs.nudged=true;savePrefs();renderHome();break;
@@ -3072,6 +3057,8 @@ const portraitSrc=id=>id==='photo'?myPhoto():id===GUEST?'art/guest.svg':ALL_PORT
 /* 13 Dec: nobody is a letter in a circle. v14: a guest who isn't signed in sits as the guest's chair (a sketch) until they
    sign in and pick a portrait; someone signed in who never picked one gets one of the twelve regulars at random. */
 const GUEST='guest';
+/* v14.2: anyone shown without a picture of their own (never picked one, or an old account) sits as the guest's chair */
+const faceOf=id=>portraitSrc(id)?id:GUEST;
 function dfltPortrait(){if(!acctOn())return GUEST;if(!PORTRAITS.includes(prefs.dflt)){prefs.dflt=PORTRAITS[Math.floor(Math.random()*PORTRAITS.length)];savePrefs();}return prefs.dflt;}
 function publicPortrait(){const d=acctOn()&&acctState(),a=d&&d.profile&&d.profile.avatar;return okPortrait(a)?a:(okPortrait(prefs.painted)?prefs.painted:(okPortrait(prefs.avatar)?prefs.avatar:dfltPortrait()));}
 function myPortrait(){return prefs.avatar==='photo'&&myPhoto()?'photo':publicPortrait();}
@@ -3260,7 +3247,7 @@ async function loadBoard(kind,day,force){
   boards[k]={at:b?b.at:0,data:b?b.data:null,err:false,loading:true};
   try{const data=await C.rpc(kind==='w'?'week_board':'daily_board',{p_day:day});boards[k]={at:Date.now(),data,err:false};}
   catch(e){boards[k]={at:Date.now(),data:b?b.data:null,err:true};}
-  if(ui.modal&&(ui.modal.kind==='daily'||ui.modal.kind==='result'||ui.modal.kind==='paper'))renderModal();
+  if(ui.modal&&(ui.modal.kind==='daily'||ui.modal.kind==='result'))renderModal();
   else if(screen==='home'&&!ui.modal)renderHome();
 }
 const GLOGO='<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>';
@@ -3389,7 +3376,7 @@ function ftInHTML(m){
   if(!p)return h+`<p class="fine">${esc(t('boardWait'))}</p>`;
   if(p.none)return h+`<p class="fine">${esc(t('ftBadCode'))}</p><button type="button" class="btnInk" data-act="open" data-k="stoli">${esc(t('ftTitle'))}</button>`;
   if(p.err)return h+`<p class="fine">${esc(t('boardOff'))}</p>`;
-  h+=`<div class="ftinvite">${p.avatar&&portraitSrc(p.avatar)?`<span class="print">${portraitHTML(p.avatar,p.by,'full')}</span>`:''}
+  h+=`<div class="ftinvite"><span class="print">${portraitHTML(faceOf(p.avatar),p.by,'full')}</span>
     <p class="fine">${esc(p.by?t('ftInvited',{name:p.by}):t('ftInvitedNoName'))}</p><h2 class="ftname">${esc(p.name)}</h2>
     <p class="fine">${esc(t('ftSeats',{n:p.seats}))}</p><p>${esc(t('ftIntro'))}</p></div>`;
   if(!acctOn())return h+`<p class="fine">${esc(t('ftSignIn'))}</p>`+gbtn();
@@ -3541,7 +3528,7 @@ function prInHTML(m){
   if(!p)return h+`<p class="fine">${esc(t('boardWait'))}</p>`;
   if(p.none)return h+`<p class="fine">${esc(t('frBadCode'))}</p>`;
   if(p.err)return h+`<p class="fine">${esc(t('boardOff'))}</p>`;
-  h+=`<div class="ftinvite">${p.avatar&&portraitSrc(p.avatar)?`<span class="print">${portraitHTML(p.avatar,p.name,'full')}</span>`:''}
+  h+=`<div class="ftinvite"><span class="print">${portraitHTML(faceOf(p.avatar),p.name,'full')}</span>
     <h2 class="ftname">${esc(p.name||t('playerAnon'))}</h2><p>${esc(p.me?t('frMine'):p.friends?t('frAlready',{name:p.name||t('playerAnon')}):t('frWants',{name:p.name||t('playerAnon')}))}</p></div>`;
   if(p.me||p.friends)return h+`<button type="button" class="btnInk" data-act="open" data-k="prijatelji">${esc(t('frTitle'))}</button>`;
   if(!acctOn())return h+`<p class="fine">${esc(t('frSignIn'))}</p>`+gbtn();
@@ -3568,7 +3555,7 @@ function frCardShow(){
   const iv=ui.frCard;let el=$('invcard');
   if(!iv){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='invcard';el.className='invcard';el.setAttribute('role','dialog');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
-  const av=portraitHTML(iv.avatar&&portraitSrc(iv.avatar)?iv.avatar:null,iv.name||'?','inv');
+  const av=portraitHTML(faceOf(iv.avatar),iv.name||'?','inv');
   const [l1,l2]=frInvLine(iv),game=!iv.kind||iv.kind==='game';
   el.innerHTML=`<div class="invtop">${av}<p><b>${esc(l1)}</b><small>${esc(l2||'')}</small></p></div>
     <div class="invbtns"><button type="button" class="sbtn go" data-act="invans" data-v="yes">${esc(frGoWord(iv))}</button><button type="button" class="sbtn" data-act="invans" data-v="later">${esc(game?t('frGoLater'):t('frGoLater2'))}</button><button type="button" class="sbtn ghost" data-act="invans" data-v="no">${esc(game?t('frGoNo'):t('frGoNo2'))}</button></div>`;
@@ -3637,7 +3624,7 @@ function frFab(){
   if(!show){if(el)el.hidden=true;return;}
   if(!el){el=document.createElement('button');el.type='button';el.id='frfab';el.className='frfab';el.dataset.act='frpanel';document.body.appendChild(el);}
   const d=acctOn()&&frData(),here=d?d.friends.filter(f=>f.here):[],asks=d?d.asks.length:0,inv=d?frOpenInvites(d).length:0;
-  const faces=here.slice(0,2).map(f=>portraitHTML(f.avatar&&portraitSrc(f.avatar)?f.avatar:null,f.name||'?','fab')).join('');
+  const faces=here.slice(0,2).map(f=>portraitHTML(faceOf(f.avatar),f.name||'?','fab')).join('');
   /* a round bubble like the chat heads of other games: the face of a friend who is here (or the two people), how many are here, and a red number for what waits */
   el.innerHTML=`<span class="fabin">${faces?`<span class="fabfaces n${Math.min(here.length,2)}">${faces}</span>`:ICON.friends}</span>`+(here.length?`<i class="fabhere"><i class="frdot" aria-hidden="true"></i>${here.length}</i>`:'')+(asks+inv?`<i class="fabbadge">${asks+inv}</i>`:'');
   el.setAttribute('aria-label',t('frTitle')+(here.length?' · '+t('frHereN',{n:here.length}):'')+(asks+inv?' · '+(asks+inv):''));
@@ -3804,7 +3791,7 @@ async function fbAct(d){
   m.busy=false;if(ui.modal===m)renderModal();
 }
 /* the testers' four weeks, from the public start */
-const TEST_START='2026-11-30',TEST_END='2026-12-20',TEST_WEEKS=3;   /* three weeks, Monday to Sunday (shortened from four on 13 Dec); testers' Plus starts on 14 Dec (the gift code's own date) */
+const TEST_START='2026-11-30',TEST_END='2027-01-10',TEST_WEEKS=3;   /* testers keep their access until 10 Jan (launch moved to 11 Jan on 14 Dec); three guide weeks, Monday to Sunday (shortened from four on 13 Dec); testers' Plus starts on 14 Dec (the gift code's own date) */
 /* a tester: given Plus by a gift link (it may start later, in the third week), or, before the sale, anyone with Plus */
 const testerOn=()=>{const p=plusOf();return !!(p&&(p.gift||(p.plus&&!PLUS_LIVE)))&&E.localDay()<=TEST_END;};
 const testEndLabel=()=>{const d=new Date(TEST_END+'T12:00:00');return prefs.lang==='en'?d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]:d.getDate()+'. '+(d.getMonth()+1)+'.';};
@@ -3967,8 +3954,8 @@ const KEY='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12" 
 const plaque=sm=>`<span class="plaque${sm?' sm':''}" title="${esc(t('hostName'))}">${KEY}<span>${esc(t('hostName'))}</span></span>`;
 /* a small portrait in a list, with the thank-you pin as a dot on it */
 function rowFace(x){
-  const av=x.me&&myPortrait()==='photo'?'photo':x.avatar;
-  return portraitSrc(av)?`<span class="rface">${portraitHTML(av,x.name,'sm')}${x.pin&&PLUS_ON?'<i class="pdot" aria-hidden="true"></i>':''}</span>`:'';
+  const av=faceOf(x.me&&myPortrait()==='photo'?'photo':x.avatar);
+  return `<span class="rface">${portraitHTML(av,x.name,'sm')}${x.pin&&PLUS_ON?'<i class="pdot" aria-hidden="true"></i>':''}</span>`;
 }
 /* a player in a list: portrait and name as one button that opens their card; extra marks go after the name */
 function whoBtn(x,extra){
@@ -3981,7 +3968,7 @@ function whoHTML(m){
   const p=m.p||{};
   const marks=[p.plus&&PLUS_ON?`<li><i class="pmark xs">Plus</i><span>Yamb Café Plus</span></li>`:'',p.heart&&PLUS_ON?`<li><i class="ppin inl" aria-hidden="true"></i><span>${esc(t('whoHeart'))}</span></li>`:'',
     p.host?`<li>${plaque(true)}<span>${esc(t('whoHost'))}</span></li>`:''].join('');
-  return head(p.name||t('playerAnon'))+`<div class="whocard"><span class="print big">${portraitHTML(p.avatar||null,p.name||'?','full')}${pinOnPrint(p.heart)}${plusOnPrint(p.plus)}</span>${p.host?plaque():''}
+  return head(p.name||t('playerAnon'))+`<div class="whocard"><span class="print big">${portraitHTML(faceOf(p.avatar),p.name||'?','full')}${pinOnPrint(p.heart)}${plusOnPrint(p.plus)}</span>${p.host?plaque():''}
     <b class="whoname">${esc(p.name||t('playerAnon'))}</b>${marks?`<ul class="whomarks">${marks}</ul>`:''}</div>`;
 }
 const plusOf=()=>{const d=acctState();return d&&d.plus?d.plus:null;};
@@ -4006,7 +3993,7 @@ function wallHTML(){
   const w=boards.wall&&boards.wall.data;
   if(!w)h+=`<p class="pnote none">${esc(boards.wall&&boards.wall.err?t('boardOff'):t('boardWait'))}</p>`;
   else if(!w.length)h+=`<p class="pnote none">${esc(t('wallEmpty'))}</p>`;
-  else h+=`<div class="wallgrid">${w.map((x,i)=>`<figure style="--tilt:${((i*37)%7)-3}deg"><button type="button" class="who wallwho" data-act="who" data-n="${esc(x.name||'')}" data-a="${esc(x.avatar||'')}" data-f="${PLUS_ON?'p':''}${x.pin&&PLUS_ON?'h':''}${x.host?'s':''}"><span class="print">${portraitHTML(x.avatar,x.name,'full')}${pinOnPrint(x.pin)}</span><figcaption>${esc(x.name||t('playerAnon'))}</figcaption></button></figure>`).join('')}</div>`;
+  else h+=`<div class="wallgrid">${w.map((x,i)=>`<figure style="--tilt:${((i*37)%7)-3}deg"><button type="button" class="who wallwho" data-act="who" data-n="${esc(x.name||'')}" data-a="${esc(x.avatar||'')}" data-f="${PLUS_ON?'p':''}${x.pin&&PLUS_ON?'h':''}${x.host?'s':''}"><span class="print">${portraitHTML(faceOf(x.avatar),x.name,'full')}${pinOnPrint(x.pin)}</span><figcaption>${esc(x.name||t('playerAnon'))}</figcaption></button></figure>`).join('')}</div>`;
   if(PLUS_ON){if(hasPlus()&&!(acctState().profile&&acctState().profile.wall))h+=`<button type="button" class="btnInk" data-act="open" data-k="plus">${esc(t('wallSwitch'))}</button>`;}
   else if(acctOn()&&acctState()){const on=!!(acctState().profile&&acctState().profile.wall);
     h+=`<button type="button" class="btnInk" data-act="wallpin"${ui.modal&&ui.modal.busy?' disabled':''}>${esc(t(on?'wallOff':'wallSwitch'))}</button>`;}

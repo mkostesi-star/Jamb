@@ -97,7 +97,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     ok(await a.$('.proftop .plaque')!==null&&await a.$('.proftop .ppin.onprint')===null&&await a.$('.proftop .pmark')===null,'Ana\'s profile: the Šef sale plaque under her print; no Plus and no heart in the free game');
     await shot(a,'f08_profile');
     await home(a);await a.waitForSelector('.mline.temp',{timeout:15000}).catch(()=>{});
-    ok(await a.$('.icons .ptr.hdr')!==null&&await a.$('.mline.plusline')===null&&await a.$('[data-k=plus]')===null&&await a.$('.mline.temp')!==null,'Ana\'s home: her portrait in the circle, no Plus on the menu, the testers\' line at the bottom');
+    ok(await a.$('.icons .ptr.hdr')!==null&&await a.$('.mline.plusline')===null&&await a.$('[data-k=plus]')===null&&await a.$('.mline.temp')===null,'Ana\'s home: her portrait in the circle, no Plus on the menu, no testers\' line (v14.2)');
     await a.evaluate(()=>window.scrollTo(0,0));await shot(a,'f08c_top');
     await a.evaluate(()=>document.querySelector('.sides').scrollIntoView({block:'center'}));await shot(a,'f08b_menu');
     await home(a);await a.click('[data-act=open][data-k=records]');await waitKind(a,'records');await shot(a,'f09_records');
@@ -169,8 +169,8 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     ok(fb.length===1&&fb[0].kind==='bug'&&fb[0].stars===4&&fb[0].body==='Kocke su zapele na drugom bacanju'&&/^v\d/.test(fb[0].version)&&fb[0].device&&fb[0].who==='ana@example.com','Ana sends feedback: kind, stars, text, version and device reach the database');
     await shot(a,'f16_feedback_sent');
     await home(a);
-    ok(await a.$('[data-act=open][data-k=testeri]')!==null,'before launch, an account with Plus sees the testers\' guide on the menu');
-    await a.click('[data-act=open][data-k=testeri]');await waitKind(a,'testeri');
+    ok(await a.$('#home [data-act=open][data-k=testeri]')===null,'v14.2: the testers\' guide is no longer on the menu (testers play freely in the last week)');
+    await a.evaluate(()=>{const b=document.createElement('button');b.dataset.act='open';b.dataset.k='testeri';document.body.appendChild(b);b.click();b.remove();});await waitKind(a,'testeri');
     ok((await a.$$('.tsweek')).length===3&&(await a.$$('.tsweek[open]')).length===1,'three weeks (shortened on 13 Dec), one open');
     ok(await a.$eval('.tsweek:last-of-type ul',e=>e.children.length>=4),'the last week also asks for the last word');
     await shot(a,'f17_testers');
@@ -189,7 +189,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await shot(z,'f19_gift_later');
     const zp=await sql(`select yamb.has_plus(id) as p from auth.users where email='zoe@example.com'`);ok(zp[0].p===false,'no Plus yet in the database');
     await home(z);
-    ok(await z.$('[data-act=open][data-k=testeri]')!==null,'but she has the testers\' guide from day one');
+    ok(await z.$('#home [data-act=open][data-k=testeri]')===null,'and no testers\' guide on the menu (v14.2)');
     ok(await z.$('.mline.plusline')===null,'and no Plus on her menu');
 
     // ---- 9. a duel kept for the challenger: Ana sends it, a signed-out friend plays it, Ana sees the result
