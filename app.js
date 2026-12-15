@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.2';
+const VERSION='v14.2.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1419,12 +1419,12 @@ function renderHome(){
   }).join('');
   let daily;
   loadBoard('d',d.day);   /* fetched now so the newspaper opens with today's high scores */
-  /* v14.2: Friends' table is the Daily's private league, so it sits in the Daily's card, not on the menu */
-  const dtable=`<button type="button" class="dtable" data-act="open" data-k="stoli"><span class="dtt"><b>${esc(t('ftTitle'))}</b><small>${esc(t('ftLine'))}</small></span>${ICON.chev}</button>`;
+  /* v14.2.1: Friends' table is the Daily's private league, so it lives only on the Daily's own page (high scores,
+     your tables); before today's game a quiet link leads there, after it "See the receipt" does */
   const dkick=`<h2 class="sec">${esc(t('menuSpecial'))}</h2>`,ddate=`<span class="date">${esc(dateLabel(d.day))}</span>`;
   if(res&&res.done){
     daily=`${dkick}<div class="drow"><h2>${esc(t('dailyDone',{s:fmt(res.score)}))}</h2>${ddate}</div>
-      <button type="button" class="btnRed" data-act="daily">${esc(t('seeReceipt'))}</button>${dtable}`;
+      <button type="button" class="btnRed" data-act="daily">${esc(t('seeReceipt'))}</button>`;
   }else{
     const inprog=items.find(x=>x.m==='daily');
     /* the dice shown are today's real opening roll: the same for everyone */
@@ -1432,7 +1432,7 @@ function renderHome(){
     daily=`${dkick}<div class="drow"><h2>${esc(t('daily'))}</h2>${ddate}</div>
       <div class="minidice${first?'':' wait'}" role="img" aria-label="${esc(first?first.join(' '):t('daily'))}">${first?first.map(mdie).join(''):'<span class="mdie q" aria-hidden="true">?</span>'.repeat(5)}</div>
       <button type="button" class="btnRed" data-act="daily">${esc(inprog?t('dailyResume'):t('dailyPlay'))}</button>
-      <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}${dtable}`;
+      <p class="note">${esc(t('dailyHow'))}</p>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}<button type="button" class="lnk dpage" data-act="dailypage">${esc(t('board'))} ›</button>`;
   }
   const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
   loadDuels();const news=duelNewsHTML();
@@ -2875,6 +2875,7 @@ function act(el,d){
     case 'tval':tableVal(+d.v);break;
     case 'troll':tableRoll(+d.n);break;
     case 'daily':startDaily();break;
+    case 'dailypage':pushBack();openModal('daily',{day:dailyToday().day});break;
     case 'dailyp':{if(G&&G.mode==='dailyp'&&G.over)clearSlot('dailyp');startPractice(d.day);break;}
     case 'resume':resumeSaved(d.m);break;
     case 'endask':ui.endAsk=d.m;renderHome();break;
