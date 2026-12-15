@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.3.2';
+const VERSION='v14.3.3';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1478,7 +1478,8 @@ function renderHome(){
   }).join('');
   loadBoard('d',d.day);   /* fetched now so the newspaper opens with today's high scores */
   /* v14.3: Today's special is three equal tiles, the Daily, the puzzle of the week and the stories; a tap plays.
-     The Daily's high scores and the sign-in nudge stay as quiet links under the row. */
+     The Daily's high scores and Friends' table open from its tile once today's game is played (v14.3.3, Ivan: they
+     belong to the Daily, not to all three); the sign-in nudge stays as a quiet link under the row. */
   const inprog=items.find(x=>x.m==='daily'),first=firstRoll(d.day);
   const dStat=res&&res.done?t('tDone',{s:fmt(res.score)}):inprog?t('continue'):dateLabel(d.day);
   const dPic=`<span class="minidice${first?'':' wait'}" aria-hidden="true">${(first?first.map(mdie):Array(5).fill('<span class="mdie q">?</span>')).map((d,i)=>(i===0?'<span class="dr">':i===2?'</span><span class="dr">':'')+d).join('')+'</span>'}</span>`;
@@ -1490,7 +1491,7 @@ function renderHome(){
       ${tile('tdaily','daily','',dPic,t('daily'),dStat,res&&res.done)}
       ${tile('tpuzzle','open','puzzle',PZPIC,t('pzTitle'),pStat,!!pr,newTag('puzzle'))}
       ${tile('tstory','open','stories',storyPic(),t('storyT'),cStat,nDone===ids.length,newTag('camp'))}
-    </div><div class="tlinks"><button type="button" class="lnk dpage" data-act="dailypage">${esc(t('board'))} ›</button>${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}</div>`;
+    </div><div class="tlinks">${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}</div>`;
   const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
   loadDuels();const news=duelNewsHTML();
   $('home').innerHTML=`

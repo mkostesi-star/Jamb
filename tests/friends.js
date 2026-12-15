@@ -17,7 +17,8 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
   const shot=async(pg,n)=>{if(!SHOTS)return;await pg.waitForTimeout(500);await pg.screenshot({path:`${SHOTS}/${n}.png`});};
   const kind=pg=>pg.evaluate(()=>window.__jamb.ui.modal&&window.__jamb.ui.modal.kind);
   // v14.2.1: Stol prijatelja lives on the Daily's own page, not on the menu
-  const toTables=async pg=>{ok(await pg.$('#home [data-k=stoli]')===null,'Stol prijatelja is not on the menu');await pg.click(await pg.$('#home .dpage')?'#home .dpage':'#home .special [data-act=daily]');await waitKind(pg,'daily');await pg.click('#panel [data-act=open][data-k=stoli]');};
+  const toTables=async pg=>{ok(await pg.$('#home [data-k=stoli]')===null,'Stol prijatelja is not on the menu');/* v14.3.3: the Daily's page opens from its tile once today's game is played; before that the test opens it as that tile would */
+    if(await pg.$('#home .dpage'))await pg.click('#home .dpage');else await pg.evaluate(()=>{const b=document.createElement('button');b.dataset.act='dailypage';b.hidden=true;document.getElementById('home').appendChild(b);b.click();});await waitKind(pg,'daily');await pg.click('#panel [data-act=open][data-k=stoli]');};
   const waitKind=(pg,k)=>pg.waitForFunction(k=>{const m=window.__jamb.ui.modal;return m&&m.kind===k&&!document.getElementById('modal').classList.contains('closing');},k,{timeout:15000});
   const panel=pg=>pg.$eval('#panel',e=>e.innerText);
   async function signIn(pg,email,name){
