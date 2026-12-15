@@ -955,6 +955,35 @@ body.atTable::before{background:var(--wood-lo)}
 .pinlabel{position:relative;z-index:1;margin-top:-10px;padding:8px 16px 9px;background:var(--paperw);text-align:center;rotate:1.2deg;box-shadow:0 4px 6px -2px rgba(60,40,20,.3)}
 .pinlabel b{display:block;font:700 22px/1.1 var(--f-serif)}
 .pinlabel span{display:block;margin-top:3px;font:500 13px var(--f-ui);color:var(--muted)}
+/* v14.4 Records: a short header and café sections that open and close */
+.rec2 .rhead{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:10px}
+.rec2 .rhead .print{--pw:min(104px,27vw);rotate:-3deg}
+.rec2 .rhead .pinlabel{margin:0 0 0 -8px;padding:9px 14px 10px;text-align:left;rotate:1deg}
+.rnums{display:flex;gap:14px;margin-top:6px}
+.rnums span{display:grid;gap:1px}
+.rnums b{font:700 22px/1 var(--f-hand);font-variant-numeric:lining-nums;color:var(--text)}
+.rnums small{font:600 10px/1.2 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--terra)}
+.rsec{margin:14px 0 0;background:var(--paperw);box-shadow:0 5px 8px -3px rgba(60,40,20,.32);border-radius:2px}
+.rsec:nth-of-type(2n){rotate:-.4deg}.rsec:nth-of-type(2n+1){rotate:.3deg}
+.rsec>summary{display:flex;align-items:baseline;gap:10px;padding:14px 16px;cursor:pointer;list-style:none}
+.rsec>summary::-webkit-details-marker{display:none}
+.rsec>summary::after{content:"";flex:none;align-self:center;width:8px;height:8px;margin-left:2px;border:solid var(--terra);border-width:0 2px 2px 0;rotate:45deg;translate:0 -2px;transition:rotate .2s}
+.rsec[open]>summary::after{rotate:225deg;translate:0 2px}
+.rsec .rt{font:700 17px/1.2 var(--f-serif);color:var(--text)}
+.rsec .rs{flex:1;text-align:right;font:500 13px/1.3 var(--f-ui);color:var(--muted)}
+.rsec .stamps{grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.rsec .stamp{padding:8px 4px 8px}.rsec .stamp .smark{width:46px;height:46px}.rsec .stamp b{font-size:12px}.rsec .stamp small{font-size:11px}
+.rsec .rbody{padding:2px 10px 16px;border-top:1px dashed var(--line-strong);background:url(art/page/cork.webp) 0 0/256px}
+.rsec .stg{margin:16px 0 6px!important;font:600 11px/1.2 var(--f-ui)!important;letter-spacing:.14em!important;text-transform:uppercase;color:var(--paperw)!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.rsec .stg small{font:inherit;opacity:.8;margin-left:4px}
+.rsec .pnotes{margin-top:14px}
+.pnote.fact b{font-size:30px}
+.rnone{margin:14px 0 0;color:var(--paperw)!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.stamp .smark.face{position:relative;overflow:hidden;padding:0;border:2px dashed rgba(90,70,50,.35);background:#EEDDBE}
+.stamp .smark.face .face{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1);opacity:.35}
+.stamp .smark.face .mono{font:700 16px var(--f-serif)}
+.stamp.got .smark.face{border:3px double var(--red);mask:none}
+.stamp.got .smark.face .face{filter:sepia(.35);opacity:1}
 .corkh{width:max-content;max-width:100%;margin:26px auto 12px!important;padding:5px 12px;background:var(--paperw);font:600 12px/1.2 var(--f-ui)!important;letter-spacing:.16em!important;text-transform:uppercase;color:var(--terra)!important;text-align:center;rotate:-1deg;box-shadow:0 3px 5px -2px rgba(60,40,20,.3)}
 .pnotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 14px}
 .pnote{position:relative;display:grid;gap:1px;align-content:start;margin:0;padding:14px 12px 11px;background:var(--paperw);color:var(--text);box-shadow:0 5px 7px -3px rgba(60,40,20,.32);rotate:1.2deg}
@@ -1421,15 +1450,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1434"></script>
-<script src="ai.js?v=1434"></script>
-<script src="i18n.js?v=1434"></script>
-<script src="audio.js?v=1434"></script>
-<script src="music.js?v=1434"></script>
-<script src="fx.js?v=1434"></script>
-<script src="scan.js?v=1434"></script>
-<script src="vendor/supabase.js?v=1434" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1434"></script>
-<script src="app.js?v=1434"></script>
+<script src="engine.js?v=144"></script>
+<script src="ai.js?v=144"></script>
+<script src="i18n.js?v=144"></script>
+<script src="audio.js?v=144"></script>
+<script src="music.js?v=144"></script>
+<script src="fx.js?v=144"></script>
+<script src="scan.js?v=144"></script>
+<script src="vendor/supabase.js?v=144" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=144"></script>
+<script src="app.js?v=144"></script>
 </body>
 </html>

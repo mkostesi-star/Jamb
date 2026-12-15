@@ -109,7 +109,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     ok(res.length===1&&res[0].mode==='cpu'&&res[0].players===2&&res[0].mine===true,'a game finished while signed in is saved to the account');
     await d1.goto(L.URL0);await d1.waitForFunction(()=>{const c=window.__jamb.cloud;return c.state&&c.state.d.totals.games===1;},null,{timeout:15000});
     txt=await openPanel(d1,'records');
-    ok(/Play the computer/i.test(txt)&&/Daily Yamb/i.test(txt),'the first device now shows the game played on the second',txt);
+    ok(/Against the computer/i.test(txt)&&/Daily Yamb/i.test(txt),'the first device now shows the game played on the second',txt);
     await closePanel(d1);
 
     // ---- 3. no connection: the game waits and sends later
@@ -119,7 +119,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     ok((await J(d2)).out===1,'with no connection the finished game waits on the device');
     await d2.goto(L.URL0);await d2.waitForFunction(()=>!!window.__jamb);
     txt=await openPanel(d2,'records');
-    ok(!/on this device/i.test(txt)&&(txt.match(/Games: 2/)||[]).length===1,'Records already counts it (2 games against the computer)',txt);
+    ok(!/on this device/i.test(txt)&&/Against the computer\s*best [\d,.]+ · 2 games/.test(txt),'Records already counts it (2 games against the computer)',txt);
     await closePanel(d2);
     await post(cs.url+'/__test/down',{down:false});
     await d2.evaluate(()=>window.dispatchEvent(new Event('online')));
