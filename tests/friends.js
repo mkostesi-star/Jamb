@@ -16,6 +16,8 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
   const sql=(q,p)=>cs.S.admin(q,p).then(r=>r.rows);
   const shot=async(pg,n)=>{if(!SHOTS)return;await pg.waitForTimeout(500);await pg.screenshot({path:`${SHOTS}/${n}.png`});};
   const kind=pg=>pg.evaluate(()=>window.__jamb.ui.modal&&window.__jamb.ui.modal.kind);
+  // v14.2.1: Stol prijatelja lives on the Daily's own page, not on the menu
+  const toTables=async pg=>{ok(await pg.$('#home [data-k=stoli]')===null,'Stol prijatelja is not on the menu');await pg.click(await pg.$('#home .dpage')?'#home .dpage':'#home .special [data-act=daily]');await waitKind(pg,'daily');await pg.click('#panel [data-act=open][data-k=stoli]');};
   const waitKind=(pg,k)=>pg.waitForFunction(k=>{const m=window.__jamb.ui.modal;return m&&m.kind===k&&!document.getElementById('modal').classList.contains('closing');},k,{timeout:15000});
   const panel=pg=>pg.$eval('#panel',e=>e.innerText);
   async function signIn(pg,email,name){
@@ -40,7 +42,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     // ---- 1. Ana signs in, opens the friends' tables from the menu and sets a table
     const a=await device('ana');
     await home(a,'?plus=test');await home(a);
-    await a.click('[data-act=open][data-k=stoli]');await waitKind(a,'stoli');
+    await toTables(a);await waitKind(a,'stoli');
     ok(/prijava/i.test(await panel(a))&&await a.$('.gbtn[data-act=signin]')!==null,'signed out, the friends\' tables ask for sign-in');
     await shot(a,'f01_signedout');
     await signIn(a,'ana@example.com','Ana');
@@ -71,7 +73,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     // ---- 3. Ana's progress towards Šef sale, then her Daily on the table and in the newspaper
     await a.evaluate(()=>{delete window.__jamb.boards.ft;});
     await a.click('#panel .x');await waitKind(a,'stoli').catch(()=>{});
-    await home(a);await a.click('[data-act=open][data-k=stoli]');await waitKind(a,'stoli');await a.waitForSelector('.hostcard .hostfr li',{timeout:15000});
+    await home(a);await toTables(a);await waitKind(a,'stoli');await a.waitForSelector('.hostcard .hostfr li',{timeout:15000});
     ok(/Ivo/.test(await a.$eval('.hostcard',e=>e.innerText)),'Ana\'s card shows Ivo on her way to Šef sale');
     await shot(a,'f06_list_progress');
     await home(a);await playDaily(a);
@@ -82,7 +84,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     ok(true,'her table shows her Daily score');
     await shot(a,'f07_table_score');
     await i.evaluate(()=>{Object.keys(window.__jamb.boards).forEach(k=>delete window.__jamb.boards[k]);});
-    await home(i);await i.click('[data-act=open][data-k=stoli]');await waitKind(i,'stoli');await i.waitForSelector('.ftlist .mline',{timeout:15000});
+    await home(i);await toTables(i);await waitKind(i,'stoli');await i.waitForSelector('.ftlist .mline',{timeout:15000});
     await i.click('.ftlist .mline');await waitKind(i,'stol');
     await i.waitForFunction(()=>[...document.querySelectorAll('.ftboard td.n')].some(e=>/\d/.test(e.textContent)),null,{timeout:15000});
     ok(true,'Ivo sees Ana\'s score at their table');
@@ -131,7 +133,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await home(i);await i.waitForSelector('[data-act=open][data-k=account]',{state:'attached',timeout:15000});await i.evaluate(()=>document.querySelector('[data-act=open][data-k=account]').click());await waitKind(i,'account');
     ok((await i.$$('.ppick button[data-act=pickava]')).length>=24&&(await i.$$('.ppick button.locked')).length===0&&await i.$('.ppick .pmark')===null,'all portraits are open in the picker, none marked Plus');
     await i.click('.ppick [data-v=p05]');await i.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d.profile&&s.d.profile.avatar==='p05';},null,{timeout:15000}).then(()=>ok(true,'Ivo picks a former Plus portrait and the server keeps it'),()=>ok(false,'Ivo picks a former Plus portrait'));
-    await home(a);await a.click('[data-act=open][data-k=stoli]');await waitKind(a,'stoli');await a.waitForSelector('.hostcard',{timeout:15000});
+    await home(a);await toTables(a);await waitKind(a,'stoli');await a.waitForSelector('.hostcard',{timeout:15000});
     await a.waitForFunction(()=>!document.querySelector('.hostcard .hostfr'),null,{timeout:15000}).catch(()=>{});
     await shot(a,'f11_list_badge');
 
@@ -153,7 +155,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     // ---- 6. a wrong code, then Ivo gets up from the table
     await home(m,'?stol=ZZZZZZ');await waitKind(m,'stolIn');await m.waitForFunction(()=>{const p=window.__jamb.ui.modal.peek;return p&&p.none;},null,{timeout:15000});
     ok(true,'a link with a wrong code says so');
-    await home(i);await i.click('[data-act=open][data-k=stoli]');await waitKind(i,'stoli');await i.waitForSelector('.ftlist .mline',{timeout:15000});
+    await home(i);await toTables(i);await waitKind(i,'stoli');await i.waitForSelector('.ftlist .mline',{timeout:15000});
     await i.click('.ftlist .mline');await waitKind(i,'stol');await i.waitForSelector('.ftboard tr');
     await i.click('[data-act=ftleave]');await i.click('[data-act=ftleaveyes]');await waitKind(i,'stoli');
     await i.waitForSelector('.ftnone',{timeout:15000});

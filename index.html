@@ -1317,12 +1317,7 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .newslist li{position:relative;padding:0 0 10px 22px;border-bottom:1px dashed var(--line-strong);font:400 16px/1.4 var(--f-ui)}
 .newslist li:last-child{border-bottom:0;padding-bottom:0}
 .newslist li::before{content:"";position:absolute;left:4px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--terra)}
-/* v14.2 Friends' table, the Daily's private league, as one quiet row at the foot of the Daily's card */
-.dtable{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 4px;padding:10px 2px 4px;border:0;border-top:1px dashed rgba(120,84,50,.35);background:none;color:var(--text);text-align:left;cursor:pointer}
-.dtable .dtt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.dtable b{font:700 16px var(--f-ui)}
-.dtable small{font:400 13.5px/1.3 var(--f-ui);color:var(--muted)}
-.dtable svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.lnk.dpage{display:block;margin:2px auto 4px;font:600 15px var(--f-ui);color:var(--coffee-deep);text-decoration:underline;text-underline-offset:3px}
 /* v14.2 desktop: the results and the Daily use the whole screen, like the game: the bill on the left, the slips beside it
    in two columns on a wide screen */
 @media (min-width:1000px){
@@ -1363,15 +1358,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1420"></script>
-<script src="ai.js?v=1420"></script>
-<script src="i18n.js?v=1420"></script>
-<script src="audio.js?v=1420"></script>
-<script src="music.js?v=1420"></script>
-<script src="fx.js?v=1420"></script>
-<script src="scan.js?v=1420"></script>
-<script src="vendor/supabase.js?v=1420" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1420"></script>
-<script src="app.js?v=1420"></script>
+<script src="engine.js?v=1421"></script>
+<script src="ai.js?v=1421"></script>
+<script src="i18n.js?v=1421"></script>
+<script src="audio.js?v=1421"></script>
+<script src="music.js?v=1421"></script>
+<script src="fx.js?v=1421"></script>
+<script src="scan.js?v=1421"></script>
+<script src="vendor/supabase.js?v=1421" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1421"></script>
+<script src="app.js?v=1421"></script>
 </body>
 </html>
