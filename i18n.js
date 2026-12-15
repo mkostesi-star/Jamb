@@ -1431,17 +1431,17 @@ for(const l in NEWS142)if(D[l])Object.assign(D[l],NEWS142[l]);
 
 /* v14.3: Today's special as three equal tiles; the story shelf */
 const TILE143={
-  en:{pzRoll:'The last roll',tDone:'Done · {s}',tPzNew:'New this week',tPzBest:'Solved ✓',tPzOff:'{n} pts off',tStNew:'5 chapters',tStCh:'Chapter {n} of 5',tStDone:'Finished ✓',
+  en:{dBarT:'Before you play:',dBar:'High scores and Friends\' table',pzRoll:'The last roll',tDone:'Done · {s}',tPzNew:'New this week',tPzBest:'Solved ✓',tPzOff:'{n} pts off',tStNew:'5 chapters',tStCh:'Chapter {n} of 5',tStDone:'Finished ✓',
     storyT:'Stories',storyIntro:'Stories from the café. Pull up a chair, meet the regulars and play your way to the last page.',storySoon:'A new story',storySoonD:'Coming soon'},
-  hr:{pzRoll:'Zadnje bacanje',tDone:'Gotovo · {s}',tPzNew:'Nova ovaj tjedan',tPzBest:'Riješeno ✓',tPzOff:'{n} {n|bod|boda|bodova} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+  hr:{dBarT:'Prije igre:',dBar:'Ljestvica i Stol prijatelja',pzRoll:'Zadnje bacanje',tDone:'Gotovo · {s}',tPzNew:'Nova ovaj tjedan',tPzBest:'Riješeno ✓',tPzOff:'{n} {n|bod|boda|bodova} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
     storyT:'Priče',storyIntro:'Priče iz kafića. Privuci stolicu, upoznaj društvo i odigraj sve do zadnje stranice.',storySoon:'Nova priča',storySoonD:'Uskoro'},
-  sr:{pzRoll:'Poslednje bacanje',tDone:'Gotovo · {s}',tPzNew:'Nova ove nedelje',tPzBest:'Rešeno ✓',tPzOff:'{n} {n|poen|poena|poena} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+  sr:{dBarT:'Pre igre:',dBar:'Rang-lista i Sto prijatelja',pzRoll:'Poslednje bacanje',tDone:'Gotovo · {s}',tPzNew:'Nova ove nedelje',tPzBest:'Rešeno ✓',tPzOff:'{n} {n|poen|poena|poena} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
     storyT:'Priče',storyIntro:'Priče iz kafića. Privuci stolicu, upoznaj društvo i odigraj sve do poslednje strane.',storySoon:'Nova priča',storySoonD:'Uskoro'},
-  bs:{pzRoll:'Zadnje bacanje',tDone:'Gotovo · {s}',tPzNew:'Nova ove sedmice',tPzBest:'Riješeno ✓',tPzOff:'{n} {n|bod|boda|bodova} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
+  bs:{dBarT:'Prije igre:',dBar:'Rang-lista i Sto prijatelja',pzRoll:'Zadnje bacanje',tDone:'Gotovo · {s}',tPzNew:'Nova ove sedmice',tPzBest:'Riješeno ✓',tPzOff:'{n} {n|bod|boda|bodova} manje',tStNew:'5 poglavlja',tStCh:'Poglavlje {n} od 5',tStDone:'Završeno ✓',
     storyT:'Priče',storyIntro:'Priče iz kafića. Privuci stolicu, upoznaj društvo i odigraj sve do zadnje stranice.',storySoon:'Nova priča',storySoonD:'Uskoro'},
-  sl:{pzRoll:'Zadnji met',tDone:'Končano · {s}',tPzNew:'Nova ta teden',tPzBest:'Rešeno ✓',tPzOff:'{n} {n|točka|točki|točke|točk} manj',tStNew:'5 poglavij',tStCh:'Poglavje {n} od 5',tStDone:'Končano ✓',
+  sl:{dBarT:'Pred igro:',dBar:'Lestvica in Miza prijateljev',pzRoll:'Zadnji met',tDone:'Končano · {s}',tPzNew:'Nova ta teden',tPzBest:'Rešeno ✓',tPzOff:'{n} {n|točka|točki|točke|točk} manj',tStNew:'5 poglavij',tStCh:'Poglavje {n} od 5',tStDone:'Končano ✓',
     storyT:'Zgodbe',storyIntro:'Zgodbe iz kavarne. Prisedi, spoznaj druščino in igraj do zadnje strani.',storySoon:'Nova zgodba',storySoonD:'Kmalu'},
-  de:{pzRoll:'Der letzte Wurf',tDone:'Fertig · {s}',tPzNew:'Neu diese Woche',tPzBest:'Gelöst ✓',tPzOff:'{n} Pkt. weniger',tStNew:'5 Kapitel',tStCh:'Kapitel {n} von 5',tStDone:'Beendet ✓',
+  de:{dBarT:'Vor dem Spiel:',dBar:'Bestenliste und Freundestisch',pzRoll:'Der letzte Wurf',tDone:'Fertig · {s}',tPzNew:'Neu diese Woche',tPzBest:'Gelöst ✓',tPzOff:'{n} Pkt. weniger',tStNew:'5 Kapitel',tStCh:'Kapitel {n} von 5',tStDone:'Beendet ✓',
     storyT:'Geschichten',storyIntro:'Geschichten aus dem Café. Rück einen Stuhl heran, lern die Stammgäste kennen und spiel dich bis zur letzten Seite.',storySoon:'Eine neue Geschichte',storySoonD:'Demnächst'}
 };
 for(const l in TILE143)if(D[l])Object.assign(D[l],TILE143[l]);
