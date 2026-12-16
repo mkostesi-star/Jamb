@@ -4,10 +4,15 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.2';
+const VERSION='v15.3';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
+/* v16 rebrand, step 1 (marble table, paper pad, felt mat, cups from above): off for everyone until Ivan has tried it.
+   yambcafe.com/?look=16 turns it on for this device, ?look=0 turns it off again. */
+const LOOK16=(()=>{try{const q=new URLSearchParams(location.search).get('look');if(q==='16')localStorage.setItem('jamb-look','16');else if(q==='0')localStorage.removeItem('jamb-look');return localStorage.getItem('jamb-look')==='16';}catch(e){return false;}})();
+document.documentElement.classList.toggle('v16',LOOK16);
+const tk=k=>LOOK16?k+'P':k;   /* the tips that talk about the old yellow boxes */
 const CHAR_ORDER=['ema','nono','mira','joza','profesor'];
 const CHARS={ema:{ring:'#5E8A5A'},nono:{ring:'#4A6E86'},mira:{ring:'#A8505A'},joza:{ring:'#A5532E'},profesor:{ring:'#4A3A2E'}};
 /* Character names and initials follow the interface language. */
@@ -452,7 +457,7 @@ function landKeep(){
 /* The written score floats up from the sheet; a Jamb throws confetti and nudges the table. */
 function writeFx(p,r,s){
   const w=document.querySelector('.paper .w.just');
-  if(w)FX.floatText(w,s>0?'+'+fmt(s):'0',s>0?'':'zero',s>0?PCOL_LITE[p%6]:'');
+  if(w)FX.floatText(w,s>0?'+'+fmt(s):'0',s>0?'':'zero',s>0?(LOOK16?PCOL:PCOL_LITE)[p%6]:'');
   if(r==='jamb'&&s>0){FX.confetti(false);FX.pulse($('game'),'fxshake',450);}
 }
 function writeCore(c,r){
@@ -1072,12 +1077,12 @@ function rematch(){
 /* ---------- rendering helpers ---------- */
 /* every die in the game is one of the six porcelain cup-dice (art/cup), loaded up front so rolls never flash.
    The score sheet's row labels keep the small painted die faces (art/dice): at that size they read better. */
-const DICE=[0,1,2,3,4,5,6].map(v=>v?`art/cup/${v}.webp`:'');
+const DICE=[0,1,2,3,4,5,6].map(v=>v?`art/${LOOK16?'cup2':'cup'}/${v}.webp`:'');
 const FACES=[0,1,2,3,4,5,6].map(v=>v?`art/dice/${v}.webp`:'');
 /* v12.9.1: the loaded pictures are kept (a picture nobody holds can be dropped from memory by the phone, and the next
    roll then showed an empty spot until it was decoded again) and decoded before the first roll */
 const KEEP=[];
-DICE.concat(['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
+DICE.concat(LOOK16?['art/saucer.webp','art/marble.webp','art/pad.webp','art/mat.webp']:['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
 /* the column arrows, drawn: phones draw ↕ in their own font or as an emoji (iPhone), and the game's fonts draw them unevenly */
 const ARW=(x,down,w)=>down?`<path d="M${x} 4v16M${x-w} ${20-w}l${w} ${w} ${w} -${w}"/>`:`<path d="M${x} 20V4M${x-w} ${4+w}l${w} -${w} ${w} ${w}"/>`;
 const COLSVG={down:ARW(12,1,5),up:ARW(12,0,5),free:'<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>',
@@ -1660,7 +1665,7 @@ function sheetHTML(p){
   h+=sum('sum',`Σ<span class="sr"> ${esc(t('sumLow'))}</span>`,k=>k.lowAny?k.low:'');
   h+=sum('tot',esc(t('total')),k=>k.any?k.total:'');
   const labw=cols.length>=6?'17%':cols.length===5?'19%':'22%';
-  return `<table class="c${cols.length}" style="--labw:${labw};--pc:${PCOL_LITE[p%6]}">${h}</tbody></table>`;
+  return `<table class="c${cols.length}" style="--labw:${labw};--pc:${(LOOK16?PCOL:PCOL_LITE)[p%6]}">${h}</tbody></table>`;
 }
 function renderGame(){
   const g=G,view=getView(),st=standings(g),winner=g.over&&st.length>1&&st[0].score>st[1].score?st[0].i:-1;
@@ -1741,11 +1746,13 @@ function fitBubble(){
   b.classList.remove('s1','s2');
   if(b.scrollHeight>b.clientHeight+1){b.classList.add('s1');if(b.scrollHeight>b.clientHeight+1){b.classList.remove('s1');b.classList.add('s2');}}
 }
-/* A spinning cup: a strip of painted frames (art/cup/spin.webp) of the cup turning on its own axis, the pips a blur.
-   Each cup gets its own speed, start and direction so the five never turn in step. */
+/* A spinning cup: a strip of painted frames (art/cup/spin.webp) of the cup turning on its own axis; in the v16 look the cup,
+   seen from above, turns on the felt so fast its pips are a blur.
+   Each cup gets its own face, speed, start and direction so the five never turn in step. */
 function spinHTML(i){
-  const k=(i*7919+(G&&G.turn?G.turn.roll:0)*104729)%1000/1000;
-  return `<span class="spin" style="--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+(G&&G.turn?G.turn.roll:0))%2?'reverse':'normal'}"></span>`;
+  const roll=G&&G.turn?G.turn.roll:0,k=(i*7919+roll*104729)%1000/1000;
+  if(!LOOK16)return `<span class="spin" style="--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+roll)%2?'reverse':'normal'}"></span>`;
+  return `<span class="spin top" style="--sf:url(${DICE[1+(i+roll*2)%6]});--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+roll)%2?'reverse':'normal'}"></span>`;
 }
 /* The tray, seen from in front: cups still in play stand big on the table in front of it; a kept cup is put down on a
    saucer in the middle of the tray, further away and so smaller. Both rows stay centred. */
@@ -1785,7 +1792,7 @@ function guideTip(){
   return null;
 }
 function guideText(k){
-  return t(k,{down:colName('down'),up:colName('up'),free:colName('free'),ann:colName('ann'),max:rowName('max'),min:rowName('min')});
+  return t(k==='g2yellow'?tk(k):k,{down:colName('down'),up:colName('up'),free:colName('free'),ann:colName('ann'),max:rowName('max'),min:rowName('min')});
 }
 function tipHTML(){
   const k=guideTip();if(!k)return '';
@@ -1848,7 +1855,7 @@ function renderTray(){
     st=who+(annPill||undo);
     const sel=ui.sel,selCall=sel&&sel.c==='ann'&&!tn.announced;
     if(ui.tipText&&!sel)hint=`<span class="tipT">${esc(ui.tipText)}</span>`;
-    else if(g.mode==='table')hint=esc(!diceSet()?t('tEnter'):sel?(selCall?t('hCall'):t('hSel')):t('tPick'));
+    else if(g.mode==='table')hint=esc(!diceSet()?t('tEnter'):sel?(selCall?t('hCall'):t('hSel')):t(tk('tPick')));
     else if(ui.rolling)hint='&nbsp;';
     else if(tn.roll===0)hint=esc(g.mode==='pp'||g.mode==='table'?t('hStartPass'):t('hStart'));
     else if(selCall)hint=esc(t('hCall'));
@@ -1857,7 +1864,7 @@ function renderTray(){
     else if(g.mode==='puzzle')hint=esc(t('pzHint'));
     else if(tn.roll>=3)hint=esc(t('hLast'));
     else if(!E.hasLater(g.rules,cur().sheet))hint=esc(t('hMust'));
-    else hint=newPlayer()?esc(tn.held.some(Boolean)?t('hKept'):t('hHold')):'&nbsp;';/* instructions only in the first two games */
+    else hint=newPlayer()?esc(tn.held.some(Boolean)?t(tk('hKept')):t(tk('hHold'))):'&nbsp;';/* instructions only in the first two games */
     const hintBtn=hintsAllowed()&&!sel?`<button type="button" class="hintbtn" data-act="hint" aria-label="${esc(t('hint'))}" title="${esc(t('hint'))}"><img class="bell" src="art/page/bell.webp" alt="" draggable="false"></button>`:'';
     if(sel&&!ui.rolling){
       const s=E.score(g.rules,sel.r,tn.dice,tn.roll),lab=rowName(sel.r),sym=E.COLS[sel.c].sym;
@@ -1968,8 +1975,9 @@ function applyZoom(){
   const tb=paper.querySelector('table'),tr=$('tray');if(!tb)return;
   const sw=paper.closest('.sheetWrap'),swPad=sw?parseFloat(getComputedStyle(sw).paddingTop)||0:0;
   /* measured from the sheet's box, not the sheet, which moves up when the box is scrolled */
-  const top=(sw?sw.getBoundingClientRect().top+swPad:paper.getBoundingClientRect().top)+window.scrollY,trayH=tr&&!tr.hidden&&!sideLayout()?tr.offsetHeight:0;
-  const avail=window.innerHeight-top-trayH-22,h=tb.offsetHeight||1;
+  const top=(sw?sw.getBoundingClientRect().top+swPad:paper.getBoundingClientRect().top)+window.scrollY,trayH=tr&&!tr.hidden&&!sideLayout()?tr.offsetHeight+Math.max(0,window.innerHeight-tr.getBoundingClientRect().bottom):0;
+  const padY=Math.max(0,paper.offsetHeight-tb.offsetHeight);   /* v16: the pad's paper edges (the glued strip on top) */
+  const avail=window.innerHeight-top-trayH-22-padY,h=tb.offsetHeight||1;
   const side=sideLayout(),fit=Math.max(.6,Math.min(side?1.9:1.25,avail/h)),z=zoomMode();/* below 0.6 the text gets too small to read; the sheet scrolls instead */
   /* phone: Fit shows the whole board, the other two make it bigger and it scrolls. Desktop: Fit already fills the
      screen's height, so Larger and Largest grow from there and the page scrolls, with the tray staying in view. */
@@ -1981,7 +1989,7 @@ function applyZoom(){
      behind the tray and the seats stay on screen; the page itself doesn't move. */
   const wrap=sw;
   if(wrap){
-    const tight=!side&&z==='fit'&&top+tb.offsetHeight>window.innerHeight-trayH-4;   /* measured: the rows don't shrink exactly with --z */
+    const tight=!side&&z==='fit'&&top+tb.offsetHeight+padY>window.innerHeight-trayH-4;   /* measured: the rows don't shrink exactly with --z */
     wrap.classList.toggle('tight',tight);
     if(tight){
       const wt=wrap.getBoundingClientRect().top+window.scrollY;
