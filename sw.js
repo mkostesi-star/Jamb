@@ -17,7 +17,7 @@ const STATIC = [
   'fonts/instrument-sans-latin.woff2', 'art/cast/ema.webp', 'art/cast/nono.webp', 'art/cast/mira.webp', 'art/cast/joza.webp',
   'art/cast/profesor.webp', 'art/dice/1.webp', 'art/dice/2.webp', 'art/dice/3.webp', 'art/dice/4.webp', 'art/dice/5.webp', 'art/dice/6.webp',
   'art/cup/1.webp', 'art/cup/2.webp', 'art/cup/3.webp', 'art/cup/4.webp', 'art/cup/5.webp', 'art/cup/6.webp', 'art/cup/spin.webp', 'art/cup2/1.webp', 'art/cup2/2.webp', 'art/cup2/3.webp', 'art/cup2/4.webp', 'art/cup2/5.webp', 'art/cup2/6.webp',
-  'art/marble.webp', 'art/pad.webp', 'art/mat.webp',
+  'art/marble.webp', 'art/pad.webp', 'art/mat.webp', 'art/saucer2.webp',
   'art/page/newspaper.webp', 'art/page/bill.webp', 'art/page/stampcard.webp', 'art/page/stamp.webp', 'art/page/cork.webp', 'art/page/print.webp',
   'art/page/tape.webp', 'art/page/bell.webp', 'art/guest.svg', 'art/page/board.webp', 'art/page/chair.webp', 'audio/sfx/spin-end.mp3', 'audio/sfx/clink.mp3',
   'audio/sfx/saucer.mp3', 'audio/sfx/write.mp3', 'audio/sfx/tap.mp3', 'audio/sfx/page.mp3', 'audio/sfx/bell.mp3', 'audio/sfx/stir.mp3',

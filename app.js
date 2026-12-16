@@ -1082,7 +1082,7 @@ const FACES=[0,1,2,3,4,5,6].map(v=>v?`art/dice/${v}.webp`:'');
 /* v12.9.1: the loaded pictures are kept (a picture nobody holds can be dropped from memory by the phone, and the next
    roll then showed an empty spot until it was decoded again) and decoded before the first roll */
 const KEEP=[];
-DICE.concat(LOOK16?['art/saucer.webp','art/marble.webp','art/pad.webp','art/mat.webp']:['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
+DICE.concat(LOOK16?['art/saucer2.webp','art/marble.webp','art/pad.webp','art/mat.webp']:['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
 /* the column arrows, drawn: phones draw ↕ in their own font or as an emoji (iPhone), and the game's fonts draw them unevenly */
 const ARW=(x,down,w)=>down?`<path d="M${x} 4v16M${x-w} ${20-w}l${w} ${w} ${w} -${w}"/>`:`<path d="M${x} 20V4M${x-w} ${4+w}l${w} -${w} ${w} ${w}"/>`;
 const COLSVG={down:ARW(12,1,5),up:ARW(12,0,5),free:'<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>',
