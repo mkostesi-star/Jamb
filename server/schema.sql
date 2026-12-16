@@ -29,7 +29,7 @@ create table if not exists public.carried (
 create table if not exists public.results (
   user_id     uuid not null references auth.users (id) on delete cascade,
   game_id     text not null check (char_length(game_id) between 4 and 40),
-  mode        text not null check (mode in ('cpu','pp','online','duel','table','daily')),
+  mode        text not null check (mode in ('cpu','pp','online','duel','table','daily','corr')),
   rules       text not null check (char_length(rules) <= 400),
   score       integer not null check (score between 0 and 20000),
   won         boolean not null default false,
@@ -387,6 +387,8 @@ begin
   update yamb.feedback set user_id = null where user_id = me;   -- what they wrote stays, without a name
   delete from yamb.duels where owner = me;
   delete from yamb.duel_answers where user_id = me;
+  perform public.corr_leave(s.game_id) from yamb.corr_seats s where s.user_id = me and s.left_at is null;
+  delete from yamb.corr_seats where user_id = me;
   delete from yamb.push_subs where user_id = me;
   delete from public.profiles where id = me;
   begin
@@ -545,7 +547,7 @@ begin
   if p_ev is null or p_ev not in ('start', 'finish', 'install', 'signin', 'plus_view', 'plus_buy', 'tip_buy', 'week') or yamb.is_bot() then return; end if;
   if p_ev = 'week' then
     if m not in ('new', 'back', 'gap') then return; end if;
-  elsif m not in ('cpu', 'pp', 'online', 'duel', 'table', 'daily', 'dailyp', '-') then m := '-'; end if;
+  elsif m not in ('cpu', 'pp', 'online', 'duel', 'table', 'daily', 'dailyp', 'corr', '-') then m := '-'; end if;
   h := yamb.visitor();
   insert into yamb.seen (day, what, h) values (d, p_ev || ':' || m, h) on conflict do nothing;
   get diagnostics fresh = row_count;
@@ -1262,7 +1264,8 @@ begin
       where g.to_id = me and g.answer is null
         and g.at > now() - case when g.kind = 'game' then interval '15 minutes' else interval '20 hours' end
         and exists (select 1 from yamb.friends f where f.a = me and f.b = g.from_id)), '[]'::jsonb),
-    'answers', out_ans);
+    'answers', out_ans,
+    'corr', yamb.corr_brief(me));
 end $$;
 
 -- a friend's link opened: whose it is (signed out too, so the page can say who calls)
@@ -1405,6 +1408,203 @@ grant execute on function public.friends_state(boolean), public.friend_add(text)
   public.friend_invite(text, text, text, text, text) to authenticated;
 grant execute on function public.friend_peek(text) to anon, authenticated;
 
+-- ---------------------------------------------------------------- v15: correspondence Jamb (dopisni jamb)
+-- A game with 2 to 4 friends where each plays their turn whenever they have time, over hours or days. The phone rolls
+-- the dice (as in a duel) and sends only what was written: the box and its score. The database keeps the moves, checks
+-- that it is that player's turn and that the box is still empty, and passes the turn on. Whoever's turn it is gets a
+-- notification (if switched on), and a reminder after a day. A game with no move for 7 days is closed; a game whose
+-- players have left until only one is at the table ends there. Finished games stay in the list for 7 days, and every
+-- game is gone 60 days after its last move. At most 10 open games for each player.
+create table if not exists yamb.corr_games (
+  id          text primary key check (id ~ '^[a-z0-9]{10}$'),
+  rules       jsonb not null check (jsonb_typeof(rules) = 'object' and length(rules::text) <= 600),
+  boxes       smallint not null check (boxes between 13 and 91),
+  moves       jsonb not null default '[]'::jsonb,   -- [{s: seat, c: column, r: row, v: score, t: unix seconds}]
+  turn        smallint not null default 0,
+  status      text not null default 'play' check (status in ('play', 'done', 'stale', 'left')),
+  created_at  timestamptz not null default now(),
+  moved_at    timestamptz not null default now(),
+  note        text check (note in ('turn', 'done')),   -- a notification for the next push run
+  told        boolean not null default false,        -- those invited have been told about the new game
+  reminded    boolean not null default false
+);
+create index if not exists corr_games_open on yamb.corr_games (moved_at) where status = 'play';
+create table if not exists yamb.corr_seats (
+  game_id     text not null references yamb.corr_games (id) on delete cascade,
+  seat        smallint not null check (seat between 0 and 3),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  left_at     timestamptz,
+  seen        integer not null default 0,              -- how many moves there were when this player last looked
+  primary key (game_id, seat),
+  unique (game_id, user_id)
+);
+create index if not exists corr_seats_user on yamb.corr_seats (user_id);
+revoke all on yamb.corr_games, yamb.corr_seats from public, anon, authenticated;
+
+-- games with no move for 7 days are closed; 60 days after the last move a game is gone
+create or replace function yamb.corr_tidy() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update yamb.corr_games g set status = 'stale', note = 'done' where g.status = 'play' and g.moved_at < now() - interval '7 days';
+  delete from yamb.corr_games g where g.moved_at < now() - interval '60 days';
+end $$;
+
+-- how many boxes a seat has written
+create or replace function yamb.corr_done_by(p_moves jsonb, p_seat integer) returns integer
+language sql immutable set search_path = '' as $$
+  select count(*)::integer from jsonb_array_elements(p_moves) m where (m ->> 's')::integer = p_seat
+$$;
+
+-- after a move or someone leaving: the next player still at the table with boxes left, or the end of the game
+create or replace function yamb.corr_advance(p_id text, p_from integer) returns void
+language plpgsql security definer set search_path = '' as $$
+declare g yamb.corr_games; nxt smallint; act integer;
+begin
+  select * into g from yamb.corr_games x where x.id = p_id;
+  if g.id is null or g.status <> 'play' then return; end if;
+  select count(*) into act from yamb.corr_seats s where s.game_id = p_id and s.left_at is null;
+  select s.seat into nxt from yamb.corr_seats s
+  where s.game_id = p_id and s.left_at is null and yamb.corr_done_by(g.moves, s.seat) < g.boxes
+  order by (s.seat - p_from + 3) % 4 limit 1;
+  if nxt is null then update yamb.corr_games x set status = 'done', note = 'done' where x.id = p_id;
+  elsif act < 2 then update yamb.corr_games x set status = 'left', note = 'done' where x.id = p_id;
+  else update yamb.corr_games x set turn = nxt, note = 'turn', reminded = false, moved_at = now() where x.id = p_id;
+  end if;
+end $$;
+
+-- one game as a player at it sees it: the rules, the moves, whose turn, and the people at the table
+create or replace function yamb.corr_view(p_id text, p_me uuid, p_moves boolean) returns jsonb
+language sql volatile security definer set search_path = '' as $$
+  select jsonb_build_object('id', g.id, 'rules', g.rules, 'status', g.status, 'turn', g.turn, 'n', jsonb_array_length(g.moves),
+           'boxes', g.boxes, 'created', g.created_at, 'moved', g.moved_at, 'me', m.seat, 'seen', m.seen, 'last', g.moves -> -1,
+           'moves', case when p_moves then g.moves end,
+           'players', (select jsonb_agg(yamb.friend_card(s.user_id) || jsonb_build_object('seat', s.seat, 'left', s.left_at is not null) order by s.seat)
+                       from yamb.corr_seats s where s.game_id = g.id))
+  from yamb.corr_games g join yamb.corr_seats m on m.game_id = g.id and m.user_id = p_me
+  where g.id = p_id
+$$;
+
+-- a new game with friends (1 to 3 of them, by their codes); the one who starts it plays first
+create or replace function public.corr_new(p_refs text[], p_rules jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); ids uuid[] := '{}'; u uuid; r text; ncol integer; nd integer; gid text; a text := 'abcdefghijkmnpqrstuvwxyz23456789';
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if p_refs is null or cardinality(p_refs) < 1 or cardinality(p_refs) > 3 then raise exception 'YC_CORR'; end if;
+  foreach r in array p_refs loop
+    u := yamb.user_of_ref(r);
+    if u is null or u = me or u = any(ids) or not exists (select 1 from yamb.friends f where f.a = me and f.b = u) then raise exception 'YC_NOFRIEND'; end if;
+    ids := ids || u;
+  end loop;
+  if p_rules is null or jsonb_typeof(p_rules) <> 'object' or length(p_rules::text) > 600 or jsonb_typeof(p_rules -> 'cols') <> 'array' then raise exception 'YC_CORR'; end if;
+  select count(*), count(distinct c) filter (where c in ('down', 'up', 'free', 'mid', 'tomid', 'ann', 'hand')) into ncol, nd
+  from jsonb_array_elements_text(p_rules -> 'cols') c;
+  if ncol < 1 or ncol > 7 or nd <> ncol then raise exception 'YC_CORR'; end if;
+  perform yamb.corr_tidy();
+  if (select count(*) from yamb.corr_seats s join yamb.corr_games g on g.id = s.game_id where s.user_id = me and s.left_at is null and g.status = 'play') >= 10
+    then raise exception 'YC_CORRMAX'; end if;
+  if exists (select 1 from unnest(ids) x(uid) where (select count(*) from yamb.corr_seats s join yamb.corr_games g on g.id = s.game_id
+             where s.user_id = x.uid and s.left_at is null and g.status = 'play') >= 10) then raise exception 'YC_CORRFULL'; end if;
+  if (select count(*) from yamb.corr_seats s join yamb.corr_games g on g.id = s.game_id where s.user_id = me and s.seat = 0 and g.created_at > now() - interval '1 day') >= 20
+    then raise exception 'YC_LIMIT'; end if;
+  loop
+    gid := '';
+    for i in 1..10 loop gid := gid || substr(a, 1 + floor(random() * 32)::integer, 1); end loop;
+    exit when not exists (select 1 from yamb.corr_games g where g.id = gid);
+  end loop;
+  insert into yamb.corr_games (id, rules, boxes) values (gid, p_rules, ncol * 13);
+  insert into yamb.corr_seats (game_id, seat, user_id, seen) values (gid, 0, me, 0);
+  insert into yamb.corr_seats (game_id, seat, user_id) select gid, x.n::smallint, x.uid from unnest(ids) with ordinality x(uid, n);
+  return yamb.corr_view(gid, me, true);
+end $$;
+
+-- one of my games, with its moves; looking at it marks the moves as seen
+create or replace function public.corr_get(p_id text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  perform yamb.corr_tidy();
+  update yamb.corr_seats s set seen = (select jsonb_array_length(g.moves) from yamb.corr_games g where g.id = s.game_id)
+  where s.game_id = p_id and s.user_id = me;
+  if not found then raise exception 'YC_NOGAME'; end if;
+  return yamb.corr_view(p_id, me, true);
+end $$;
+
+-- my move: the box and its score. p_n is how many moves the phone knew of, so a phone that missed something is refused.
+create or replace function public.corr_move(p_id text, p_n integer, p_c text, p_r text, p_v integer) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); g yamb.corr_games; s smallint;
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  select * into g from yamb.corr_games x where x.id = p_id for update;
+  select m.seat into s from yamb.corr_seats m where m.game_id = p_id and m.user_id = me and m.left_at is null;
+  if g.id is null or s is null then raise exception 'YC_NOGAME'; end if;
+  if g.status <> 'play' or g.turn <> s or jsonb_array_length(g.moves) <> coalesce(p_n, -1) then raise exception 'YC_CORRTURN'; end if;
+  if not (g.rules -> 'cols') ? coalesce(p_c, '')
+     or coalesce(p_r, '') not in ('1', '2', '3', '4', '5', '6', 'max', 'min', 'kenta', 'triling', 'ful', 'poker', 'jamb')
+     or p_v is null or p_v < 0 or p_v > 400
+     or exists (select 1 from jsonb_array_elements(g.moves) m where (m ->> 's')::integer = s and m ->> 'c' = p_c and m ->> 'r' = p_r)
+    then raise exception 'YC_MOVES'; end if;
+  update yamb.corr_games x set moves = x.moves || jsonb_build_array(jsonb_build_object('s', s, 'c', p_c, 'r', p_r, 'v', p_v, 't', floor(extract(epoch from now()))::bigint)),
+    moved_at = now() where x.id = p_id;
+  update yamb.corr_seats m set seen = jsonb_array_length(g.moves) + 1 where m.game_id = p_id and m.user_id = me;
+  perform yamb.corr_advance(p_id, s);
+  return yamb.corr_view(p_id, me, true);
+end $$;
+
+-- I get up from the table. If it was my turn, the next one plays; with only one player left, the game ends.
+create or replace function public.corr_leave(p_id text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); g yamb.corr_games; s smallint;
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  select * into g from yamb.corr_games x where x.id = p_id for update;
+  update yamb.corr_seats m set left_at = now() where m.game_id = p_id and m.user_id = me and m.left_at is null returning m.seat into s;
+  if g.id is null or s is null then return jsonb_build_object('ok', true); end if;
+  if g.status <> 'play' then return jsonb_build_object('ok', true); end if;
+  if g.turn = s then perform yamb.corr_advance(p_id, s);
+  elsif (select count(*) from yamb.corr_seats m where m.game_id = p_id and m.left_at is null) < 2 then
+    update yamb.corr_games x set status = 'left', note = 'done' where x.id = p_id;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- my games: the open ones (my turn first) and those that ended in the last 7 days, with their moves
+create or replace function public.corr_list() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  perform yamb.corr_tidy();
+  return coalesce((
+    select jsonb_agg(yamb.corr_view(x.id, me, true) order by x.mine desc, x.open desc, x.moved_at desc)
+    from (select g.id, g.moved_at, g.status = 'play' as open, g.status = 'play' and g.turn = s.seat as mine
+          from yamb.corr_seats s join yamb.corr_games g on g.id = s.game_id
+          where s.user_id = me and s.left_at is null and (g.status = 'play' or g.moved_at > now() - interval '7 days')
+          order by (g.status = 'play' and g.turn = s.seat) desc, g.status = 'play' desc, g.moved_at desc limit 20) x), '[]'::jsonb);
+end $$;
+
+-- for the friends' state the game asks for every minute: how many games wait for my move, and which
+create or replace function yamb.corr_brief(p_me uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('open', count(*), 'mine', coalesce(jsonb_agg(g.id) filter (where g.turn = s.seat), '[]'::jsonb),
+           'news', count(*) filter (where s.seen < jsonb_array_length(g.moves)))
+  from yamb.corr_seats s join yamb.corr_games g on g.id = s.game_id
+  where s.user_id = p_me and s.left_at is null and g.status = 'play'
+$$;
+
+-- finished games in correspondence Jamb count in the player's records too
+alter table public.results drop constraint if exists results_mode_check;
+alter table public.results add constraint results_mode_check check (mode in ('cpu','pp','online','duel','table','daily','corr'));
+
+revoke all on function yamb.corr_tidy(), yamb.corr_done_by(jsonb, integer), yamb.corr_advance(text, integer), yamb.corr_view(text, uuid, boolean),
+  yamb.corr_brief(uuid) from public, anon, authenticated;
+revoke all on function public.corr_new(text[], jsonb), public.corr_get(text), public.corr_move(text, integer, text, text, integer),
+  public.corr_leave(text), public.corr_list() from public, anon, authenticated;
+grant execute on function public.corr_new(text[], jsonb), public.corr_get(text), public.corr_move(text, integer, text, text, integer),
+  public.corr_leave(text), public.corr_list() to authenticated;
+
 -- ---------------------------------------------------------------- notifications (web push), for those who switch them on
 -- One line for each device a signed-in player switched notifications on: the address their browser gave for messages
 -- and its two keys, the language, the time zone, the hour of the Daily Yamb reminder (none: no reminder) and whether to
@@ -1526,6 +1726,9 @@ language sql stable security definer set search_path = '' as $$
                    where w.joined_at is not null and not w.pushed)
       or exists (select 1 from yamb.game_invites g join yamb.push_subs s on s.user_id = g.to_id and s.fails < 5
                    where not g.pushed and g.answer is null)
+      or exists (select 1 from yamb.corr_games g where g.note is not null or not g.told)
+      or exists (select 1 from yamb.corr_games g where g.status = 'play' and not g.reminded and g.moved_at < now() - interval '1 day')
+      or exists (select 1 from yamb.corr_games g where g.status = 'play' and g.moved_at < now() - interval '7 days')
 $$;
 
 -- what is due now, each marked as handed over so it goes only once: test messages; the Daily reminders whose hour it is
@@ -1533,7 +1736,7 @@ $$;
 -- (only those of the last day: older ones are just marked). For the Edge Function push alone.
 create or replace function public.push_due() returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare a jsonb; b jsonb; c jsonb; j jsonb; v jsonb;
+declare a jsonb; b jsonb; c jsonb; j jsonb; v jsonb; k jsonb;
 begin
   with t as (update yamb.push_subs s set test = false where s.test returning s.endpoint, s.p256dh, s.auth, s.lang)
   select coalesce(jsonb_agg(jsonb_build_object('endpoint', t.endpoint, 'p256dh', t.p256dh, 'auth', t.auth, 'lang', t.lang, 'kind', 'test')), '[]'::jsonb)
@@ -1567,7 +1770,30 @@ begin
            'ikind', g.kind, 'code', g.code, 'extra', g.extra, 'rules', g.rules, 'name', coalesce(nullif(p.name, ''), ''))), '[]'::jsonb)
   into v from got g join yamb.push_subs s on s.user_id = g.to_id and s.fails < 5 left join public.profiles p on p.id = g.from_id
   where g.answer is null and g.at > now() - case when g.kind = 'game' then interval '10 minutes' else interval '2 hours' end;
-  return a || b || c || j || v;
+  -- correspondence Jamb (v15): a new game for those invited, your turn (with the move before it), a reminder after a day
+  -- without a move, and the end of a game for everyone else at the table. Under the same switch as the duels.
+  perform yamb.corr_tidy();
+  with old as (select x.id, x.note, x.told from yamb.corr_games x where x.note is not null or not x.told for update),
+  got as (update yamb.corr_games g set note = null, told = true from old where g.id = old.id
+          returning g.id, old.note, old.told, g.turn, g.status, g.moves -> -1 as last, g.moved_at),
+  rem as (update yamb.corr_games g set reminded = true where g.status = 'play' and g.note is null and g.told and g.id not in (select old.id from old)
+          and not g.reminded and g.moved_at < now() - interval '1 day'
+          returning g.id, 'remind'::text as note, g.turn, g.status, g.moves -> -1 as last, g.moved_at),
+  due as (select got.id, 'new'::text as note, got.turn, got.status, got.last, got.moved_at from got where not got.told and got.status = 'play'
+          union all select got.id, got.note, got.turn, got.status, got.last, got.moved_at from got where got.note is not null and got.moved_at > now() - interval '2 days'
+          union all select * from rem)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', p.endpoint, 'p256dh', p.p256dh, 'auth', p.auth, 'lang', p.lang, 'kind', 'corr',
+           'ck', d.note, 'id', d.id, 'status', d.status, 'r', d.last ->> 'r', 'c', d.last ->> 'c', 'v', (d.last ->> 'v')::integer,
+           'name', coalesce(nullif(pr.name, ''), ''))), '[]'::jsonb)
+  into k
+  from due d
+  join yamb.corr_seats s on s.game_id = d.id and s.left_at is null
+   and case d.note when 'new' then s.seat <> 0 and s.seat <> d.turn when 'done' then s.seat <> coalesce((d.last ->> 's')::integer, -1) else s.seat = d.turn end
+  join yamb.push_subs p on p.user_id = s.user_id and p.duels and p.fails < 5
+  -- who the message is about: the one who started it (new), the one who just played (turn, done)
+  left join yamb.corr_seats w on w.game_id = d.id and w.seat = case when d.note = 'new' then 0 else coalesce((d.last ->> 's')::integer, -1) end
+  left join public.profiles pr on pr.id = w.user_id;
+  return a || b || c || j || v || k;
 end $$;
 
 -- how the sending went: addresses that are gone (the browser no longer takes messages) are dropped, failures counted

@@ -89,7 +89,7 @@ async function start(port){
                                from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = $1`,[m[1]]);
         if(!f.rows[0]){send(res,404,{code:'PGRST202',message:`Could not find the function public.${m[1]} in the schema cache`});return;}
         const names=f.rows[0].names||[],types=f.rows[0].types||[],vals=[];
-        const list=names.map((n,i)=>{const v=args[n];vals.push(v==null?null:(typeof v==='object'?JSON.stringify(v):String(v)));return `"${n}" => $${i+1}::${types[i]}`;});
+        const list=names.map((n,i)=>{const v=args[n];vals.push(v==null?null:Array.isArray(v)&&/\[\]$/.test(types[i])?'{'+v.map(x=>'"'+String(x).replace(/["\\]/g,'\\$&')+'"').join(',')+'}':(typeof v==='object'?JSON.stringify(v):String(v)));return `"${n}" => $${i+1}::${types[i]}`;});
         calls.push(m[1]);
         try{const r=await S.as(uid,`select public.${m[1]}(${list.join(', ')}) as r`,vals);send(res,200,r.rows[0].r);}
         catch(e){const denied=/permission denied/.test(e.message);send(res,denied?(uid?403:401):400,{code:denied?'42501':(e.code||'P0001'),message:e.message,details:null,hint:null});}

@@ -1418,6 +1418,22 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .pzroll .mdie{width:46px;height:46px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}
 .btnInk.pzsheet{display:block;width:100%;margin-top:14px}
 .peekbar.dbar{background:var(--paperw,#FBF6EA);color:var(--text)}
+/* v15 correspondence Jamb: the list of games, the friends to ask, the boxes the others wrote since my last move */
+.mline.corrdue .md{color:var(--terra,#C25A3C);font-style:normal;font-weight:700}
+.corrlist li{align-items:center}
+.corrfaces{display:flex;flex:none}.corrfaces .rface+.rface{margin-left:-12px}.corrfaces .rface.gone{opacity:.4}
+.corrtxt{flex:1;min-width:0;display:grid;gap:1px}.corrtxt b{font:700 15px/1.3 var(--f-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.corrtxt small{font:500 13px/1.3 var(--f-ui);color:var(--muted)}.corrtxt .corrmine{color:var(--terra,#C25A3C)}
+.corrrow.mine .sbtn{background:var(--terra,#C25A3C);color:#FFF8F0}
+.corrpick li{padding:0}
+.corrsel{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:4px 2px;border:0;background:none;color:inherit;font:600 16px var(--f-ui);text-align:left;cursor:pointer}
+.corrsel .wn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.corrsel .ck{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line-strong);font:800 15px var(--f-ui);font-style:normal;color:#FFF8F0}
+.corrsel[aria-pressed=true] .ck{background:var(--terra,#C25A3C);box-shadow:none}
+.corrsel:disabled{opacity:.45;cursor:default}
+.w.fresh{padding:1px 6px;border-radius:9px;box-shadow:0 0 0 2px rgba(234,200,112,.8);background:rgba(234,200,112,.16)}
+.mcard .lnk.ntask{color:var(--terra,#C25A3C);display:block;margin:6px auto 0}
+.chip.gone{opacity:.45}
 </style>
 </head>
 <body>
@@ -1446,15 +1462,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=144"></script>
-<script src="ai.js?v=144"></script>
-<script src="i18n.js?v=144"></script>
-<script src="audio.js?v=144"></script>
-<script src="music.js?v=144"></script>
-<script src="fx.js?v=144"></script>
-<script src="scan.js?v=144"></script>
-<script src="vendor/supabase.js?v=144" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=144"></script>
-<script src="app.js?v=144"></script>
+<script src="engine.js?v=150"></script>
+<script src="ai.js?v=150"></script>
+<script src="i18n.js?v=150"></script>
+<script src="audio.js?v=150"></script>
+<script src="music.js?v=150"></script>
+<script src="fx.js?v=150"></script>
+<script src="scan.js?v=150"></script>
+<script src="vendor/supabase.js?v=150" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=150"></script>
+<script src="app.js?v=150"></script>
 </body>
 </html>

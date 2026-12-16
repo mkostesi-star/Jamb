@@ -627,5 +627,74 @@ function professorMoves(seed){
   r=await S.as(mia,'select public.submit_daily($1::date, $2::jsonb) as b',[yest,JSON.stringify(weak)]);
   ok(r.rows[0].b.me,'and still accepted for a day before the switch');
   await S.admin("update yamb.daily_secret set since = (now() at time zone 'utc')::date + 1");
+
+  // ---- correspondence Jamb (v15): games with friends, one turn at a time
+  {
+  const fail=async(uid,sql,params,re)=>{let e=null;try{await S.as(uid,sql,params);}catch(x){e=x.message;}return !!(e&&re.test(e));};
+  const ca=await S.addUser('ca@example.com','Ca'),cb=await S.addUser('cb@example.com','Cb'),cc=await S.addUser('cc@example.com','Cc'),cx=await S.addUser('cx@example.com','Cx');
+  for(const [u,nm] of [[ca,'Ca'],[cb,'Cb'],[cc,'Cc']])await S.as(u,'select public.save_profile($1, $2)',[nm,null]);
+  await S.admin('select yamb.make_friends($1,$2), yamb.make_friends($1,$3)',[ca,cb,cc]);
+  const ref=async u=>(await S.admin('select yamb.friend_ref($1) as r',[u])).rows[0].r;
+  const RB=await ref(cb),RC=await ref(cc),RX=await ref(cx);
+  const quick=JSON.stringify(E.presetRules('quick'));
+  ok(await fail(cx,'select public.corr_new($1,$2::jsonb)',[[RB],quick],/YC_NOFRIEND/),'a game only with friends');
+  ok(await fail(ca,'select public.corr_new($1,$2::jsonb)',[[RB,RX],quick],/YC_NOFRIEND/),'not with a stranger among them');
+  ok(await fail(ca,'select public.corr_new($1,$2::jsonb)',[[RB],JSON.stringify({cols:['free','nope']})],/YC_CORR/),'made-up columns are refused');
+  ok(await fail(null,'select public.corr_new($1,$2::jsonb)',[[RB],quick],/permission denied|YC_SIGNIN/),'a visitor cannot start one');
+  let r=await S.as(ca,'select public.corr_new($1,$2::jsonb) as g',[[RB,RC],quick]);
+  let g=r.rows[0].g;const gid=g.id;
+  ok(/^[a-z0-9]{10}$/.test(gid)&&g.me===0&&g.turn===0&&g.boxes===13&&g.players.length===3&&g.players[1].name==='Cb'&&g.status==='play','Ca starts a game with Cb and Cc and plays first');
+  ok(await fail(cb,'select public.corr_move($1,$2,$3,$4,$5)',[gid,0,'free','jamb',50],/YC_CORRTURN/),'Cb cannot play on Ca\'s turn');
+  ok(await fail(cx,'select public.corr_get($1)',[gid],/YC_NOGAME/),'someone else cannot look at it');
+  ok(await fail(ca,'select public.corr_move($1,$2,$3,$4,$5)',[gid,0,'down','jamb',50],/YC_MOVES/),'a column the rules do not have is refused');
+  r=await S.as(ca,'select public.corr_move($1,$2,$3,$4,$5) as g',[gid,0,'free','jamb',80]);g=r.rows[0].g;
+  ok(g.n===1&&g.turn===1&&g.moves[0].v===80&&g.moves[0].s===0,'Ca writes 80 in Jamb and the turn goes to Cb');
+  ok(await fail(cb,'select public.corr_move($1,$2,$3,$4,$5)',[gid,0,'free','1',3],/YC_CORRTURN/),'a phone that missed a move is refused');
+  r=await S.as(cb,'select public.friends_state(false) as s');
+  ok(r.rows[0].s.corr&&r.rows[0].s.corr.mine.includes(gid)&&r.rows[0].s.corr.news===1,'Cb\'s friends\' state says it\'s his turn, with one new move');
+  await S.as(cb,'select public.corr_move($1,$2,$3,$4,$5)',[gid,1,'free','jamb',0]);
+  r=await S.as(cc,'select public.corr_list() as l');
+  ok(r.rows[0].l.length===1&&r.rows[0].l[0].turn===2&&r.rows[0].l[0].moves.length===2,'Cc sees the game in her list, her turn');
+  // push: the new game for those invited, then the turn
+  const sub=(id)=>JSON.stringify({endpoint:'https://push.example.com/send/'+id,p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22),lang:'en',tz:'Europe/Zagreb'});
+  for(const [u,id] of [[ca,'ca1'],[cb,'cb1'],[cc,'cc1']])await S.as(u,'select public.push_save($1::jsonb)',[sub(id)]);
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  let cd=r.rows[0].d.filter(x=>x.kind==='corr').map(x=>x.ck+':'+x.endpoint.split('/').pop()+':'+x.name).sort();
+  ok(JSON.stringify(cd)===JSON.stringify(['new:cb1:Ca','turn:cc1:Cb']),'Cb hears of the new game, Cc that it\'s her turn after Cb\'s move ('+cd.join(', ')+')');
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  ok(!r.rows[0].d.some(x=>x.kind==='corr'),'each message goes once');
+  r=await S.as(cb,'select public.corr_new($1,$2::jsonb) as g',[[(await ref(ca))],quick]);const g3=r.rows[0].g.id;
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  cd=r.rows[0].d.filter(x=>x.kind==='corr').map(x=>x.ck+':'+x.endpoint.split('/').pop()+':'+x.name).sort();
+  ok(JSON.stringify(cd)===JSON.stringify(['new:ca1:Cb']),'a new game is told to those invited, from the one who started it ('+cd.join(', ')+')');
+  await S.as(cb,'select public.corr_leave($1)',[g3]);
+  // a reminder after a day without a move, once
+  await S.admin(`update yamb.corr_games set moved_at = now() - interval '25 hours' where id = $1`,[gid]);
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  cd=r.rows[0].d.filter(x=>x.kind==='corr').map(x=>x.ck+':'+x.endpoint.split('/').pop()+':'+x.status).sort();
+  ok(JSON.stringify(cd)===JSON.stringify(['done:ca1:left','remind:cc1:play']),'after a day, a reminder to the one whose turn it is; Ca hears that Cb left the game Cb started ('+cd.join(', ')+')');
+  await S.admin('set role service_role');r=await S.admin('select public.push_due() as d');await S.admin('reset role');
+  ok(!r.rows[0].d.some(x=>x.kind==='corr'),'and only one');
+  // Cc leaves on her turn: Ca is next; then Cb leaves too and the game ends
+  await S.as(cc,'select public.corr_leave($1)',[gid]);
+  r=await S.as(ca,'select public.corr_get($1) as g',[gid]);ok(r.rows[0].g.turn===0&&r.rows[0].g.status==='play'&&r.rows[0].g.players[2].left,'Cc gets up on her turn: Ca plays next');
+  await S.as(cb,'select public.corr_leave($1)',[gid]);
+  r=await S.as(ca,'select public.corr_get($1) as g',[gid]);ok(r.rows[0].g.status==='left','with Ca alone at the table, the game ends');
+  // a whole game of two, to the end
+  r=await S.as(ca,'select public.corr_new($1,$2::jsonb) as g',[[RB],quick]);const g2=r.rows[0].g.id;
+  const rows=E.ROWS;let n=0;
+  for(let k=0;k<13;k++)for(const u of [ca,cb]){r=await S.as(u,'select public.corr_move($1,$2,$3,$4,$5) as g',[g2,n,'free',rows[k],k]);n++;}
+  g=r.rows[0].g;ok(g.status==='done'&&g.n===26,'26 moves later the game is finished');
+  ok(await fail(ca,'select public.corr_move($1,$2,$3,$4,$5)',[g2,26,'free','1',1],/YC_CORRTURN/),'and takes no more moves');
+  // ten open games at most, a week without a move closes a game
+  for(let k=0;k<10;k++)await S.as(ca,'select public.corr_new($1,$2::jsonb)',[[RC],quick]);
+  ok(await fail(ca,'select public.corr_new($1,$2::jsonb)',[[RC],quick],/YC_CORRMAX/),'ten open games at most');
+  ok(await fail(cb,'select public.corr_new($1,$2::jsonb)',[[(await ref(ca))],quick],/YC_CORRFULL/),'nor can a friend with ten games be asked to an eleventh');
+  await S.admin(`update yamb.corr_games set moved_at = now() - interval '8 days' where status = 'play'`);
+  r=await S.as(ca,'select public.corr_list() as l');
+  ok(r.rows[0].l.every(x=>x.status!=='play'),'a week without a move: the games are closed');
+  await denied('correspondence games cannot be read directly',ca,'select * from yamb.corr_games');
+  await denied('nor their seats',ca,'select * from yamb.corr_seats');
+  }
   console.log(bad?`\n${bad} problem(s)`:`\nall good (${Math.round((Date.now()-t0)/1000)} s)`);process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

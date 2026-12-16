@@ -99,9 +99,9 @@ function plain(label,shown,note){return `<div class="tile"><span>${esc(label)}</
 const sec=(id,title,intro)=>`<h2 class="big" id="${id}">${title}</h2>${intro?`<p class="sub">${intro}</p>`:''}`;
 const tbl=(head,rows,empty)=>`<div class="wrap"><table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.length?rows.join(''):`<tr><td colspan="${head.length}">${empty||'None yet.'}</td></tr>`}</table></div>`;
 const tr=cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
-const MODES=[['cpu','The computer'],['daily','Daily Yamb'],['dailyp','Daily practice'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['table','Real dice']];
+const MODES=[['cpu','The computer'],['daily','Daily Yamb'],['dailyp','Daily practice'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['corr','Yamb by post'],['table','Real dice']];
 const modeName=m=>(MODES.find(x=>x[0]===m)||[0,m])[1];
-const WITH_OTHERS=['pp','online','duel','table'];
+const WITH_OTHERS=['pp','online','duel','table','corr'];
 function srcName(s){
   const L={direct:'Typed in or a bookmark',push:'A notification','link:table':'Game link (several devices)','link:duel':'Duel link','link:rules':'House rules link',
            'link:stol':'Friends\' table link','link:friend':'Friend invite link','link:dar':'Tester gift link',other:'Other'};
@@ -238,7 +238,7 @@ function render(N,P){
 
   // 8. in the game
   const CH={ema:'Mala Ema',nono:'Nono Bepi',mira:'Teta Mira',joza:'Kum Ante',profesor:'Profesor'};
-  const ST={first:'First game',jamb:'Jamb!',bonus:'Bonus',clean:'Clean sheet',daily:'The Daily',streak7:'Seven days',friends:'In company',student:'Student',puzzle:'Puzzler',prof:'Beat the Professor',ladder:'Top of the ladder',regular:'Regular',campaign:'Emma\'s exam',g10:'Ten games',g100:'A hundred',g250:'Part of the furniture',night:'Night owl',morning:'Morning coffee',jamb1:'Jamb from the first roll',jamb2:'Double Jamb',bonusall:'Bonus everywhere',k1000:'1000 in Classic','b-ema':'Beat Mala Ema','b-nono':'Beat Nono Bepi','b-mira':'Beat Teta Mira','b-joza':'Beat Kum Ante',prof5:'Professor beaten 5 times',duelwin:'Duel won',online:'Several devices',table:'Real dice',daily20:'Twenty Dailies',streak30:'30-day streak',dailyprof:'Ahead of the Professor on the Daily',puzzle4:'4 puzzles solved',campclean:'Story without a loss'};
+  const ST={first:'First game',jamb:'Jamb!',bonus:'Bonus',clean:'Clean sheet',daily:'The Daily',streak7:'Seven days',friends:'In company',student:'Student',puzzle:'Puzzler',prof:'Beat the Professor',ladder:'Top of the ladder',regular:'Regular',campaign:'Emma\'s exam',g10:'Ten games',g100:'A hundred',g250:'Part of the furniture',night:'Night owl',morning:'Morning coffee',jamb1:'Jamb from the first roll',jamb2:'Double Jamb',bonusall:'Bonus everywhere',k1000:'1000 in Classic','b-ema':'Beat Mala Ema','b-nono':'Beat Nono Bepi','b-mira':'Beat Teta Mira','b-joza':'Beat Kum Ante',prof5:'Professor beaten 5 times',duelwin:'Duel won',online:'Several devices',table:'Real dice',daily20:'Twenty Dailies',streak30:'30-day streak',dailyprof:'Ahead of the Professor on the Daily',puzzle4:'4 puzzles solved',campclean:'Story without a loss',corr:'Yamb by post',corr5:'5 wins by post'};
   const featName=v=>v==='puzzle'?'Opened the puzzle of the week':v==='puzzle-best'?'Puzzle: best move':v==='puzzle-off'?'Puzzle: another move':v==='guided'?'First game with the Professor':
     /^camp-ema\d$/.test(v)?'Emma\'s homework: played chapter '+v.slice(8):v==='camp-ema-end'?'Emma\'s homework: story finished':/^beat-/.test(v)?'First win against '+(CH[v.slice(5)]||v.slice(5)):/^st-/.test(v)?'Stamp: '+(ST[v.slice(3)]||v.slice(3)):v;
   const used=(k,l)=>{const a=st[k]||[];return tr([l,a.reduce((q,x)=>q+x.n,0),a.reduce((q,x)=>q+Number(x.sum),0)]);};

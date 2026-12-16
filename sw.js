@@ -1,10 +1,10 @@
 /* Keeps Yamb Café working offline and quick to open: the game opens from the copy on the phone, and a new version is
    fetched in the background (the game reloads itself on the home screen once it is in). */
-const CACHE = 'jamb-v14.4';
+const CACHE = 'jamb-v15.0';
 /* The game itself (code and the page): kept per version, replaced as a whole when a new version installs. */
 const CODE = [
-  './', 'index.html', 'engine.js?v=144', 'ai.js?v=144', 'i18n.js?v=144', 'audio.js?v=144', 'music.js?v=144', 'fx.js?v=144', 'scan.js?v=144',
-  'vendor/supabase.js?v=144', 'cloud.js?v=144', 'app.js?v=144', 'manifest.webmanifest'
+  './', 'index.html', 'engine.js?v=150', 'ai.js?v=150', 'i18n.js?v=150', 'audio.js?v=150', 'music.js?v=150', 'fx.js?v=150', 'scan.js?v=150',
+  'vendor/supabase.js?v=150', 'cloud.js?v=150', 'app.js?v=150', 'manifest.webmanifest'
 ];
 /* Pictures, fonts and sounds: they keep their names from version to version, so they stay on the phone across updates
    and an update only brings what is new (batch E, 13 Dec). A changed picture gets a new name, as before. */
@@ -105,16 +105,16 @@ self.addEventListener('push', e => {
   try { m = e.data ? e.data.json() : {}; } catch (x) { m = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(m.title || 'Yamb Café', {
     body: m.body || '', icon: 'icons/v10/icon-192.png', badge: 'icons/v10/badge-96.png',
-    tag: m.tag || 'yamb', renotify: m.tag === 'duel', data: { url: m.url || '/' }
+    tag: m.tag || 'yamb', renotify: m.tag === 'duel' || /^corr-/.test(m.tag || ''), data: { url: m.url || '/' }
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin);
-  const d = url.searchParams.get('d'), game = url.searchParams.get('game');
+  const d = url.searchParams.get('d'), game = url.searchParams.get('game'), c = url.searchParams.get('c');
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    const c = list.find(w => new URL(w.url).origin === self.location.origin);
-    if (c) { if (d || game) c.postMessage({ yamb: 'open', d, game }); return c.focus(); }
+    const w = list.find(x => new URL(x.url).origin === self.location.origin);
+    if (w) { if (d || game) w.postMessage({ yamb: 'open', d, game, c }); return w.focus(); }
     return self.clients.openWindow(url.href);
   }));
 });

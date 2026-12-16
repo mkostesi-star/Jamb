@@ -1,4 +1,5 @@
-// Yamb Café: notifications (web push): the Daily reminder, duel results, a player joining a waiting game, and a friend inviting you to one.
+// Yamb Café: notifications (web push): the Daily reminder, duel results, a player joining a waiting game, a friend inviting you to one,
+// and correspondence Jamb (a new game, your turn, a reminder, the end).
 // Every minute the database checks whether anything is due (yamb.push_kick, run by pg_cron) and only then calls this
 // function. It asks the database for the messages (push_due hands each one over once), sends them to the phones' push
 // services, and reports the addresses that are gone (push_result). The game asks it for the public key (GET) when a
@@ -112,6 +113,24 @@ const T: Record<string, Record<string, string>> = {
         inviteT: "{name} lädt dich zu einem Spiel ein", inviteB: "Spiel {code}{rules}. Tippe, um dich an den Tisch zu setzen.",
         duelInvT: "{name} fordert dich zum Duell", duelInvB: "Zu schlagen: {label}. Tippe zum Spielen.", dailyInvT: "Tages-Yamb heute: {name} hat {label}", dailyInvB: "Dieselben Würfel für alle. Schaffst du mehr?", tableInvT: "{name} lädt dich an einen Tisch ein", tableInvB: "{label}. Tippe, um dich zu setzen." },
 };
+// v15: correspondence Jamb (dopisni jamb)
+const TC: Record<string, Record<string, string>> = {
+  en: {"corrNewT": "{name} invites you to Yamb by post", "corrNewB": "Play your turns whenever you have time.", "corrTurnT": "Your turn", "corrTurnB": "{name} wrote {v} in {row}. Your move.", "corrRemT": "Your turn is waiting", "corrRemB": "Your friends are waiting at the table. A game closes after 7 days without a move.", "corrDoneT": "Yamb by post is over", "corrDoneB": "Open it to see who won.", "corrEndB": "The game was closed before the end."},
+  hr: {"corrNewT": "{name} te zove na dopisni jamb", "corrNewB": "Svoje poteze igraš kad stigneš.", "corrTurnT": "Tvoj je red", "corrTurnB": "{name} – {row} {v}. Sad si ti na redu.", "corrRemT": "Tvoj potez čeka", "corrRemB": "Društvo čeka za stolom. Igra se zatvara nakon 7 dana bez poteza.", "corrDoneT": "Dopisni jamb je gotov", "corrDoneB": "Otvori i pogledaj tko je pobijedio.", "corrEndB": "Igra je zatvorena prije kraja."},
+  sr: {"corrNewT": "{name} te zove na dopisni jamb", "corrNewB": "Svoje poteze igraš kad stigneš.", "corrTurnT": "Tvoj je red", "corrTurnB": "{name} – {row} {v}. Sad si ti na redu.", "corrRemT": "Tvoj potez čeka", "corrRemB": "Društvo čeka za stolom. Igra se zatvara posle 7 dana bez poteza.", "corrDoneT": "Dopisni jamb je gotov", "corrDoneB": "Otvori i pogledaj ko je pobedio.", "corrEndB": "Igra je zatvorena pre kraja."},
+  bs: {"corrNewT": "{name} te zove na dopisni jamb", "corrNewB": "Svoje poteze igraš kad stigneš.", "corrTurnT": "Tvoj je red", "corrTurnB": "{name} – {row} {v}. Sad si ti na redu.", "corrRemT": "Tvoj potez čeka", "corrRemB": "Društvo čeka za stolom. Igra se zatvara nakon 7 dana bez poteza.", "corrDoneT": "Dopisni jamb je gotov", "corrDoneB": "Otvori i pogledaj ko je pobijedio.", "corrEndB": "Igra je zatvorena prije kraja."},
+  sl: {"corrNewT": "{name} te vabi na dopisni jamb", "corrNewB": "Svoje poteze igraš, ko utegneš.", "corrTurnT": "Na vrsti si", "corrTurnB": "{name} – {row} {v}. Zdaj si na vrsti ti.", "corrRemT": "Tvoja poteza čaka", "corrRemB": "Družba čaka za mizo. Igra se zapre po 7 dneh brez poteze.", "corrDoneT": "Dopisni jamb je končan", "corrDoneB": "Odpri in poglej, kdo je zmagal.", "corrEndB": "Igra je bila zaprta pred koncem."},
+  de: {"corrNewT": "{name} lädt dich zu Yamb per Post ein", "corrNewB": "Du spielst deine Züge, wann du Zeit hast.", "corrTurnT": "Du bist dran", "corrTurnB": "{name} – {row} {v}. Jetzt bist du dran.", "corrRemT": "Dein Zug wartet", "corrRemB": "Die anderen warten am Tisch. Nach 7 Tagen ohne Zug wird das Spiel geschlossen.", "corrDoneT": "Yamb per Post ist vorbei", "corrDoneB": "Öffne es und sieh, wer gewonnen hat.", "corrEndB": "Das Spiel wurde vor dem Ende geschlossen."},
+};
+const ROWS = ["1", "2", "3", "4", "5", "6", "max", "min", "kenta", "triling", "ful", "poker", "jamb"];
+const ROWN: Record<string, string[]> = {
+  en: ["Ones", "Twos", "Threes", "Fours", "Fives", "Sixes", "Max", "Min", "Straight", "3 of a kind", "Full house", "4 of a kind", "Yamb"],
+  hr: ["Jedinice", "Dvojke", "Trojke", "Četvorke", "Petice", "Šestice", "Max", "Min", "Kenta", "Triling", "Ful", "Poker", "Jamb"],
+  sr: ["Jedinice", "Dvojke", "Trojke", "Četvorke", "Petice", "Šestice", "Maks", "Min", "Kenta", "Triling", "Ful", "Poker", "Jamb"],
+  bs: ["Jedinice", "Dvojke", "Trojke", "Četvorke", "Petice", "Šestice", "Max", "Min", "Kenta", "Triling", "Ful", "Poker", "Jamb"],
+  sl: ["Enke", "Dvojke", "Trojke", "Štirke", "Petke", "Šestke", "Max", "Min", "Kenta", "Triling", "Ful", "Poker", "Jamb"],
+  de: ["Einser", "Zweier", "Dreier", "Vierer", "Fünfer", "Sechser", "Max", "Min", "Straße", "3er-Pasch", "Full House", "4er-Pasch", "Yamb"],
+};
 export function days(lang: string, n: number): string {
   const a = n % 10, b = n % 100;
   if (lang === "hr" || lang === "sr" || lang === "bs") return n + (a === 1 && b !== 11 ? " dan" : " dana");
@@ -146,10 +165,19 @@ export function message(x: any): { title: string; body: string; url: string; tag
     const rules = String(x.rules || "").replace(/[<>]/g, "").trim().slice(0, 40);
     return { title: fill(L.inviteT, { name }), body: fill(L.inviteB, { code, rules: rules ? " · " + rules : "" }), url: "/?game=" + code + "&inv=1", tag: "invite-" + code };
   }
+  if (x.kind === "corr") {
+    const C = TC[x.lang] || TC.en, id = String(x.id || "").replace(/[^a-z0-9]/g, "").slice(0, 10), name = String(x.name || "").trim().slice(0, 40) || L.someone;
+    const url = "/?d=corr&c=" + id, tag = "corr-" + id;
+    if (x.ck === "new") return { title: fill(C.corrNewT, { name }), body: C.corrNewB, url, tag };
+    if (x.ck === "remind") return { title: C.corrRemT, body: C.corrRemB, url, tag };
+    if (x.ck === "done") return { title: C.corrDoneT, body: x.status === "done" ? C.corrDoneB : C.corrEndB, url, tag };
+    const ri = ROWS.indexOf(String(x.r || "")), row = ri >= 0 ? (ROWN[x.lang] || ROWN.en)[ri] : "";
+    return { title: C.corrTurnT, body: row && x.v != null ? fill(C.corrTurnB, { name, row, v: Number(x.v) || 0 }) : C.corrNewB, url, tag };
+  }
   return { title: L.testT, body: L.testB, url: "/", tag: "test" };
 }
 // how long a push service keeps trying a phone that is off: a reminder is stale after a few hours, a duel result is not
-const TTL: Record<string, number> = { daily: 4 * 3600, duel: 2 * 86400, test: 600, join: 600, invite: 900, invite_later: 7200 };
+const TTL: Record<string, number> = { daily: 4 * 3600, duel: 2 * 86400, corr: 2 * 86400, test: 600, join: 600, invite: 900, invite_later: 7200 };
 
 export async function sendOne(x: any, pub: string, key: CryptoKey): Promise<"ok" | "gone" | "failed"> {
   try {
