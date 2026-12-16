@@ -42,7 +42,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await sql(`update public.profiles set name = 'Ivo', avatar = 'p07' where id = (select id from auth.users where email='ivo@example.com')`);
     await home(a);await fast(a);await a.evaluate(()=>window.__jamb.frNow());await toCorr(a);
     await a.waitForSelector('.corrsel[data-act=corrpick]',{timeout:15000});
-    ok(/Još nema partija/.test(await panel(a))&&/Ivo/.test(await a.$eval('.corrpick',e=>e.innerText)),'Ana\'s page: no games yet, Ivo to pick',await panel(a));
+    ok(/Još nema pisama/.test(await panel(a))&&/Ivo/.test(await a.$eval('.corrpick',e=>e.innerText)),'Ana\'s page: no games yet, Ivo to pick',await panel(a));
     ok(await a.$eval('[data-act=corrstart]',e=>e.disabled),'the start button waits for a friend to be picked');
     await a.click('.corrsel[data-act=corrpick]');
     ok(/Brzi/.test(await panel(a))&&!await a.$eval('[data-act=corrstart]',e=>e.disabled),'Ivo picked; the rules are Quick, the default with other people');

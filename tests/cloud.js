@@ -69,7 +69,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     ok(r1&&r1.done&&Array.isArray(r1.moves)&&r1.moves.length===13&&r1.moves.some(m=>m.length===3),'a finished Daily keeps its moves (13 turns, with the dice that were kept)');
     const sd=(await sql('select yamb.daily_seed($1::date) as s',[day]))[0].s;
     ok(r1.seed===sd&&sd!=='daily:'+day,'it was played on the day\'s secret dice, asked from the server ('+sd.slice(0,17)+'…)');
-    await d1.waitForFunction(()=>/No scores yet/.test(document.getElementById('panel').innerText),null,{timeout:10000});
+    await d1.waitForFunction(()=>/The board is still blank/.test(document.getElementById('panel').innerText),null,{timeout:10000});
     ok(await d1.$('.gbtn[data-act=signin]:not([disabled])')!==null,'a visitor sees the empty high scores and the Google button under the result');
     ok((await sql('select count(*)::int as n from public.daily_scores'))[0].n===0,'nothing is sent while nobody is signed in');
     await signIn(d1,'ana@example.com','Ana Horvat');
@@ -187,7 +187,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     await openPanel(d4,'account');
     await signIn(d4,null,null,true);
     await d4.waitForFunction(()=>!document.getElementById('toast').hidden,null,{timeout:10000});
-    ok(/did not work/.test(await toastText(d4))&&!(await J(d4)).uid&&!/[?&#](code|error)/.test(d4.url()),'a refused sign-in says so, leaves the player signed out, and cleans the address');
+    ok(/couldn't find you on the list/.test(await toastText(d4))&&!(await J(d4)).uid&&!/[?&#](code|error)/.test(d4.url()),'a refused sign-in says so, leaves the player signed out, and cleans the address');
 
     // ---- 6. deleting an account
     await openPanel(d3,'account');

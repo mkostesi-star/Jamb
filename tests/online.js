@@ -392,7 +392,7 @@ test('a phone on an older version is turned away and told why',async T=>{
   // Ana's phone pretends to be an older version: reconnects with an old-style greeting
   await a.evaluate(()=>{const j=window.__jamb;j.net.conn.send({t:'hello',cid:j.prefs.cid,name:'Ana',G:j.G});});
   await a.waitForFunction(()=>window.__jamb.net.state==='version',null,{timeout:8000});
-  const txt=await a.evaluate(()=>document.querySelector('.tagcard .tm').textContent);assert(/version/i.test(txt),'banner says: '+txt);
+  const txt=await a.evaluate(()=>document.querySelector('.tagcard .tm').textContent);assert(/edition|version/i.test(txt),'banner says: '+txt);
   await turn(h,1);const s=await S(h);assert(s.filled==='1/0','host game broke: '+s.filled);
 });
 test('soak: three phones and a computer, slow network, random taps, drops and pauses',async T=>{
