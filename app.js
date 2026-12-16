@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.3';
+const VERSION='v15.3.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1082,7 +1082,7 @@ const FACES=[0,1,2,3,4,5,6].map(v=>v?`art/dice/${v}.webp`:'');
 /* v12.9.1: the loaded pictures are kept (a picture nobody holds can be dropped from memory by the phone, and the next
    roll then showed an empty spot until it was decoded again) and decoded before the first roll */
 const KEEP=[];
-DICE.concat(LOOK16?['art/saucer2.webp','art/marble.webp','art/pad.webp','art/mat.webp']:['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
+DICE.concat(LOOK16?['art/cup2/spin.webp','art/saucer2.webp','art/marble.webp','art/pad.webp','art/mat.webp']:['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
 /* the column arrows, drawn: phones draw ↕ in their own font or as an emoji (iPhone), and the game's fonts draw them unevenly */
 const ARW=(x,down,w)=>down?`<path d="M${x} 4v16M${x-w} ${20-w}l${w} ${w} ${w} -${w}"/>`:`<path d="M${x} 20V4M${x-w} ${4+w}l${w} -${w} ${w} ${w}"/>`;
 const COLSVG={down:ARW(12,1,5),up:ARW(12,0,5),free:'<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>',
@@ -1752,7 +1752,7 @@ function fitBubble(){
 function spinHTML(i){
   const roll=G&&G.turn?G.turn.roll:0,k=(i*7919+roll*104729)%1000/1000;
   if(!LOOK16)return `<span class="spin" style="--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+roll)%2?'reverse':'normal'}"></span>`;
-  return `<span class="spin top" style="--sf:url(${DICE[1+(i+roll*2)%6]});--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+roll)%2?'reverse':'normal'}"></span>`;
+  return `<span class="spin cupspin" style="--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+roll)%2?'reverse':'normal'}"></span>`;
 }
 /* The tray, seen from in front: cups still in play stand big on the table in front of it; a kept cup is put down on a
    saucer in the middle of the tray, further away and so smaller. Both rows stay centred. */
