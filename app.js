@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.4.1';
+const VERSION='v15.5';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1249,7 +1249,7 @@ function stampsAfter(g,me){
 /* Stories (v14): a light story told in five games, one chapter at a time, each against one of the five at the café, with
    its own rules and the wins it takes. The first story is Ema's homework, ending with the Professor's exam. Later stories
    can bring new people at the same five levels. Progress lives with the player's stats: stats.camp[id]={ch,w,done}. */
-const CAMPS={ema:{title:'cpTitle',theme:'notebook',ch:[
+const CAMPS={ema:{title:'cpTitle',theme:'notebook',cover:'art/book-ema.webp',ch:[
   {who:'ema',wins:1,rules:{cols:['free']}},
   {who:'nono',wins:2,rules:{cols:['down','free']}},
   {who:'mira',wins:2,rules:{cols:['free']}},
@@ -1290,7 +1290,7 @@ function storiesHTML(){
   let h=head(t('storyT'))+`<p class="cpintro">${esc(t('storyIntro'))}</p><div class="shelf">`;
   for(const id in CAMPS){
     const c=CAMPS[id],st=campState(id),n=st.done?c.ch.length:st.ch;
-    h+=`<button type="button" class="cover" data-act="open" data-k="camp" data-id="${id}"><span class="ctitle">${esc(t(c.title))}</span>
+    h+=`<button type="button" class="cover" data-act="open" data-k="camp" data-id="${id}" style="--cv:url(${c.cover})"><span class="ctitle">${esc(t(c.title))}</span>
       <span class="faces">${c.ch.map((x,i)=>`<span class="cmini${i<n?' on':''}" style="--ring:${CHARS[x.who].ring}">${avatar(x.who)}</span>`).join('')}</span>
       <span class="ribbon">${esc(st.done?t('tStDone'):(!st.ch&&!st.w)?t('tStNew'):t('tStCh',{n:st.ch+1}))}</span>
       <span class="pages">${c.ch.map((x,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></button>`;

@@ -1390,22 +1390,28 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .tlinks{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 18px;margin:-2px 0 2px}
 .tlinks .lnk{margin:0}
 @media (min-width:600px){.tile .tn{font-size:19px}.tile .tst{font-size:14px}.tile .tpic{height:56px}.menu .tile .mdie{width:24px;height:24px}.tile .pzpic{width:76px;height:56px}.tile .book{width:48px;height:56px}.tile .book .cmini{width:34px;height:34px}}
-/* the story shelf: books with cloth covers */
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;padding-bottom:14px;border-bottom:10px solid #A77B4F;box-shadow:0 14px 10px -10px rgba(60,35,15,.35)}
-.cover{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:210px;padding:18px 12px 14px 20px;border:0;border-radius:3px 10px 10px 3px;color:#F8EBD2;text-align:center;
-  background:linear-gradient(90deg,rgba(0,0,0,.3) 0 9px,rgba(255,255,255,.12) 9px 11px,transparent 11px),radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.14),transparent 60%),var(--bk);
-  box-shadow:4px 4px 0 #F3E8D2,6px 6px 0 #C9B48C,0 10px 16px -6px rgba(0,0,0,.45)}
-.cover::after{content:"";position:absolute;inset:8px 8px 8px 16px;border:1.5px solid rgba(232,196,120,.55);border-radius:2px 6px 6px 2px;pointer-events:none}
-.cover .ctitle{font:700 21px/1.15 var(--f-serif);color:#F3D58E;text-shadow:0 1px 0 rgba(0,0,0,.35)}
-.cover .faces{display:flex;padding-left:8px}
-.cover .cmini{width:34px;height:34px;margin-left:-8px;box-shadow:inset 0 0 0 2px #F3E8D2,inset 0 0 0 3px var(--ring)}
-.cover .cmini:not(.on){filter:grayscale(.85);opacity:.7}
-.cover .ribbon{margin-top:auto;padding:3px 10px;background:#C9A24B;color:#2A1A12;font:700 12.5px var(--f-ui);letter-spacing:.04em;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%)}
-.cover .pages{display:flex;gap:4px}.cover .pages i{width:7px;height:7px;border-radius:50%;background:rgba(243,213,142,.3)}.cover .pages i.on{background:#F3D58E}
-.cover.soon{--bk:#5E6B62;filter:saturate(.6)}
-.cover.soon .cmini.q{display:grid;place-items:center;background:#D9D2C2;color:#6E6A60;font:700 15px var(--f-serif);filter:none;opacity:1}
+/* the story shelf (rebrand step 2): painted books (art/book-*.webp) standing on a walnut café shelf (art/shelf.webp) on a plaster wall */
+.panel.k-stories{background:#F1EDE6}
+.shelf{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:18px 7%;padding:22px 4% calc(7.6% + 8px);margin:10px -4px 0;background:url(art/shelf.webp) center calc(100% - 8px)/100% auto no-repeat}
+.cover{position:relative;display:block;flex:none;width:min(150px,40%);aspect-ratio:360/482;padding:0;border:0;border-radius:0;color:#2C2A40;text-align:center;
+  background:var(--cv,url(art/book-ema.webp)) center/100% 100% no-repeat;filter:drop-shadow(0 6px 5px rgba(40,25,10,.38));transition:translate .15s ease}
+.cover:not(.soon):hover,.cover:not(.soon):focus-visible{translate:0 -4px}
+.cover .ctitle{position:absolute;left:29%;right:21%;top:20.5%;height:19.5%;display:grid;place-items:center;font:700 clamp(15px,4.6vw,19px)/.98 var(--f-hand);color:#2C4C86;transform:rotate(-1.5deg)}
+.cover .faces{position:absolute;left:10%;right:0;top:46%;display:flex;justify-content:center;padding-left:6px}
+.cover .cmini{width:min(28px,8vw);height:min(28px,8vw);margin-left:-6px;box-shadow:inset 0 0 0 2px #F3E8D2,inset 0 0 0 3px var(--ring)}
+.cover .cmini:not(.on){filter:grayscale(.85);opacity:.8}
+.cover .ribbon{position:absolute;left:50%;top:63%;translate:-42% 0;white-space:nowrap;padding:2px 9px;background:#F4EBD6;color:#2A1A12;font:700 11.5px var(--f-ui);letter-spacing:.03em;box-shadow:0 1px 2px rgba(0,0,0,.3);transform:rotate(-2deg)}
+.cover .pages{display:none}
+.cover.soon{--cv:url(art/book-soon.webp)}
+.cover.soon .ctitle{left:8%;right:8%;top:8%;height:22%;color:#4A3322;font-size:clamp(17px,5vw,21px)}
+.cover.soon .faces{display:none}
+.cover.soon .ribbon{top:auto;bottom:12%;translate:-50% 0;transform:rotate(1.5deg);background:#FFFDF6}
+.tile .book{background:url(art/book-ema.webp) center/100% 100%;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 2px rgba(40,25,10,.35))}
+.tile .book .cmini{margin-left:6px}
 /* each story has its own page; Ema's homework is her school notebook: lined paper, a red margin, her hand */
-.panel.k-camp:has(.story.notebook){background:#FBF8EE repeating-linear-gradient(transparent 0 31px,rgba(70,110,170,.16) 31px 32px)}
+/* Ema's story happens at home: her notebook lies on the kitchen table's checked oilcloth (art/story-ema.webp) */
+.panel.k-camp:has(.story.notebook){background:#C9463F url(art/story-ema.webp) center/cover no-repeat}
+.story.notebook{background:#FBF8EE repeating-linear-gradient(transparent 0 31px,rgba(70,110,170,.16) 31px 32px);padding:12px 12px 16px;margin:4px 2px 16px;border-radius:2px 4px 4px 2px;box-shadow:0 1px 1px rgba(0,0,0,.15),0 12px 26px rgba(70,20,10,.4)}
 .story.notebook .chapters{gap:0;padding:6px 0;background:#FFFDF6 repeating-linear-gradient(transparent 0 27px,rgba(70,110,170,.22) 27px 28px);border-left:2px solid rgba(200,50,43,.45);box-shadow:-24px 0 0 -22px rgba(200,50,43,.45),0 6px 14px -8px var(--shadow);border-radius:2px}
 .story.notebook .chap{background:none;box-shadow:none;border-radius:0;padding:12px 12px 14px 14px;border-bottom:1px dashed rgba(70,110,170,.3)}
 .story.notebook .chap:last-child{border-bottom:0}
@@ -1538,15 +1544,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1541"></script>
-<script src="ai.js?v=1541"></script>
-<script src="i18n.js?v=1541"></script>
-<script src="audio.js?v=1541"></script>
-<script src="music.js?v=1541"></script>
-<script src="fx.js?v=1541"></script>
-<script src="scan.js?v=1541"></script>
-<script src="vendor/supabase.js?v=1541" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1541"></script>
-<script src="app.js?v=1541"></script>
+<script src="engine.js?v=155"></script>
+<script src="ai.js?v=155"></script>
+<script src="i18n.js?v=155"></script>
+<script src="audio.js?v=155"></script>
+<script src="music.js?v=155"></script>
+<script src="fx.js?v=155"></script>
+<script src="scan.js?v=155"></script>
+<script src="vendor/supabase.js?v=155" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=155"></script>
+<script src="app.js?v=155"></script>
 </body>
 </html>
