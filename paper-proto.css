@@ -1,7 +1,7 @@
 /* ---- v16 prototype: the paper Jamb pad on a daylight table ---- */
 body.atTable{color:var(--text);background-color:#F2F0EB;
-  background-image:radial-gradient(130% 90% at 50% 30%,transparent 60%,rgba(34,54,58,.16)),url(art/marble-proto.webp);
-  background-size:100% 100%,768px 768px;background-attachment:fixed,scroll}
+  background-image:radial-gradient(130% 90% at 50% 30%,transparent 60%,rgba(34,54,58,.16)),url(art/marble.webp);
+  background-size:100% 100%,cover;background-position:center,center;background-attachment:fixed,fixed}
 /* the pad: cream paper, printed in blue-grey ink, a glued top edge */
 .paper{--slate:#FBF6E9;--chalk:#2B3646;--chalk-dim:rgba(43,54,70,.62);--chalk-line:rgba(43,54,70,.22);--chalk-strong:rgba(43,54,70,.55);--chalk-y:#2B3646;
   background-color:#FBF6E9;
