@@ -1093,6 +1093,17 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
 .news .nft{min-height:0;padding:1.6cqw 2.4cqw;border:1px solid rgba(42,26,18,.45);border-radius:2px;background:transparent;color:#2A1A12;font:700 4cqw var(--f-serif)}
 .news .nft b{font:500 3.4cqw var(--f-ui);color:#5A4232}
 .news .nft.add{border-style:dashed;font:600 3.6cqw var(--f-ui)}
+/* v15.2: the Daily's own page: place today, an invite beside each table, the maître d' line, the Daily stamps */
+.nplace{margin-top:1.4cqw;padding:.6cqw 2.4cqw;border:1px solid rgba(42,26,18,.5);font:700 3.4cqw var(--f-ui);color:#2A1A12;letter-spacing:.02em}
+.nlead .btnRed.onwood{margin-top:0}
+.news .nlead{border-bottom:0}
+.nftrow{display:grid;grid-template-columns:1fr auto;gap:6px}
+.nftinv{padding:0 12px;border:1.5px solid var(--line-strong);border-radius:9px;background:var(--red,#B3261E);color:#fff;font:700 14px var(--f-ui)}
+.news .nftrow{gap:1.4cqw}.news .nftinv{padding:0 2.6cqw;border:0;border-radius:2px;background:#8E2A1C;color:#FBF6EA;font:700 3.4cqw var(--f-ui)}
+.news .nsub.nhost{font:500 3.2cqw var(--f-ui);text-align:center}
+.news .nfriends .nsub{text-align:center}
+.dstamps{margin-top:14px}.dstamps h3{display:flex;justify-content:space-between;align-items:baseline}.dstamps h3 small{font:500 13px var(--f-ui);opacity:.7}
+.dstamps .stamps{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
 .plustop{display:grid;justify-items:center;gap:10px;text-align:center;margin:4px 0 10px}
 .plustop p{margin:0;max-width:34ch}
 .plist{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:12px}
@@ -1421,7 +1432,6 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .pzroll{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 0 12px}
 .pzroll .mdie{width:46px;height:46px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}
 .btnInk.pzsheet{display:block;width:100%;margin-top:14px}
-.peekbar.dbar{background:var(--paperw,#FBF6EA);color:var(--text)}
 /* v15 correspondence Jamb: the list of games, the friends to ask, the boxes the others wrote since my last move */
 .mline.corrdue .md{color:var(--terra,#C25A3C);font-style:normal;font-weight:700}
 .corrlist li{align-items:center}
@@ -1438,6 +1448,67 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .w.fresh{padding:1px 6px;border-radius:9px;box-shadow:0 0 0 2px rgba(234,200,112,.8);background:rgba(234,200,112,.16)}
 .mcard .lnk.ntask{color:var(--terra,#C25A3C);display:block;margin:6px auto 0}
 .chip.gone{opacity:.45}
+/* ==== v16 rebrand, step 1: the game is played on a white marble café table, the score sheet is a paper Jamb pad
+   (Gemini paper around the code grid), the dice are cream espresso cups seen from above, standing on a teal felt mat.
+   Scores are written by hand in ink, what a roll could score is faint pencil, a zero is crossed out. ==== */
+.v16 body.atTable{color:var(--text);background-color:#F2F0EB;
+  background-image:radial-gradient(130% 90% at 50% 30%,transparent 60%,rgba(34,54,58,.16)),url(art/marble.webp);
+  background-size:100% 100%,cover;background-position:center,center;background-attachment:fixed,fixed}
+/* the pad: the paper picture stretched around the grid (9-slice), its glued red strip on top */
+.v16 .paper{--slate:#ECE9DE;--chalk:#2B3646;--chalk-dim:rgba(43,54,70,.62);--chalk-line:rgba(43,54,70,.22);--chalk-strong:rgba(43,54,70,.55);--chalk-y:#2B3646;
+  background:none;border-radius:0;border-style:solid;border-width:30px 9px 10px;border-image:url(art/pad.webp) 60 14 14 14 fill/30px 9px 10px stretch;
+  box-shadow:0 14px 22px -10px rgba(20,40,44,.34),0 2px 4px rgba(20,40,44,.16);outline:0}
+.v16 .paper table{--ink:color-mix(in srgb,var(--pc) 22%,#173A4A)}
+.v16 .paper th,.v16 .paper td{border-bottom-color:var(--chalk-line)}
+.v16 .paper td{border-left:1px solid rgba(43,54,70,.13)}
+.v16 .paper thead th{background:var(--slate);border-bottom:1.5px solid var(--chalk-strong)}
+.v16 .paper thead th:first-child,.v16 .paper thead th:last-child{border-radius:0}
+.v16 .paper th.lab{font-family:var(--f-serif);font-weight:600;color:var(--chalk)}
+.v16 .paper .mini{filter:none;opacity:.9}
+.v16 .paper tr.sum>*{background:rgba(43,54,70,.045)}
+.v16 .paper tr.tot>*{color:var(--chalk);background:rgba(43,54,70,.06)}
+.v16 .paper tr.sum td,.v16 .paper tr.tot td{font:700 calc(21px*var(--z))/1 var(--f-hand);color:var(--ink)}
+.v16 .paper tr.tot td{font-size:calc(25px*var(--z))}
+.v16 .sheetWrap.tight{margin-top:12px}
+.v16 .sheetWrap.tight tr.tot>*{background:#E9E5D8;box-shadow:0 -8px 10px -8px rgba(20,40,44,.22)}
+/* written by hand in ink; a zero is crossed out */
+.v16 .paper .w{color:var(--ink);text-shadow:none;font-weight:700;font-size:calc(27px*var(--z))}
+.v16 .paper .w.z{opacity:1;position:relative}
+.v16 .paper .w.z::after{content:"";position:absolute;left:-.35em;right:-.35em;top:52%;height:2px;background:currentColor;transform:rotate(-24deg);border-radius:2px}
+/* what this roll could score: faint pencil, no pills; a call is a dashed ring, the chosen box is circled in ink */
+.v16 .paper .cell{font:500 calc(18px*var(--z))/1 var(--f-hand);color:rgba(86,84,80,.7)}
+.v16 .paper .cell::before{display:none}
+.v16 .paper .cell.zero{color:rgba(96,94,90,.32)}
+.v16 .paper .cell.call::before{display:block;background:transparent;inset:calc(4px*var(--z)) max(5px,calc(50% - 20px));border-radius:50%;box-shadow:none;border:1.3px dashed rgba(70,70,74,.45)}
+.v16 .paper .cell.call.zero::before{border-color:rgba(70,70,74,.25)}
+.v16 .paper .cell.sel{color:var(--ink);font-weight:700}
+.v16 .paper .cell.sel::before{display:block;background:transparent;box-shadow:none;inset:calc(3px*var(--z)) max(3px,calc(50% - 24px));border-radius:48% 52% 45% 55%;border:2px solid var(--ink);transform:rotate(-4deg)}
+.v16 .paper .cell.sel::after{display:none}
+.v16 .paper .cell.ann::after{border-color:var(--ink)}
+.v16 .paper .cell.tip::after{border-color:var(--terra,#B5523B)}
+.v16 .paper .zbtn{border-color:var(--chalk-strong);background:transparent;color:var(--chalk)}
+/* the people at the table, on marble */
+.v16 body.atTable .chip{background:rgba(255,255,255,.55);border-color:rgba(20,40,44,.16);color:var(--text)}
+.v16 body.atTable .chip .cs,.v16 body.atTable .chips.table .chip.seat .cs{color:color-mix(in srgb,var(--pc) 45%,#1E2A2C)}
+.v16 body.atTable .chip.view,.v16 body.atTable .chips.table .chip.seat.view{background:rgba(255,255,255,.72)}
+.v16 body.atTable .chips.table .chip.seat{color:var(--text)}
+.v16 body.atTable .chips.table .chip.seat .sring{box-shadow:0 0 0 2px #fff,0 4px 8px -3px rgba(20,40,44,.4)}
+.v16 body.atTable .bubble{background:#FFFCF4;box-shadow:0 3px 0 #D3D6D0,0 6px 12px -6px rgba(20,40,44,.3)}
+.v16 body.atTable .gtop .ibtn{background:#FFFCF6;box-shadow:0 3px 0 #C9CFCB,0 6px 12px rgba(20,40,44,.18)}
+.v16 body.atTable .fxfloat{color:#173A4A;text-shadow:0 0 6px #fff,0 0 2px #fff}
+/* the teal felt mat with its stitched leather edge (Gemini), lying on the marble; its shadow is a layer behind it, not a filter */
+.v16 .tray{background:none;border:14px solid transparent;border-radius:24px;border-image:url(art/mat.webp) 40 fill/14px stretch;box-shadow:none}
+@media not ((min-width:1000px) and (min-aspect-ratio:4/3)){.v16 .tray{left:8px;right:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:4px 0 6px}}
+.v16 .tray::before{content:"";position:absolute;inset:-12px;border-radius:24px;box-shadow:0 10px 18px -4px rgba(20,40,44,.42);z-index:-1;pointer-events:none}
+/* no silver tray: the cups stand on the felt, each with a soft shadow */
+.v16 .dice::before{display:none}
+.v16 .dslot::before{content:"";position:absolute;left:50%;bottom:calc(var(--d)*-.06);width:calc(var(--d)*1.05);height:calc(var(--d)*.28);translate:-50% 0;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(5,15,16,.55),rgba(5,15,16,0));pointer-events:none}
+.v16 .die .spin::after{display:none}
+.v16 .dslot:has(.die.idle)::before,.v16 .dslot:has(.die.unset)::before{display:none}
+.v16 .die .spin.top{left:0;right:0;top:0;bottom:0;width:auto;height:auto;background:var(--sf) 50% 100%/contain no-repeat;animation:cupturn var(--sp,.3s) linear var(--sdel,0s) infinite var(--sdir,normal)}
+.v16 .die.slow .spin.top{animation-duration:calc(var(--sp,.3s)*2.4)}
+@keyframes cupturn{to{rotate:360deg}}
 </style>
 </head>
 <body>
@@ -1466,15 +1537,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=151"></script>
-<script src="ai.js?v=151"></script>
-<script src="i18n.js?v=151"></script>
-<script src="audio.js?v=151"></script>
-<script src="music.js?v=151"></script>
-<script src="fx.js?v=151"></script>
-<script src="scan.js?v=151"></script>
-<script src="vendor/supabase.js?v=151" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=151"></script>
-<script src="app.js?v=151"></script>
+<script src="engine.js?v=153"></script>
+<script src="ai.js?v=153"></script>
+<script src="i18n.js?v=153"></script>
+<script src="audio.js?v=153"></script>
+<script src="music.js?v=153"></script>
+<script src="fx.js?v=153"></script>
+<script src="scan.js?v=153"></script>
+<script src="vendor/supabase.js?v=153" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=153"></script>
+<script src="app.js?v=153"></script>
 </body>
 </html>
