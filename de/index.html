@@ -1482,10 +1482,13 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .v16 .paper .w.z{opacity:1;position:relative}
 .v16 .paper .w.z::after{content:"";position:absolute;left:-.35em;right:-.35em;top:52%;height:2px;background:currentColor;transform:rotate(-24deg);border-radius:2px}
 /* what this roll could score: faint pencil, no pills; a call is a dashed ring, the chosen box is circled in ink */
-.v16 .paper .cell{font:500 calc(18px*var(--z))/1 var(--f-hand);color:rgba(86,84,80,.7)}
-.v16 .paper .cell::before{display:none}
+.v16 .paper .cell{font:500 calc(18px*var(--z))/1 var(--f-hand);color:rgba(80,78,74,.78)}
+/* an open box is a pencil-shaded slot with a grey pencil number; a written score is dark ink on bare paper, so the two can't be confused */
+.v16 .paper .cell::before{display:block;inset:calc(3px*var(--z)) calc(4px*var(--z));border-radius:calc(6px*var(--z));box-shadow:none;border:0;
+  background:repeating-linear-gradient(-45deg,rgba(95,90,82,.07) 0 2px,transparent 2px 5px),rgba(120,112,98,.10)}
+.v16 .paper .cell.zero::before{background:repeating-linear-gradient(-45deg,rgba(95,90,82,.05) 0 2px,transparent 2px 5px),rgba(120,112,98,.06)}
 .v16 .paper .cell.zero{color:rgba(96,94,90,.32)}
-.v16 .paper .cell.call::before{display:block;background:transparent;inset:calc(4px*var(--z)) max(5px,calc(50% - 20px));border-radius:50%;box-shadow:none;border:1.3px dashed rgba(70,70,74,.45)}
+.v16 .paper .cell.call::before{display:block;background:transparent;inset:calc(4px*var(--z)) max(5px,calc(50% - 20px));border-radius:50%;box-shadow:none;border:1.3px dashed rgba(70,70,74,.45);background:repeating-linear-gradient(-45deg,rgba(95,90,82,.07) 0 2px,transparent 2px 5px),rgba(120,112,98,.08)}
 .v16 .paper .cell.call.zero::before{border-color:rgba(70,70,74,.25)}
 .v16 .paper .cell.sel{color:var(--ink);font-weight:700}
 .v16 .paper .cell.sel::before{display:block;background:transparent;box-shadow:none;inset:calc(3px*var(--z)) max(3px,calc(50% - 24px));border-radius:48% 52% 45% 55%;border:2px solid var(--ink);transform:rotate(-4deg)}
@@ -1548,15 +1551,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=155"></script>
-<script src="ai.js?v=155"></script>
-<script src="i18n.js?v=155"></script>
-<script src="audio.js?v=155"></script>
-<script src="music.js?v=155"></script>
-<script src="fx.js?v=155"></script>
-<script src="scan.js?v=155"></script>
-<script src="vendor/supabase.js?v=155" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=155"></script>
-<script src="app.js?v=155"></script>
+<script src="engine.js?v=1551"></script>
+<script src="ai.js?v=1551"></script>
+<script src="i18n.js?v=1551"></script>
+<script src="audio.js?v=1551"></script>
+<script src="music.js?v=1551"></script>
+<script src="fx.js?v=1551"></script>
+<script src="scan.js?v=1551"></script>
+<script src="vendor/supabase.js?v=1551" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1551"></script>
+<script src="app.js?v=1551"></script>
 </body>
 </html>
