@@ -18,8 +18,8 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
   const kind=pg=>pg.evaluate(()=>window.__jamb.ui.modal&&window.__jamb.ui.modal.kind);
   // v14.2.1: Stol prijatelja lives on the Daily's own page, not on the menu
   const toTables=async pg=>{ok(await pg.$('#home [data-k=stoli]')===null,'Stol prijatelja is not on the menu');/* v14.3.4: the Daily's page opens from its tile after today's game, before it from the bar at the top of the Daily */
-    /* the bar at the top of the Daily (shown before the first write) has data-act=dailypage; pressed here without starting a game */
-    await pg.evaluate(()=>{const b=document.createElement('button');b.dataset.act='dailypage';b.hidden=true;document.getElementById('home').appendChild(b);b.click();});await waitKind(pg,'daily');await pg.click('#panel [data-act=open][data-k=stoli]');};
+    /* v15.2: the Daily tile always opens the Daily's own page, where the tables are */
+    await pg.click('#home .tile.tdaily[data-act=dailypage]');await waitKind(pg,'daily');await pg.click('#panel [data-act=open][data-k=stoli]');};
   const waitKind=(pg,k)=>pg.waitForFunction(k=>{const m=window.__jamb.ui.modal;return m&&m.kind===k&&!document.getElementById('modal').classList.contains('closing');},k,{timeout:15000});
   const panel=pg=>pg.$eval('#panel',e=>e.innerText);
   async function signIn(pg,email,name){
@@ -29,8 +29,10 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await pg.waitForFunction(()=>{const c=window.__jamb.cloud;return c.uid&&c.state&&!c.snap;},null,{timeout:20000});
   }
   async function home(pg,q){await pg.goto(L.URL0+(q||''));await pg.waitForFunction(()=>!!window.__jamb);}
+  /* v15.2: the Daily tile opens the Daily's page; its Play button starts the game */
+  const tapDaily=async pg=>{if(!await pg.$('#panel [data-act=daily]')){await pg.click('#home [data-act=dailypage]');await pg.waitForSelector('#panel [data-act=daily]',{timeout:10000});}await pg.click('#panel [data-act=daily]');};
   async function playDaily(pg){
-    if(!await pg.evaluate(()=>{const g=window.__jamb.G;return !!g&&g.mode==='daily'&&!g.over&&!document.getElementById('game').hidden;}))await pg.click('[data-act=daily]');
+    if(!await pg.evaluate(()=>{const g=window.__jamb.G;return !!g&&g.mode==='daily'&&!g.over&&!document.getElementById('game').hidden;}))await tapDaily(pg);
     await pg.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily'&&!window.__jamb.G.over);
     for(let t=0;t<13;t++){
       await L.roll(pg);
@@ -105,7 +107,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await a.evaluate(()=>window.scrollTo(0,0));await shot(a,'f08c_top');
     await a.evaluate(()=>document.querySelector('.sides').scrollIntoView({block:'center'}));await shot(a,'f08b_menu');
     await home(a);await a.click('[data-act=open][data-k=records]');await waitKind(a,'records');await shot(a,'f09_records');
-    await home(a);await a.click('[data-act=daily]');await waitKind(a,'daily');
+    await home(a);await a.click('[data-act=dailypage]');await waitKind(a,'daily');
     await a.evaluate(()=>{Object.keys(window.__jamb.boards).forEach(k=>delete window.__jamb.boards[k]);});await a.click('[data-act=boardtab][data-v=w]').catch(()=>{});await a.click('[data-act=boardtab][data-v=d]').catch(()=>{});
     await a.waitForSelector('.nboard .who',{timeout:15000}).catch(()=>{});
     ok(await a.$('.nboard .who')!==null&&await a.$('.nboard .pmark')===null&&await a.$('.nboard .pdot')===null,'the Daily\'s high scores: no Plus and no heart beside Ana');

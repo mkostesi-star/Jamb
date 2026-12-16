@@ -31,8 +31,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     await pg.click('#panel .x');
     await pg.waitForFunction(()=>!window.__jamb.ui.modal&&document.getElementById('modal').hidden,null,{timeout:10000});
   }
+  /* v15.2: the Daily tile opens the Daily's page; its Play button starts the game */
+  const tapDaily=async pg=>{if(!await pg.$('#panel [data-act=daily]')){await pg.click('#home [data-act=dailypage]');await pg.waitForSelector('#panel [data-act=daily]',{timeout:10000});}await pg.click('#panel [data-act=daily]');};
   async function playDaily(pg){
-    await pg.click('[data-act=daily]');
+    await tapDaily(pg);
     await pg.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily'&&!window.__jamb.G.over);
     for(let t=0;t<13;t++){
       await L.roll(pg);
@@ -97,7 +99,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     await d2.waitForFunction(s=>document.getElementById('home').innerText.includes(String(s)),r1.score,{timeout:10000});
     txt=await d2.$eval('#home',e=>e.innerText);
     ok(!/your place|Professor:/.test(txt),'the home screen keeps the Daily short: the score, no ranking or Profesor',txt);
-    await openPanel(d2,'daily','[data-act=daily]');
+    await openPanel(d2,'daily','[data-act=dailypage]');
     await d2.waitForFunction(()=>/1 of 1|#1|1\./.test(document.getElementById('panel').innerText),null,{timeout:10000});
     txt=await d2.$eval('#panel',e=>e.innerText);
     ok(txt.includes(String(r1.score)),'the newspaper has the day\'s high scores',txt.slice(0,300));
@@ -130,14 +132,14 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     const d7=await device('new-phone');                 // the home screen asks for today's dice at once
     await d7.waitForFunction(d=>{try{return !!JSON.parse(localStorage.getItem('jamb4-dseed')||'{}')[d];}catch(e){return false;}},day,{timeout:10000});
     await post(cs.url+'/__test/down',{down:true});
-    await d7.click('[data-act=daily]');await d7.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily',null,{timeout:8000});
+    await tapDaily(d7);await d7.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily',null,{timeout:8000});
     ok(true,'a phone that has shown the home screen once today starts the Daily without a connection');
     const d8=await device('cold-phone');                // opened for the first time while the server is down
-    await d8.click('[data-act=daily]');
+    await tapDaily(d8);
     await d8.waitForFunction(()=>{const e=document.getElementById('toast');return e&&!e.hidden&&/internet/.test(e.textContent);},null,{timeout:25000});
     ok(await d8.evaluate(()=>!window.__jamb.G||window.__jamb.G.mode!=='daily'),'a phone that never got today\'s dice says it needs the internet, and starts nothing');
     await post(cs.url+'/__test/down',{down:false});
-    await d8.click('[data-act=daily]');await d8.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily',null,{timeout:20000});
+    await tapDaily(d8);await d8.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='daily',null,{timeout:20000});
     ok(true,'with the connection back, one more tap starts it');
 
     // ---- 4. another player; places; a new name
@@ -151,7 +153,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     const exp=r3.score>r1.score?1:(r3.score===r1.score?1:2);
     ok(rows.length===2&&mine3.startsWith(exp+'. Ivo')&&mine3.endsWith(String(r3.score)),'a second player is placed by score, and only their own row is marked: '+JSON.stringify(rows));
     await d3.click('[data-act=boardtab][data-v=w]');
-    await d3.waitForFunction(()=>/1 day/.test(document.getElementById('panel').innerText),null,{timeout:10000});
+    await d3.waitForFunction(()=>[...document.querySelectorAll('#panel .board small')].some(e=>/1 day/.test(e.textContent)),null,{timeout:10000});   /* v15.2: the page also says "1-day streak" */
     {const wr=await d3.$$eval('.board tr',els=>els.map(e=>e.innerText.replace(/\s+/g,' ').trim()));ok(wr.length===2,'the week\'s high scores add up each player\'s days',JSON.stringify(wr));}
     await closePanel(d3);
     await d1.goto(L.URL0);await d1.waitForFunction(()=>!!window.__jamb);
@@ -160,7 +162,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
     await d1.waitForFunction(()=>window.__jamb.cloud.me&&window.__jamb.cloud.me.name==='Ana B.',null,{timeout:10000});
     ok((await sql(`select name from public.profiles where name like 'Ana%'`))[0].name==='Ana B.','a new name is saved, tidied');
     await d3.goto(L.URL0);await d3.waitForFunction(()=>!!window.__jamb&&!!window.__jamb.cloud.me,null,{timeout:10000});
-    await openPanel(d3,'daily','[data-act=daily]');
+    await openPanel(d3,'daily','[data-act=dailypage]');
     await d3.waitForFunction(()=>/Ana B\./.test(document.getElementById('panel').innerText),null,{timeout:10000});
     ok(true,'the other player sees the new name on the high scores');
     await closePanel(d3);

@@ -1632,6 +1632,15 @@ de:{recStSum:'Kapitel {a}/{b} · Rätsel {n}','stg.games':'Im Café','stg.sheet'
   'st.daily20':'Zwanzig Tages-Yambs','st.daily20.how':'Spiel 20 Tages-Yambs','st.streak30':'Ein ganzer Monat','st.streak30.how':'Spiel den Tages-Yamb 30 Tage in Folge','st.dailyprof':'Vor dem Professor','st.dailyprof.how':'Übertrumpfe den Professor beim Tages-Yamb',
   'st.puzzle4':'Rätselfreund','st.puzzle4.how':'Löse 4 Rätsel der Woche','st.campclean':'Ohne Nachprüfung','st.campclean.how':'Beende eine Geschichte ohne eine einzige Niederlage'}};
 for(const l in REC144)if(D[l])Object.assign(D[l],REC144[l]);
+/* v15.2: the Daily's own page */
+const DP152={
+  en:{dpPlace:'Today {r}. of {n}',dpNextStamp:'{n} more {n|day|days} in a row to the “{st}” stamp',dpStampsT:'Daily stamps'},
+  hr:{dpPlace:'Danas {r}. od {n}',dpNextStamp:'Još {n} {n|dan|dana|dana} zaredom do pečata „{st}”',dpStampsT:'Pečati Dnevnog Jamba'},
+  sr:{dpPlace:'Danas {r}. od {n}',dpNextStamp:'Još {n} {n|dan|dana|dana} zaredom do pečata „{st}”',dpStampsT:'Pečati Dnevnog Jamba'},
+  bs:{dpPlace:'Danas {r}. od {n}',dpNextStamp:'Još {n} {n|dan|dana|dana} zaredom do pečata „{st}”',dpStampsT:'Pečati Dnevnog Jamba'},
+  sl:{dpPlace:'Danes {r}. od {n}',dpNextStamp:'Še {n} {n|dan|dneva|dnevi|dni} zapored do žiga »{st}«',dpStampsT:'Žigi Dnevnega Jamba'},
+  de:{dpPlace:'Heute {r}. von {n}',dpNextStamp:'Noch {n} {n|Tag|Tage} in Folge bis zum Stempel „{st}“',dpStampsT:'Stempel des Tages-Yamb'}};
+for(const l in DP152)if(D[l])Object.assign(D[l],DP152[l]);
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},
