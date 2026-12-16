@@ -1,0 +1,62 @@
+/* ---- v16 prototype: the paper Jamb pad on a daylight table ---- */
+body.atTable{--tableA:#E6D6BA;--tableB:#D9C6A4;color:var(--text);background-color:var(--tableA);
+  background-image:
+    radial-gradient(140% 90% at 50% 35%,transparent 55%,rgba(92,62,30,.28)),
+    repeating-linear-gradient(91deg,rgba(120,84,44,.045) 0 3px,transparent 3px 11px,rgba(120,84,44,.03) 11px 13px,transparent 13px 29px),
+    linear-gradient(180deg,var(--tableA),var(--tableB));
+  background-size:100% 100%,100% 100%,100% 100%;background-attachment:fixed}
+/* the pad: cream paper, printed in blue-grey ink, a glued top edge */
+.paper{--slate:#FBF6E9;--chalk:#2B3646;--chalk-dim:rgba(43,54,70,.62);--chalk-line:rgba(43,54,70,.22);--chalk-strong:rgba(43,54,70,.55);--chalk-y:#2B3646;
+  background-color:#FBF6E9;
+  background-image:radial-gradient(120% 80% at 30% 10%,rgba(255,255,255,.55),transparent 60%),radial-gradient(100% 60% at 80% 100%,rgba(170,140,90,.10),transparent 70%);
+  border-radius:3px 3px 6px 6px;
+  box-shadow:0 1px 0 #E9E0CC,0 2px 0 #FBF6E9,0 3px 0 #E2D7C0,0 4px 0 #F7F1E2,0 5px 0 #DCCFB5,0 14px 22px -8px rgba(70,45,20,.38),0 2px 4px rgba(70,45,20,.15);
+  border-top:9px solid #A2473A;outline:0}
+.paper::before{content:"";position:absolute;left:0;right:0;top:-9px;height:9px;border-radius:3px 3px 0 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(0,0,0,.18));pointer-events:none}
+.paper table{--ink:color-mix(in srgb,var(--pc) 22%,#1C3268)}
+th,td{border-bottom-color:var(--chalk-line)}
+td{border-left:1px solid rgba(43,54,70,.13)}
+thead th{background:var(--slate);border-bottom:1.5px solid var(--chalk-strong)}
+thead th:first-child,thead th:last-child{border-radius:0}
+.sym{color:var(--chalk)}
+th.lab{font-family:var(--f-serif);font-weight:600;color:var(--chalk)}
+.mini{filter:none;opacity:.9}
+tr.sum>*{background:rgba(43,54,70,.045)}
+tr.tot>*{color:var(--chalk);background:rgba(43,54,70,.06)}
+.sheetWrap.tight tr.tot>*{background:#F1EBDD;box-shadow:0 -8px 10px -8px rgba(70,45,20,.25)}
+.sheetWrap.tight{margin-top:12px}
+/* written in pencil-blue ink, by hand */
+.w{color:var(--ink);text-shadow:none;font-weight:700;font-size:calc(27px*var(--z))}
+.w.z{opacity:1;position:relative;color:var(--ink)}
+.w.z::after{content:"";position:absolute;left:-.35em;right:-.35em;top:52%;height:2px;background:currentColor;transform:rotate(-24deg);border-radius:2px}
+/* what you could write: faint pencil, no pills */
+.cell{font:500 calc(18px*var(--z))/1 var(--f-hand);color:rgba(96,94,90,.55)}
+.cell::before{display:none}
+.cell.zero{color:rgba(96,94,90,.3)}
+.cell.call::before{display:block;background:transparent;inset:calc(4px*var(--z)) max(5px,calc(50% - 20px));border-radius:50%;box-shadow:none;border:1.3px dashed rgba(70,70,74,.45)}
+.cell.call.zero::before{border-color:rgba(70,70,74,.25)}
+.cell.sel{color:var(--ink);font-weight:700}
+.cell.sel::before{display:block;background:transparent;box-shadow:none;inset:calc(3px*var(--z)) max(3px,calc(50% - 24px));border-radius:48% 52% 45% 55%;border:2px solid var(--ink);transform:rotate(-4deg)}
+.cell.sel::after{display:none}
+.zbtn{border-color:var(--chalk-strong);background:transparent;color:var(--chalk)}
+/* the people at the table */
+.chip{background:rgba(255,252,244,.55);border-color:rgba(70,45,20,.18);color:var(--text)}
+.chip .cs{color:var(--pcd,#2D4F86)}
+.chip.view{background:#FFFCF4;border-color:#FFFCF4;box-shadow:0 3px 0 #CDB88F}
+.bubble{background:#FFFCF4;box-shadow:0 3px 0 #D3C19C,0 6px 12px -6px rgba(70,45,20,.35)}
+/* the tray end of the table */
+.tray{color:var(--text);background-color:var(--tableB);
+  background-image:linear-gradient(180deg,rgba(255,250,238,.0),rgba(120,84,44,.18)),repeating-linear-gradient(91deg,rgba(120,84,44,.05) 0 3px,transparent 3px 11px,rgba(120,84,44,.035) 11px 13px,transparent 13px 29px),linear-gradient(180deg,#DCCAA9,#CFBA94);
+  background-size:100% 100%;border-top:1px solid rgba(120,84,44,.25);box-shadow:0 -10px 22px -12px rgba(70,45,20,.4)}
+.tray .status,.tray .hint{color:#5A4632}
+.tray .who{color:var(--pcd,#2D4F86)}
+.tray .lnk{color:var(--text)}
+.tray .pill{color:var(--text);border-color:var(--pcd,#2D4F86)}
+tr.sum td,tr.tot td{font:700 calc(21px*var(--z))/1 var(--f-hand);color:var(--ink)}
+tr.tot td{font-size:calc(25px*var(--z))}
+.chips.table .chip.seat{color:var(--text)}
+.chips.table .chip.seat .cs{color:color-mix(in srgb,var(--pc) 45%,#2A1A12)}
+.chips.table .chip.seat .sring{box-shadow:0 0 0 2px rgba(255,252,244,.9),0 4px 8px -3px rgba(70,45,20,.45)}
+.chips.table .chip.seat.view{background:rgba(255,252,244,.6)}
+.gtop .ibtn{background:#FFFCF4;box-shadow:0 3px 0 #CDB88F,0 6px 10px rgba(70,45,20,.25)}
