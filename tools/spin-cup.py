@@ -1,4 +1,3 @@
-# Makes art/cup2/spin.webp: 12 frames of a cup-die turning around itself (pips remapped on a cylinder, the handle orbiting), from /tmp/cups/s5.png (tools/smooth-cups.py)
 import numpy as np,cv2,math
 from PIL import Image
 im=cv2.imread('/tmp/cups/s5.png',cv2.IMREAD_UNCHANGED).astype(np.float32);h,w=im.shape[:2];a=im[...,3]
@@ -23,23 +22,19 @@ def frame(th):
     out=np.zeros((h,FW,4),np.float32)
     # handle: angle alpha from front (0) ; rest at +90deg
     al=math.radians(90)+th;s=math.sin(al);behind=math.cos(al)<0
-    cnt=(handle[...,3]>60).sum(0);hx=np.where(cnt>3)[0];hx0=int(hx.min());hw=int(hx.max())-hx0+1
-    hcrop=handle[:,hx0:hx0+hw]
-    sw=max(1,int(round(abs(s)*hw)))
-    hs=cv2.resize(hcrop,(sw,h),interpolation=cv2.INTER_AREA)
-    if s<0:hs=hs[:,::-1]
-    dy=int(round(6*math.cos(al)))
-    rH=c0-xl[75] if xl[75]>=0 else 68
-    ex=c0+rH*s+PAD
-    x0=int(round(ex)) if s>=0 else int(round(ex))-sw
+    hs=None
     def put(img):
-        for ch in range(4):pass
-        ys=slice(max(0,dy),h+min(0,dy));ysrc=slice(max(0,-dy),h-max(0,dy))
-        xa=max(0,x0);xb=min(FW,x0+sw)
-        if xb<=xa:return
-        part=img[ysrc,xa-x0:xb-x0]
-        A=part[...,3:4]/255;dst=out[ys,xa:xb]
-        dst[...,:3]=dst[...,:3]*(1-A)+part[...,:3]*A;dst[...,3:4]=dst[...,3:4]*(1-A)+part[...,3:4]
+        A=img[...,3:4]/255;dst=out
+        dst[...,:3]=dst[...,:3]*(1-A)+img[...,:3]*A;dst[...,3:4]=dst[...,3:4]*(1-A)+img[...,3:4]
+    if abs(s)>0.02:
+        XO=np.arange(FW)[None,:].repeat(h,0).astype(np.float32)
+        R=(XO-PAD-c0)/s                      # radius this output column shows
+        d=R-(rr[:,None]-2)                    # distance beyond the body edge (2px overlap)
+        mx=(2*c0-xl[:,None]+d).astype(np.float32)
+        ok=(d>-3)&(xl[:,None]>=0)
+        mx=np.where(ok,mx,-10).astype(np.float32)
+        hs=cv2.remap(handle,mx,np.arange(h)[:,None].repeat(FW,1).astype(np.float32),cv2.INTER_LINEAR,borderValue=0)
+    else: hs=np.zeros((h,FW,4),np.float32)
     if behind:put(hs)
     # body: blank cup + pips remapped on the cylinder
     phi=np.arcsin(np.clip((X-c0)/np.maximum(rr[:,None],1),-1,1));u=phi-th
