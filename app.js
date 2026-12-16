@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.1';
+const VERSION='v15.2';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1562,7 +1562,7 @@ function renderHome(){
   const ids=Object.keys(CAMPS),nDone=ids.filter(id=>campState(id).done).length,cs=campState('ema'),cStat=nDone+'/'+ids.length;
   const tile=(cls,act,k,pic,name,stat,done,tag)=>`<button type="button" class="tile ${cls}${done?' done':''}" data-act="${act}"${k?` data-k="${k}"`:''}><span class="tpic">${pic}</span><span class="tn">${esc(name)}</span><span class="tst">${esc(stat)}</span>${tag||''}</button>`;
   const daily=`<h2 class="sec">${esc(t('menuSpecial'))}</h2><div class="trio">
-      ${tile('tdaily','daily','',dPic,t('daily'),dStat,res&&res.done)}
+      ${tile('tdaily','dailypage','',dPic,t('daily'),dStat,res&&res.done)}
       ${tile('tpuzzle','open','puzzle',PZPIC,t('pzTitle'),pStat,!!pr,newTag('puzzle'))}
       ${tile('tstory','open','stories',storyPic(),t('storyT'),cStat,nDone===ids.length,newTag('camp'))}
     </div><div class="tlinks">${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}</div>`;
@@ -1677,7 +1677,7 @@ function renderGame(){
   $('game').innerHTML=`<div class="wrap">
     <header class="gtop"><button type="button" class="ibtn" data-act="exit" aria-label="${esc(t('exit'))}">${ICON.back}</button><div class="chips table n${Math.min(n,6)}">${chips}</div>
       <button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></header>
-    ${onlineBanner()}${g.mode==='puzzle'&&!g.pzDone?`<div class="peekbar pzbar" role="status"><span>${esc(t('pzBanner'))}</span></div>`:''}${g.mode==='daily'&&progress(g)===0?`<div class="peekbar dbar"><span>${esc(t('dBarT'))}</span><button type="button" class="sbtn" data-act="dailypage">${esc(t('dBar'))} ›</button></div>`:''}
+    ${onlineBanner()}${g.mode==='puzzle'&&!g.pzDone?`<div class="peekbar pzbar" role="status"><span>${esc(t('pzBanner'))}</span></div>`:''}
     ${waiting?lobbyCardHTML(g):`${peekBarHTML()}<div class="sheetWrap"><div class="paper" aria-label="${esc(t('sheetOf',{name:name(view)}))}">${sheetHTML(view)}</div></div>`}
   </div>`;
   if(keepTop){const w=$('game').querySelector('.sheetWrap');if(w){w.classList.add('tight');w.style.setProperty('--sheet-h',ow.style.getPropertyValue('--sheet-h'));w.scrollTop=keepTop;}}
@@ -2256,18 +2256,29 @@ function newsHTML(day,split){
   let h=`<div class="newsWrap"><article class="news">
     <header class="nmast"><span class="nbrand">Yamb Café</span><h1>${esc(t('daily'))}</h1><p class="ndate"><span>${esc(dateLabel(day))}</span><span>${esc(t('dailySame'))}</span></p></header>`;
   if(done){
-    h+=`<section class="nlead"><div class="nscore"><span class="nk">${esc(t('total'))}</span><b>${fmt(r.score)}</b>${r.prof!=null?`<span class="nsub">${esc(t('profScore',{s:fmt(r.prof)}))}</span>`:''}</div>
-      <div class="ngrid">${(r.grid||[]).map(x=>`<i style="--q:${q[x]}"></i>`).join('')}</div></section>`;
+    const bd=boards['d'+day]&&boards['d'+day].data,me=bd&&bd.me;
+    h+=`<section class="nlead"><div class="nscore"><span class="nk">${esc(t('total'))}</span><b>${fmt(r.score)}</b>${r.prof!=null?`<span class="nsub">${esc(t('profScore',{s:fmt(r.prof)}))}</span>`:''}${me&&me.rank?`<span class="nplace">${esc(t('dpPlace',{r:me.rank,n:bd.count}))}</span>`:''}</div>
+      <div class="ngrid">${(r.grid||[]).map(x=>`<i style="--q:${q[x]}"></i>`).join('')}</div>${shareDailyBtn(day)}</section>`;
   }else{
     const inprog=loadSlot('daily');
     h+=`<section class="nlead play"><div class="minidice" role="img" aria-label="${esc(first.join(' '))}">${first.map(mdie).join('')}</div>
       <button type="button" class="btnRed" data-act="daily">${esc(inprog&&!inprog.over&&inprog.daily&&inprog.daily.day===day?t('dailyResume'):t('dailyPlay'))}</button><p class="nsub">${esc(t('dailyHow'))}</p></section>`;
   }
-  if(!split)h+=`<section class="nboard">${boardHTML(day)}</section>`+ftNewsHTML();
-  h+=`<section class="nstreak">${stampCardHTML(streak)}<div><b>${esc(streak>=1?t('streak',{n:streak}):t('streakShort'))}</b><p>${esc(t('dailyNext'))}</p></div></section>`;
+  h+=`<section class="nstreak">${stampCardHTML(streak)}<div><b>${esc(streak>=1?t('streak',{n:streak}):t('streakShort'))}</b><p>${esc(streakGoal(streak))}</p></div></section>`;
+  h+=ftNewsHTML();
+  if(!split)h+=`<section class="nboard">${boardHTML(day)}</section>`;
   h+=`</article></div>`;
-  if(done&&!split)h+=shareDailyBtn(day);
-  return h+(split?'':practiceHTML(day));
+  return h+(split?'':dailyStampsHTML()+practiceHTML(day));
+}
+/* v15.2: what the streak is heading for: the next streak stamp still missing, else new dice tomorrow */
+function streakGoal(n){
+  for(const [id,at] of [['streak7',7],['streak30',30]])if(!stampOf(id)&&n<at)return t('dpNextStamp',{n:at-n,st:t('st.'+id)});
+  return t('dailyNext');
+}
+/* v15.2: the five Daily stamps on the Daily's own page, so it is clear what there is to earn */
+function dailyStampsHTML(){
+  const ids=STAMP_GROUPS.find(g=>g[0]==='daily')[1];
+  return `<div class="slip dstamps"><h3>${esc(t('dpStampsT'))} <small>${esc(t('recStampsSum',{n:stampCount(ids),m:ids.length}))}</small></h3><div class="stamps">${ids.map(stampHTML).join('')}</div>${stampOf('daily20')?'':`<p class="fine">${esc(t('recDailyN'))}: ${Math.min(stats.dailyN||0,20)} / 20</p>`}</div>`;
 }
 /* v12.9 desktop: the newspaper on the left, the high scores, friends' tables and practice on the right, like the
    results page, so the wide screen is used instead of one long column to scroll */
@@ -2275,8 +2286,7 @@ const DESK=matchMedia('(min-width:1000px)');
 const shareDailyBtn=day=>`<button type="button" class="btnRed onwood" data-act="sharedaily" data-day="${day}">${esc(t('shareResult'))}</button>`;
 function dailyModalHTML(day){
   if(!DESK.matches)return head(t('daily'))+newsHTML(day);
-  const r=stats.daily.results[day];
-  return head(t('daily'))+`<div class="resgrid dgrid"><div class="resA">${newsHTML(day,true)}</div><div class="resB">${r&&r.done?shareDailyBtn(day):''}<div class="slip dboard">${boardHTML(day)}${ftNewsHTML()}</div>${practiceHTML(day)}</div></div>`;
+  return head(t('daily'))+`<div class="resgrid dgrid"><div class="resA">${newsHTML(day,true)}</div><div class="resB"><div class="slip dboard">${boardHTML(day)}</div>${dailyStampsHTML()}${practiceHTML(day)}</div></div>`;
 }
 try{DESK.addEventListener('change',()=>{if(ui.modal&&ui.modal.kind==='daily')renderModal();});}catch(e){}
 function resultHTML(){
@@ -3054,6 +3064,7 @@ function act(el,d){
     case 'troll':tableRoll(+d.n);break;
     case 'daily':startDaily();break;
     case 'dailypage':pushBack();openModal('daily',{day:dailyToday().day});break;
+    case 'ftshare':if(C)C.stats([['share','stol',1]]);shareText(t('ftShareText',{name:d.name}),ftUrl(d.ref));break;
     case 'dailyp':{if(G&&G.mode==='dailyp'&&G.over)clearSlot('dailyp');startPractice(d.day);break;}
     case 'resume':resumeSaved(d.m);break;
     case 'endask':ui.endAsk=d.m;renderHome();break;
@@ -3575,11 +3586,17 @@ function ftInHTML(m){
 /* your tables under the Daily's high scores, in the newspaper and on the Daily's bill */
 function ftNewsHTML(){
   if(!C||!C.available())return '';
-  if(!acctOn())return `<section class="nfriends"><button type="button" class="nft add" data-act="open" data-k="stoli">${esc(t('ftStart'))}</button></section>`;
+  const top=`<h3>${esc(t('ftTitle'))}</h3>`;
+  if(!acctOn())return `<section class="nfriends">${top}<p class="nsub">${esc(t('ftIntro'))}</p><button type="button" class="nft add" data-act="open" data-k="stoli">${esc(t('ftStart'))}</button></section>`;
   loadFT();
-  const list=(boards.ft&&boards.ft.data&&boards.ft.data.tables)||[];
-  return `<section class="nfriends"><h3>${esc(t('ftTitle'))}</h3>${list.map(x=>`<button type="button" class="nft" data-act="ftopen" data-id="${esc(x.id)}"><span>${esc(x.name)}</span><b>${esc(ftStanding(x))}</b></button>`).join('')}
-    <button type="button" class="nft add" data-act="open" data-k="stoli">${esc(list.length?t('ftAll'):t('ftStart'))}</button></section>`;
+  const d=boards.ft&&boards.ft.data,list=(d&&d.tables)||[],hp=d&&d.host;
+  let h=`<section class="nfriends">${top}`;
+  if(!d)return h+`<p class="nsub">${esc(boards.ft&&boards.ft.err?t('boardOff'):t('boardWait'))}</p></section>`;
+  if(!list.length)h+=`<p class="nsub">${esc(t('ftIntro'))}</p>`;
+  h+=list.map(x=>`<div class="nftrow"><button type="button" class="nft" data-act="ftopen" data-id="${esc(x.id)}"><span>${esc(x.name)}</span><b>${esc(ftStanding(x))}</b></button><button type="button" class="nftinv" data-act="ftshare" data-ref="${esc(x.ref)}" data-name="${esc(x.name)}" aria-label="${esc(t('ftInvite'))}: ${esc(x.name)}">${esc(t('frInvite'))}</button></div>`).join('');
+  h+=`<button type="button" class="nft add" data-act="open" data-k="stoli">${esc(list.length<FT_MAX?t('ftNew'):t('ftAll'))}</button>`;
+  if(hp&&!hp.badge)h+=`<p class="nsub nhost"><b>${esc(t('hostName'))}:</b> ${esc(t('hostHow'))}</p>`;
+  return h+`</section>`;
 }
 async function ftAct(d){
   const m=ui.modal;if(!m||m.busy)return;
