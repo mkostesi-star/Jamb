@@ -1513,6 +1513,7 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .v16 .dslot .die.tumble,.v16 .dslot .die.incup{animation:cupjig .17s ease-in-out infinite alternate}
 @keyframes cupjig{from{translate:-1px 0}to{translate:1px -1px}}
 .v16 .dslot::after{background-image:url(art/saucer2.webp);height:calc(var(--d)*.66);bottom:calc(var(--d)*-.26)}
+.v16 .drow.back .dslot::after{bottom:calc(var(--d)*-.14)}   /* the kept cup stands in the saucer's centre ring */
 </style>
 </head>
 <body>
@@ -1541,15 +1542,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1532"></script>
-<script src="ai.js?v=1532"></script>
-<script src="i18n.js?v=1532"></script>
-<script src="audio.js?v=1532"></script>
-<script src="music.js?v=1532"></script>
-<script src="fx.js?v=1532"></script>
-<script src="scan.js?v=1532"></script>
-<script src="vendor/supabase.js?v=1532" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1532"></script>
-<script src="app.js?v=1532"></script>
+<script src="engine.js?v=154"></script>
+<script src="ai.js?v=154"></script>
+<script src="i18n.js?v=154"></script>
+<script src="audio.js?v=154"></script>
+<script src="music.js?v=154"></script>
+<script src="fx.js?v=154"></script>
+<script src="scan.js?v=154"></script>
+<script src="vendor/supabase.js?v=154" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=154"></script>
+<script src="app.js?v=154"></script>
 </body>
 </html>
