@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v14.4';
+const VERSION='v15.0';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -96,6 +96,7 @@ function saveGame(meta){
   if(!G)return;
   G.updated=Date.now();
   if(G.mode==='online'){if(onlineReady()){if(!meta||!G.pos)stampPos(G);G.rev=(G.rev||0)+1;saveOnline();sendState();}}
+  else if(G.mode==='corr')corrKeep(G);
   else store.set(SLOT+(G.slot||G.mode),JSON.stringify(G));
 }
 const cur=()=>G.players[G.current];
@@ -104,15 +105,17 @@ function pname(g,i){const p=g.players[i];if(!p)return '';if(p.kind==='cpu')retur
 /* the only person on this phone, with no name typed in, is simply "You" */
 function isYou(g,i){const p=g.players[i];return !!p&&p.kind!=='cpu'&&!p.name&&g.mode!=='online'&&g.players.filter(q=>q.kind!=='cpu').length===1;}
 const name=i=>pname(G,i);
-function mySeat(){if(!G)return -1;if(G.mode==='online')return G.players.findIndex(p=>p.cid&&p.cid===prefs.cid);if(G.mode==='cpu')return G.players.findIndex(p=>p.kind==='human');if(G.mode==='daily'||G.mode==='dailyp'||G.mode==='duel'||G.mode==='puzzle')return 0;return -1;}
+function mySeat(){if(!G)return -1;if(G.mode==='corr')return G.corr?G.corr.me:-1;if(G.mode==='online')return G.players.findIndex(p=>p.cid&&p.cid===prefs.cid);if(G.mode==='cpu')return G.players.findIndex(p=>p.kind==='human');if(G.mode==='daily'||G.mode==='dailyp'||G.mode==='duel'||G.mode==='puzzle')return 0;return -1;}
 function mayAct(){
   if(!G||G.over||G.paused||G.pzDone)return false;
   if(G.mode==='online')return onlineReady()&&G.status==='playing'&&G.current===mySeat();
+  if(G.mode==='corr')return !!G.corr&&G.corr.status==='play'&&!G.corr.pend&&G.current===G.corr.me;
   return !isBot(G.current);
 }
 function othersTurn(){
   if(!G||G.over)return false;
   if(G.mode==='online')return onlineReady()&&G.status==='playing'&&G.current!==mySeat();
+  if(G.mode==='corr')return !!G.corr&&!G.corr.pend&&G.current!==G.corr.me;
   return isBot(G.current);
 }
 const legal=(c,r)=>E.canWrite(G.rules,cur().sheet,G.turn,c,r);
@@ -137,7 +140,7 @@ function untouched(){
 }
 function mayUndo(){
   if(!G||!G.undo||!untouched())return false;
-  if(G.mode==='daily'||G.mode==='duel')return false;
+  if(G.mode==='daily'||G.mode==='duel'||G.mode==='corr')return false;
   if(G.mode==='online')return onlineReady()&&G.undo.current===mySeat()&&(!isBot(G.current)||online.host);
   if(G.mode==='cpu'||G.mode==='pp')return !isBot(G.undo.current);
   return true;
@@ -469,12 +472,14 @@ function writeCore(c,r){
   if(!hadBonus&&E.colTotals(G.rules,sheet[c]).bonus>0)setTimeout(()=>{A.bonus();FX.burstAt(document.querySelector(`.chip[data-p="${p}"]`));},320);
   if(G.guided&&!isBot(p))guidedFeedback(gj,before.dice,before.roll);else react(p,r,s);
   setView(p);
-  if(allFull())G.over=true;
+  if(G.mode==='corr'){G.undo=null;corrPend(G,{n:G.corr.n,c,r,v:s},true);}
+  else if(allFull())G.over=true;
   else{G.current=(G.current+1)%G.players.length;G.turn=freshTurn(G);peekEnds();}
   startClock(G);
   if(G.mode==='online')G.status=G.over?'over':'playing';
   saveGame();render();writeFx(p,r,s);
   setTimeout(()=>{ui.just=null;},700);
+  if(G.mode==='corr')corrSend();
   if(G.over)finishGame();else{maybeBot();sheetSoon();}
 }
 /* When the turn passes to a player on this phone, their own sheet comes up a moment after the last write has shown,
@@ -483,7 +488,7 @@ function sheetSoon(){
   const g=G,id=g&&g.id,p=g&&g.current;if(!g||g.over)return;
   setTimeout(()=>{
     if(G!==g||G.id!==id||G.over||G.current!==p||ui.rolling||isBot(p))return;
-    if((G.mode==='online'||G.mode==='cpu')&&p!==mySeat())return;
+    if((G.mode==='online'||G.mode==='cpu'||G.mode==='corr')&&p!==mySeat())return;
     if(getView()===p)return;
     setView(p);render();
   },1100);
@@ -569,7 +574,8 @@ function botRoll(){if(!ui.rolling&&E.canRollAgain(G.rules,cur().sheet,G.turn))ro
 function standings(g){return g.players.map((p,i)=>({i,score:E.total(g.rules,p.sheet)})).sort((a,b)=>b.score-a.score);}
 function finishGame(){
   cancelBot();
-  if(G.mode==='online'&&(stats.recIds||[]).includes(G.id))return;   /* already counted on this phone */
+  if((G.mode==='online'||G.mode==='corr')&&(stats.recIds||[]).includes(G.id))return;   /* already counted on this phone */
+  if(G.mode==='corr'&&G.corr.status!=='done'&&!G.corr.pend)return;   /* closed before the end: not a finished game */
   const st=standings(G),me=mySeat();
   if(C&&(G.mode!=='online'||(online&&online.host))){C.event('finish',G.mode);finishStats(G);}   /* several phones: counted once, by the host */
   firstStep('finish');
@@ -1048,6 +1054,7 @@ function resumeSaved(m){
 }
 function rematch(){
   if(!G)return;
+  if(G.mode==='corr'){const refs=G.players.filter((p,i)=>i!==G.corr.me&&!p.left&&p.cid).map(p=>p.cid);if(refs.length)corrNew(refs,G.rules);else{goHome();openModal('corr');}return;}
   const plist=G.players.map(p=>({name:p.name,kind:p.kind,char:p.char,cid:p.cid}));
   const st=((G.starter||0)+1)%plist.length;
   if(G.mode==='online'){
@@ -1135,7 +1142,7 @@ const STAMP_GROUPS=[
   ['games',['first','g10','regular','g100','g250','night','morning']],
   ['sheet',['jamb','jamb1','jamb2','bonus','bonusall','clean','k1000']],
   ['cpu',['b-ema','b-nono','b-mira','b-joza','prof','prof5']],
-  ['friends',['friends','duelwin','online','table']],
+  ['friends',['friends','duelwin','online','table','corr','corr5']],
   ['daily',['daily','streak7','daily20','streak30','dailyprof']],
   ['stories',['student','puzzle','puzzle4','campaign','campclean']]];
 const STAMPS=STAMP_GROUPS.flatMap(g=>g[1]);
@@ -1143,7 +1150,7 @@ const STAMPS=STAMP_GROUPS.flatMap(g=>g[1]);
    stamps show the face of the one beaten. */
 const STAMP_MARK={first:'1',g10:'10',regular:'50',g100:'100',g250:'250',night:'☾',morning:'☕',
   jamb:'J',jamb1:'J¹',jamb2:'JJ',bonus:'+30',bonusall:'+30⁴',clean:'0̸',k1000:'1000',
-  prof:'Pr',prof5:'Pr⁵',friends:'2+',duelwin:'⚔',online:'⇄',table:'⚂',
+  prof:'Pr',prof5:'Pr⁵',friends:'2+',duelwin:'⚔',online:'⇄',table:'⚂',corr:'✉',corr5:'✉⁵',
   daily:'D',streak7:'7',daily20:'20',streak30:'30',dailyprof:'D>Pr',
   student:'P',puzzle:'?',puzzle4:'4?',campaign:'A',campclean:'A✓'};
 const stampChar=id=>id.startsWith('b-')&&CHARS[id.slice(2)]?id.slice(2):null;
@@ -1209,6 +1216,11 @@ function stampsAfter(g,me){
   if(g.mode==='duel'&&g.duel&&g.duel.from&&g.duel.from.s!=null&&my>g.duel.from.s)giveStamp('duelwin',g);
   if(g.mode==='online')giveStamp('online',g);
   if(g.mode==='table')giveStamp('table',g);
+  if(g.mode==='corr'){
+    giveStamp('corr',g);
+    const cs=standings(g);if(cs[0].i===me&&cs.length>1&&cs[0].score>cs[1].score)stats.corrW=(stats.corrW||0)+1;
+    if((stats.corrW||0)>=5)giveStamp('corr5',g);
+  }
   if(g.guided)giveStamp('student',g);
   if(g.mode==='cpu'&&!g.guided){
     stats.beat=stats.beat||{};
@@ -1484,7 +1496,7 @@ const fmt1=n=>(Math.round(n*10)/10).toLocaleString(I.locale(prefs.lang),{maximum
 /* "What's new": a small button in the corner of the menu that opens the list (strings newPill, newT, newD). Shown to
    players who were here before NEWS_ID, until NEWS_UNTIL; the dot stays until they open it. For the next update change
    NEWS_ID and NEWS_UNTIL here and the newD lines in i18n.js. */
-const NEWS_ID='v14.4',NEWS_UNTIL='2027-01-17';
+const NEWS_ID='v15.0',NEWS_UNTIL='2027-01-24';
 /* a new player finds everything in its place: no "New" tags, and no list for the update they arrived with */
 function newsFirstVisit(){if(!(stats.played>0)&&prefs.news0!==NEWS_ID&&!prefs.newsSeen){prefs.newcomer=true;prefs.news0=NEWS_ID;savePrefs();}}
 const newsOn=()=>(stats.played||0)>0&&prefs.news0!==NEWS_ID&&E.localDay()<=NEWS_UNTIL;
@@ -1570,7 +1582,7 @@ function renderHome(){
         <h2 class="sec next">${esc(t('atTable'))}</h2>
         ${(stats.played||0)<3&&!stampOf('student')?mline('guided',t('gTitle'),t('gLine'),0,'','newp'):''}
         ${mline('cpu',t('playChar'),t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
-        ${mline('friends',t('friends'),t('friendsD'),bestOf(['pp','online','duel','table']))}
+        ${mline('friends',t('friends'),corrMineN()?t('corrYourN',{n:corrMineN()}):t('friendsD'),bestOf(['pp','online','duel','table','corr']),'',corrMineN()?'corrdue':'')}
         <h2 class="sec next">${esc(t('menuSides'))}</h2>
         <div class="sides">
         ${mline('records',t('records'),stampCount()?t('menuRecordsD')+' · '+t('stCount',{n:stampCount(),m:STAMPS.length}):t('menuRecordsD'),bestOf(null))}
@@ -1614,7 +1626,8 @@ function cellHTML(p,c,r){
   if(v!==null){
     const j=ui.just,just=j&&j.p===p&&j.c===c&&j.r===r;
     const rot=((c.charCodeAt(0)*7+r.charCodeAt(0)*3+r.length*11)%7)-3;
-    return `<span class="w${just?' just':''}${v===0?' z':''}" style="--rot:${rot}deg">${v}</span>`;
+    const fr=G.mode==='corr'&&G.corr&&G.corr.fresh&&G.corr.fresh.includes(p+'|'+c+'|'+r);
+    return `<span class="w${just?' just':''}${v===0?' z':''}${fr?' fresh':''}" style="--rot:${rot}deg">${v}</span>`;
   }
   const pd=G.mode==='puzzle'&&G.pzDone;
   if(pd&&pd.bc===c&&pd.br===r)return `<span class="cell static pzbest">${pd.bs}</span>`;
@@ -1654,7 +1667,7 @@ function renderGame(){
     const sc=E.total(g.rules,p.sheet),cur=!g.over&&i===g.current&&g.status!=='waiting';
     const dy=n>2?Math.round(Math.pow(Math.abs(i-mid)/mid,2)*7):0;
     const lab=[name(i),fmt(sc),cur?t('toPlay'):'',i===winner?t('winner'):''].filter(Boolean).join(', ');
-    return `<button type="button" class="chip seat${view===i?' view':''}${i===winner?' win':''}${cur?' cur':''}" data-act="view" data-p="${i}" style="--pc:${PCOL_LITE[i%6]};--dy:${dy}px" aria-pressed="${view===i}" aria-label="${esc(lab)}">
+    return `<button type="button" class="chip seat${view===i?' view':''}${i===winner?' win':''}${cur?' cur':''}${p.left?' gone':''}" data-act="view" data-p="${i}" style="--pc:${PCOL_LITE[i%6]};--dy:${dy}px" aria-pressed="${view===i}" aria-label="${esc(lab)}">
       <span class="sring">${seatFace(i)}</span><span class="cn">${esc(name(i))}</span><span class="cs">${fmt(sc)}</span></button>`;
   }).join('');
   const waiting=g.mode==='online'&&g.status==='waiting';
@@ -1803,6 +1816,16 @@ function renderTray(){
     st=`<span class="st"><b class="who">${esc(t('pzTitle'))}</b></span>`;
     hint=esc(g.pzDone.loss?t('pzDoneOff',{n:fmt1(g.pzDone.loss)}):t('pzDoneBest'));
     acts=`<button type="button" class="bigbtn go" data-act="pzshow">${esc(t('pzSee'))}</button><button type="button" class="bigbtn ghost" data-act="exit">${esc(t('menu'))}</button>`;
+  }
+  else if(g.over&&g.mode==='corr'&&g.corr.status!=='done'&&!g.corr.pend){
+    st=`<span class="st">${esc(t('over'))}</span>`;hint=esc(t('corrClosed'));
+    acts=`<button type="button" class="bigbtn go" data-act="corrlist">${esc(t('corrGames'))}</button><button type="button" class="bigbtn ghost" data-act="exit">${esc(t('menu'))}</button>`;
+  }
+  else if(g.mode==='corr'&&!g.over&&!mayAct()){
+    const pend=g.corr.pend;
+    st=pend?`<span class="st"><b class="who">${esc(t(g.corr.err?'corrNotSent':'corrSending'))}</b></span>`:`<span class="st"><b class="who">${esc(name(c))}</b><span class="rpill">${esc(t('toPlay'))}</span></span>`;
+    hint=esc(pend?(g.corr.err?t('corrNotSentD'):'\u00a0'):t('corrWaitD',{name:name(c)}));
+    acts=`<button type="button" class="bigbtn cream" data-act="corrlist">${esc(t('corrGames'))}</button><button type="button" class="bigbtn ghost" data-act="exit">${esc(t('menu'))}</button>`;
   }
   else if(g.over){
     const s=standings(g),win=s.length>1&&s[0].score>s[1].score?s[0].i:-1;
@@ -1993,7 +2016,7 @@ function turnFx(){
 /* ---------- pages and sheets ----------
    Everything but a few small sheets opens as a full page with a back arrow; the phone's own back gesture closes it. */
 const SHEETS=['install','scan','rulesIn','frpanel','whatsnew'];
-const MENUCARD=['friends','settings','howto','lang','rules','cpu','pp','table','duel','duelIn','online','account','plus','stoli','stol','stolIn','dar','who','dojam','testeri','dvoboji','obavijesti','prijatelji','prIn'];   /* 'wall' is a cork board of its own */
+const MENUCARD=['friends','settings','howto','lang','rules','cpu','pp','table','duel','duelIn','online','account','plus','stoli','stol','stolIn','dar','who','dojam','testeri','dvoboji','obavijesti','prijatelji','prIn','corr'];   /* 'wall' is a cork board of its own */
 const isPage=k=>!!k&&!SHEETS.includes(k);
 window.addEventListener('popstate',()=>{if(ui.modal&&isPage(ui.modal.kind)){if(ui.backs.length)back();else if(pzLeave())goHome();else closeModal();}});
 /* v14.3.2: the puzzle's answer is the end of the puzzle: back from it goes to the menu, not to the sheet */
@@ -2002,7 +2025,7 @@ ui.backs=[];
 /* opening a page from another page remembers the one underneath, so back returns there, one step at a time */
 function pushBack(){const m=ui.modal;if(!m||!isPage(m.kind))return;if(m.kind==='pp'||m.kind==='table')syncPlayers(m);ui.backs.push(Object.assign({},m));}
 function openModal(kind,o){
-  if(kind==='pp'||kind==='online')useRules('rulesF');else if(kind==='cpu'||kind==='table'||kind==='duel')useRules('rulesCpu');
+  if(kind==='pp'||kind==='online'||kind==='corr')useRules('rulesF');else if(kind==='cpu'||kind==='table'||kind==='duel')useRules('rulesCpu');
   const M=$('modal'),wasOpen=!M.hidden&&!M.classList.contains('closing');
   clearTimeout(ui.closeT);M.classList.remove('closing');
   if(!wasOpen)A.swish();
@@ -2098,8 +2121,8 @@ function renderModal(){
       break;}
     case 'online':h=onlineModalHTML(m);break;
     case 'friends':
-      h=head(t('friends'))+`<nav class="mlines" aria-label="${esc(t('friends'))}">${[['pp','modePP','modePPD'],['online','modeOnline','modeOnlineD'],['duel','modeDuel','modeDuelD'],['table','modeTable','modeTableD']]
-        .map(([k,a,b])=>mline(k,t(a),t(b),0)).join('')}</nav>`;
+      h=head(t('friends'))+`<nav class="mlines" aria-label="${esc(t('friends'))}">${[['pp','modePP','modePPD'],['online','modeOnline','modeOnlineD'],['corr','corrT','corrD'],['duel','modeDuel','modeDuelD'],['table','modeTable','modeTableD']]
+        .map(([k,a,b])=>k==='corr'&&corrMineN()?mline(k,t(a),t('corrYourN',{n:corrMineN()}),0,'','corrdue'):mline(k,t(a),t(b),0)).join('')}</nav>`;
       break;
     case 'rules':h=rulesModalHTML();break;
     case 'rulesIn':
@@ -2142,6 +2165,7 @@ function renderModal(){
     case 'dojam':h=feedbackHTML(m);break;
     case 'testeri':h=testersHTML();break;
     case 'dvoboji':h=duelsHTML(m);break;
+    case 'corr':h=corrHTML(m);break;
     case 'obavijesti':h=notifHTML(m);break;
     case 'daily':h=dailyModalHTML(m.day);break;
     case 'scan':
@@ -2335,7 +2359,8 @@ function funFact(g,lines){
   return c[hsh%Math.min(3,c.length)][1];
 }
 function gameStatsHTML(g){
-  const order=standings(g).map(s=>s.i),lines=order.map(i=>statLine(g,i));
+  const order=standings(g).map(s=>s.i);let lines=order.map(i=>statLine(g,i));
+  if(g.mode==='corr'&&g.corr)lines=lines.filter(l=>l.i===g.corr.me);   /* the others' rolls were on their own phones */
   if(!lines.some(l=>l.x.turns>0))return '';
   let h=`<h3>${esc(t('stTitle'))}</h3>`;
   const best=l=>l.x.best?`${l.x.best.s} <small>${esc(rowName(l.x.best.r))}</small>`:'–';
@@ -2408,7 +2433,7 @@ function recordsHTML(){
   const cpu=byBest('cpu');
   h+=recSec('cpu',t('stg.cpu'),recSum(cpu),(cpu.length?recNotes(cpu,'cpu'):empty)+(stats.profW?`<div class="pnotes">${recFact(t('recProfW'),stats.profW)}</div>`:''));
   /* with friends: one device, several devices, duels, real dice */
-  const fm=['pp','online','duel','table'],mt={pp:t('modePP'),online:t('modeOnline'),duel:t('modeDuel'),table:t('modeTable')};
+  const fm=['pp','online','corr','duel','table'],mt={pp:t('modePP'),online:t('modeOnline'),corr:t('corrT'),duel:t('modeDuel'),table:t('modeTable')};
   const fr=recs.filter(r=>fm.includes(r.mode));
   h+=recSec('friends',t('stg.friends'),recSum(fr),fr.length?fm.map(m=>{const l=byBest(m);return l.length?`<h4 class="stg">${esc(mt[m])}</h4>${recNotes(l,m)}`:'';}).join(''):empty);
   /* the Daily */
@@ -3078,6 +3103,13 @@ function act(el,d){
     case 'ftopen':pushBack();openModal('stol',{id:d.id});break;
     case 'frshare':case 'frrm':case 'frrmno':case 'frrmyes':case 'frcall':case 'fradd':case 'frlink':case 'fryes':case 'frno':case 'frask':frAct(d);break;
     case 'invans':frAnswer(d.v);break;
+    case 'corropen':corrOpen(d.id);break;
+    case 'corrlist':goHome();openModal('corr');break;
+    case 'corrleave':if(ui.modal){ui.modal.leave=d.id;renderModal();}break;
+    case 'corrleaveno':if(ui.modal){ui.modal.leave=null;renderModal();}break;
+    case 'corrleaveyes':if(ui.modal)ui.modal.leave=null;corrLeave(d.id);break;
+    case 'corrpick':{const m=ui.modal;if(!m)break;m.pick=m.pick||[];const i=m.pick.indexOf(d.r);if(i>=0)m.pick.splice(i,1);else if(m.pick.length<CORR_FRIENDS)m.pick.push(d.r);A.tap();renderModal();break;}
+    case 'corrstart':{const m=ui.modal;if(m&&m.pick&&m.pick.length)corrNew(m.pick.slice(),prefs.rules);break;}
     case 'frpanel':openModal('frpanel');frSchedule();break;
     case 'frtall':if(ui.modal){ui.modal.tall=!ui.modal.tall;renderModal();}break;
     case 'frpick':if(ui.modal){ui.modal.pick=ui.modal.pick===d.r?null:d.r;ui.modal.pickT=null;renderModal();}break;
@@ -3623,7 +3655,14 @@ function frTake(d){
     const iv=(d.invites||[]).find(x=>!ui.frSeen[x.id]&&!(ui.frDone||{})[x.id]&&(x.kind&&x.kind!=='game'?!atTable:!(online&&online.code===x.code)&&!busy));
     if(iv){ui.frSeen[iv.id]=1;ui.frCard=iv;frCardShow();}
   }
-  if(ui.modal&&['prijatelji','online','prIn','frpanel'].includes(ui.modal.kind)&&!frTyping())renderModal();
+  /* correspondence Jamb: a game that newly waits for my move is told once; the home menu shows how many wait */
+  const cids=d.corr&&Array.isArray(d.corr.mine)?d.corr.mine:[],prevC=ui.corrMine;ui.corrMine=cids.join(',');
+  if(prevC!==ui.corrMine){
+    const was=prevC?prevC.split(','):[],now=cids.filter(x=>!was.includes(x)&&!(screen==='game'&&G&&G.mode==='corr'&&G.corr&&G.corr.id===x));
+    if(prevC!=null&&now.length)toast(t('corrTurnToast'));
+    if(screen==='home'&&!ui.modal)renderHome();
+  }
+  if(ui.modal&&['prijatelji','online','prIn','frpanel','corr','friends'].includes(ui.modal.kind)&&!frTyping())renderModal();
   if(screen==='home')frDot();
   frFab();
 }
@@ -4082,10 +4121,205 @@ function ntAskDailyHTML(){
 if('serviceWorker' in navigator)try{navigator.serviceWorker.addEventListener('message',e=>{
   const x=e.data;if(!x||x.yamb!=='open')return;
   if(x.d==='duels'){if(ui.modal&&ui.modal.kind!=='dvoboji')pushBack();openModal('dvoboji');}
+  else if(x.d==='corr'){if(ui.modal)closeModal();if(x.c)corrOpen(String(x.c).replace(/[^a-z0-9]/g,'').slice(0,10));else openModal('corr');}
   else if(x.d==='daily'&&screen!=='game'){if(ui.modal)closeModal();startDaily();}
   else if(x.game){const s=loadOnline();if(s&&s.code===x.game&&!(screen==='game'&&G&&G.mode==='online'&&online&&online.code===x.game)){if(ui.modal)closeModal();resumeOnline(s);}}
 });}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&screen==='home')loadDuels();});
+/* ---------- v15: correspondence Jamb (dopisni jamb) ----------
+   A game with 2 to 4 friends where each plays their turn whenever they have time. The database keeps the moves (box
+   and score) and whose turn it is (corr_* in server/schema.sql); this phone rolls the dice, as in a duel. A turn started
+   here keeps its dice on this phone (KKEY), so closing the game doesn't give a new roll. A move that could not be sent
+   waits here and goes as soon as there is a connection. The friends' state asked every minute says whose turn it is. */
+const KKEY='jamb4-corr',CORR_FRIENDS=3,CORR_MS=15000;
+let corrStore=jget(KKEY,{});
+function corrSave(){
+  const old=Date.now()-70*864e5;for(const k of Object.keys(corrStore))if(!corrStore[k]||(corrStore[k].at||0)<old)delete corrStore[k];
+  store.set(KKEY,JSON.stringify(corrStore));
+}
+const corrBrief=()=>{const d=frData();return d&&d.corr||null;};
+const corrMineN=()=>{const b=corrBrief();return b&&Array.isArray(b.mine)?b.mine.length:0;};
+/* the boxes the others wrote since my last move: they are marked on the sheet until I play */
+function corrFresh(d){
+  const mv=d.moves||[];let i=mv.length-1;while(i>=0&&mv[i].s!==d.me)i--;
+  return mv.slice(i+1).filter(m=>m.s!==d.me).map(m=>m.s+'|'+m.c+'|'+m.r);
+}
+/* the next seat to play after the current one: still at the table, with boxes left (as the database decides it) */
+function corrNext(g){
+  const n=g.players.length;
+  for(let k=1;k<=n;k++){const i=(g.current+k)%n,p=g.players[i];if(p&&!p.left&&!E.full(g.rules,p.sheet))return i;}
+  return -1;
+}
+/* the game as the database sent it, laid onto G (or a new game object) */
+function corrApply(g,d){
+  const me=d.me,by={};(d.players||[]).forEach(p=>{by[p.seat]=p;});
+  const n0=g.corr?g.corr.n:-1,pend=g.corr&&g.corr.pend;
+  g.players.forEach((pl,i)=>{
+    const p=by[i];pl.sheet=E.newSheet(g.rules);pl.left=!p||!!p.left;
+    if(p){pl.name=p.name||(i===me?(myName()||t('youName')):t('playerAnon'));pl.pic=p.avatar||'';pl.cid=p.ref||null;}
+  });
+  (d.moves||[]).forEach(m=>{const pl=g.players[m.s];if(pl&&pl.sheet[m.c]&&m.r in pl.sheet[m.c])pl.sheet[m.c][m.r]=m.v;});
+  g.corr=Object.assign(g.corr||{},{id:d.id,n:d.n,me,status:d.status,moved:d.moved,fresh:corrFresh(d),pend:null});
+  g.over=d.status!=='play';
+  if(!g.over)g.current=d.turn;
+  if(n0>=0&&n0!==d.n)g.turn=freshTurn(g);
+  if(pend&&pend.n===d.n&&d.status==='play'&&d.turn===me)corrPend(g,pend);
+}
+/* a move written on this phone that the database doesn't have yet */
+function corrPend(g,k,written){
+  const pl=g.players[g.corr.me];if(!pl||!pl.sheet[k.c]||(!written&&pl.sheet[k.c][k.r]!==null))return;
+  pl.sheet[k.c][k.r]=k.v;g.corr.pend=k;g.turn=freshTurn(g);
+  const nx=corrNext(g);if(nx<0)g.over=true;else g.current=nx;
+}
+function corrBuild(d){
+  const n=Math.max(2,...(d.players||[]).map(p=>p.seat+1));
+  const g=makeGame('corr',d.rules,Array.from({length:n},()=>({kind:'human'})),{id:'c'+d.id,created:Date.parse(d.created)||Date.now()});
+  corrApply(g,d);
+  const k=corrStore[d.id],mine=d.status==='play'&&d.turn===d.me;
+  if(k){
+    if(Array.isArray(k.stats))g.stats=k.stats;
+    if(k.pend&&k.pend.n===d.n&&mine)corrPend(g,k.pend);
+    else if(k.turn&&k.n===d.n&&mine&&Array.isArray(k.turn.dice)&&k.turn.dice.length===g.rules.dice)g.turn=k.turn;
+  }
+  return g;
+}
+/* kept on this phone instead of a saved slot: the turn in progress, the game's stats, a move not sent yet */
+function corrKeep(g){
+  if(!g||!g.corr)return;
+  corrStore[g.corr.id]={n:g.corr.n,turn:g.turn,stats:g.stats||[],pend:g.corr.pend||null,at:Date.now()};
+  const keep=g.over?null:g.corr.id;   /* a reload goes back to an open game, not a finished one */
+  if(prefs.corrId!==keep){prefs.corrId=keep;savePrefs();}
+  corrSave();
+}
+async function corrOpen(id,tries){
+  if(!id)return;
+  /* opened from a notification or a reload: the sign-in is still being checked */
+  if(!acctOn()||!C.ready||!C.user){
+    if(C&&(C.remembered()||!C.ready)&&(tries||0)<30){setTimeout(()=>corrOpen(id,(tries||0)+1),400);return;}
+    if(!ui.modal||ui.modal.kind!=='corr')openModal('corr');return;
+  }
+  if(ui.corrBusy)return;ui.corrBusy=true;
+  try{corrPlay(await C.rpc('corr_get',{p_id:id}));}
+  catch(e){toast(t(/YC_NOGAME/.test(e.message)?'corrGone':'boardOff'),true);if(screen!=='game'&&(!ui.modal||ui.modal.kind!=='corr'))openModal('corr');}
+  finally{ui.corrBusy=false;}
+}
+function corrPlay(d){
+  if(screen==='game'&&G&&G.mode==='corr'&&G.corr.id===d.id){corrUpdate(G,d);return;}
+  const g=corrBuild(d);
+  openGame(g);
+  if(g.over&&g.corr.status==='done'&&!(stats.recIds||[]).includes(g.id))finishGame();
+  if(g.corr.pend)corrSend();
+  corrPoll();frLoad(true);
+}
+/* news from the database about the game on screen: the others' moves, my turn, the end */
+function corrUpdate(g,d){
+  if(!g.corr||g.corr.pend)return;
+  if(d.n===g.corr.n&&d.status===g.corr.status&&(g.over||d.turn===g.current))return;
+  const was=mayAct(),wasOver=g.over;
+  corrApply(g,d);
+  if(G!==g)return;
+  if(!was&&mayAct()){A.write();toast(t('corrNowYou'));setView(g.corr.me);ui.peek=null;}
+  saveGame();render();
+  if(!wasOver&&g.over&&g.corr.status==='done')finishGame();
+}
+/* my move goes to the database; without a connection it waits and is tried again */
+async function corrSend(){
+  const g=G;if(!g||g.mode!=='corr'||!g.corr.pend||g.corr.sending)return;
+  const k=g.corr.pend;g.corr.sending=true;
+  try{
+    const d=await C.rpc('corr_move',{p_id:g.corr.id,p_n:k.n,p_c:k.c,p_r:k.r,p_v:k.v});
+    g.corr.sending=false;g.corr.err=false;g.corr.pend=null;
+    const wasOver=g.over;corrApply(g,d);corrKeep(g);
+    if(G===g&&screen==='game')render();
+    if(G===g&&!wasOver&&g.over&&g.corr.status==='done')finishGame();
+    frLoad(true);
+  }catch(e){
+    g.corr.sending=false;
+    if(/YC_CORRTURN|YC_MOVES|YC_NOGAME/.test(e.message||'')){
+      /* the database knows better (another phone of mine played, or the game was closed): take its game */
+      g.corr.pend=null;corrKeep(g);toast(t('corrStale'),true);
+      try{const d=await C.rpc('corr_get',{p_id:g.corr.id});if(G===g){const n=corrBuild(d);g.corr=null;corrApply(g,d);g.turn=n.turn;corrKeep(g);render();}}catch(x){}
+    }else{g.corr.err=true;if(G===g&&screen==='game')renderTray();clearTimeout(ui.corrSendT);ui.corrSendT=setTimeout(corrSend,8000);}
+  }
+}
+/* while the others play, the open game asks now and then whether anything happened */
+function corrPoll(){
+  clearTimeout(ui.corrT);
+  ui.corrT=setTimeout(async()=>{
+    const g=G;
+    if(screen!=='game'||!g||g.mode!=='corr'||document.visibilityState==='hidden')return;
+    if(g.corr.pend){if(!g.corr.sending)corrSend();}
+    else if(!g.over&&!mayAct()){try{const d=await C.rpc('corr_get',{p_id:g.corr.id});if(G===g)corrUpdate(g,d);}catch(e){}}
+    corrPoll();
+  },window.JAMB_CORR_MS||CORR_MS);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&screen==='game'&&G&&G.mode==='corr'){clearTimeout(ui.corrT);window.setTimeout(()=>{if(G&&G.mode==='corr'&&!G.corr.pend&&!G.over&&!mayAct())C.rpc('corr_get',{p_id:G.corr.id}).then(d=>{if(G&&G.mode==='corr'&&G.corr.id===d.id)corrUpdate(G,d);}).catch(()=>{});corrPoll();},300);}});
+async function corrLoad(force){
+  if(!C||!C.available()||!acctOn())return;
+  const b=boards.corr;if(b&&b.loading)return;
+  if(b&&!force&&Date.now()-b.at<20000)return;
+  boards.corr={at:b?b.at:0,data:b?b.data:null,loading:true};
+  try{boards.corr={at:Date.now(),data:await C.rpc('corr_list')};}
+  catch(e){boards.corr={at:Date.now(),data:b?b.data:null,err:true};}
+  if(ui.modal&&ui.modal.kind==='corr')renderModal();
+}
+async function corrNew(refs,rules){
+  if(ui.corrBusy||!refs.length)return;ui.corrBusy=true;if(ui.modal&&ui.modal.kind==='corr')renderModal();
+  try{const d=await C.rpc('corr_new',{p_refs:refs.slice(0,CORR_FRIENDS),p_rules:E.normRules(rules)});boards.corr=null;ui.corrBusy=false;corrPlay(d);}
+  catch(e){const m=String(e.message||'');ui.corrBusy=false;toast(t(/YC_CORRMAX/.test(m)?'corrMax':/YC_CORRFULL/.test(m)?'corrFull':/YC_LIMIT/.test(m)?'corrLimit':/YC_NOFRIEND/.test(m)?'corrNoFriend':'boardOff'),true);if(ui.modal&&ui.modal.kind==='corr')renderModal();}
+}
+async function corrLeave(id){
+  try{await C.rpc('corr_leave',{p_id:id});}catch(e){toast(t('boardOff'),true);return;}
+  delete corrStore[id];corrSave();boards.corr=null;corrLoad(true);frLoad(true);
+}
+/* the scores of a game from its moves, by seat */
+function corrTotals(d){
+  const rules=E.normRules(d.rules),sh=(d.players||[]).map(()=>E.newSheet(rules)),by={};
+  (d.players||[]).forEach((p,i)=>{by[p.seat]=i;});
+  (d.moves||[]).forEach(m=>{const s=sh[by[m.s]];if(s&&s[m.c]&&m.r in s[m.c])s[m.c][m.r]=m.v;});
+  return sh.map(s=>E.total(rules,s));
+}
+function corrAgo(s){const ms=Date.now()-Date.parse(s);return ms<90000?t('corrJust'):frAgo(s);}
+function corrRowHTML(d,m){
+  const others=d.players.filter(p=>p.seat!==d.me),mine=d.status==='play'&&d.turn===d.me;
+  const turnP=d.players.find(p=>p.seat===d.turn),tot=corrTotals(d);
+  let st;
+  if(d.status==='play')st=mine?`<b class="corrmine">${esc(t('corrYourTurn'))}</b>`:esc(t('corrTheirTurn',{name:turnP&&turnP.name||t('playerAnon')}))+' · '+esc(corrAgo(d.moved));
+  else if(d.status==='done'){
+    const best=Math.max(...tot),wins=d.players.filter((p,i)=>tot[i]===best),meI=d.players.findIndex(p=>p.seat===d.me);
+    st=esc(wins.length>1?t('draw'):wins[0].seat===d.me?t('youWin'):t('wins',{name:wins[0].name||t('playerAnon')}))+' · '+d.players.map((p,i)=>(i===meI?t('dnYou'):(p.name||'?'))+' '+fmt(tot[i])).map(esc).join(' · ');
+  }else st=esc(t('corrClosed'));
+  const faces=others.slice(0,3).map(p=>`<span class="rface${p.left?' gone':''}">${portraitHTML(faceOf(p.avatar),p.name,'sm')}</span>`).join('');
+  const names=others.map(p=>p.name||t('playerAnon')).join(', ');
+  const btns=m.leave===d.id
+    ?`<span class="frbtns"><button type="button" class="sbtn red" data-act="corrleaveyes" data-id="${d.id}">${esc(t('corrLeaveYes'))}</button><button type="button" class="sbtn ghost" data-act="corrleaveno">${esc(t('cancel'))}</button></span>`
+    :`<span class="frbtns"><button type="button" class="sbtn${mine?'':' ghost'}" data-act="corropen" data-id="${d.id}">${esc(mine?t('corrPlay'):t('open'))}</button>${d.status==='play'?`<button type="button" class="frrm" data-act="corrleave" data-id="${d.id}" aria-label="${esc(t('corrLeave'))}">×</button>`:''}</span>`;
+  return `<li class="corrrow${mine?' mine':''}"><span class="corrfaces">${faces}</span><span class="corrtxt"><b>${esc(names)}</b><small>${esc(rulesLabel(E.normRules(d.rules)))}${m.leave===d.id?' · '+esc(t('corrLeaveQ')):''}</small><small>${st}</small></span>${btns}</li>`;
+}
+function corrHTML(m){
+  let h=head(t('corrT'))+`<p class="fine">${esc(t('corrIntro'))}</p>`;
+  if(!C||!C.available())return h+`<p class="fine">${esc(t('boardOff'))}</p>`;
+  if(!acctOn())return h+`<p class="fine">${esc(t('corrSignIn'))}</p>`+gbtn();
+  corrLoad();if(!frData())frLoad();
+  const b=boards.corr,list=b&&b.data;
+  h+=`<h3>${esc(t('corrGames'))}</h3>`;
+  if(!list)h+=`<p class="fine">${esc(b&&b.err?t('boardOff'):t('boardWait'))}</p>`;
+  else if(!list.length)h+=`<p class="fine">${esc(t('corrNone'))}</p>`;
+  else h+=`<ul class="frlist corrlist">${list.map(d=>corrRowHTML(d,m)).join('')}</ul>`;
+  /* a new game: friends to ask (up to three) and the rules */
+  const d=frData(),fr=d?d.friends:[];m.pick=(m.pick||[]).filter(r=>fr.some(f=>f.ref===r));
+  h+=`<h3>${esc(t('corrNew'))}</h3>`;
+  if(!d)h+=`<p class="fine">${esc(t('boardWait'))}</p>`;
+  else if(!fr.length)h+=`<p class="fine">${esc(t('corrNoFriends'))}</p><button type="button" class="btnInk" data-act="open" data-k="prijatelji">${esc(t('frTitle'))}</button>`;
+  else{
+    h+=`<p class="fine">${esc(t('corrPick',{n:CORR_FRIENDS}))}</p><ul class="frlist corrpick">${fr.map(f=>{const on=m.pick.includes(f.ref);
+      return `<li class="${on?'on':''}"><button type="button" class="corrsel" data-act="corrpick" data-r="${esc(f.ref)}" aria-pressed="${on}"${!on&&m.pick.length>=CORR_FRIENDS?' disabled':''}>${rowFace(f)}<span class="wn">${esc(f.name||t('playerAnon'))}</span><i class="ck" aria-hidden="true">${on?'✓':''}</i></button></li>`;}).join('')}</ul>`;
+    h+=rulesRow()+`<button type="button" class="btnRed" data-act="corrstart"${m.pick.length&&!ui.corrBusy?'':' disabled'}>${esc(t('corrStart'))}</button>`;
+    h+=`<p class="fine">${esc(t('corrHow'))}</p>`;
+    if(!(prefs.notif&&prefs.notif.duels))h+=`<button type="button" class="lnk ntask" data-act="open" data-k="obavijesti">${esc(t('corrNotif'))}</button>`;
+  }
+  return h;
+}
 /* ---------- Yamb Café Plus ----------
    A one-time unlock bought through Polar (the merchant of record) and kept on the player's account. While it is being
    tested it shows only after opening the game once with ?plus=test (or on this computer's own test server). */
@@ -4265,7 +4499,7 @@ function cloudIn(u,fresh){
     else if(after==='frpanel')openModal('frpanel');
     else if(after==='dar'&&prefs.gift)openModal('dar');
     else if(after==='stoli'||after==='stol')openModal('stoli');
-    else if(after==='dvoboji'||after==='obavijesti')openModal(after);
+    else if(after==='dvoboji'||after==='obavijesti'||after==='corr')openModal(after);
     else if(after)openModal('account');
   }
   acctUI();syncCloud(fresh);notifRefresh();frStart();
@@ -4366,10 +4600,12 @@ function start(){
   if(rules){const r=readRules(rules);showScreen('home');if(r)openModal('rulesIn',{rules:r});return;}
   const dQ=q.get&&q.get('d');   /* opened from a notification */
   if(dQ==='duels'){showScreen('home');openModal('dvoboji');return;}
+  if(dQ==='corr'){const id=String(q.get('c')||'').replace(/[^a-z0-9]/g,'').slice(0,10);showScreen('home');if(id)corrOpen(id);else openModal('corr');return;}
   if(dQ==='daily'){showScreen('home');startDaily();return;}
   if(plusOpen()&&(plusQ==='done'||plusQ==='back'||plusQ==='test')){showScreen('home');openModal('plus',{waiting:plusQ==='done'});if(plusQ==='done')plusWait();return;}
   if(prefs.screen==='game'&&prefs.mode){
     if(prefs.mode==='online'&&sess){resumeOnline(sess);return;}
+    if(prefs.mode==='corr'&&prefs.corrId){showScreen('home');corrOpen(prefs.corrId);return;}
     const g=loadSlot(prefs.mode);if(g&&!g.over){openGame(g);return;}
   }
   showScreen('home');

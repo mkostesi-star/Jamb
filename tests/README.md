@@ -31,6 +31,10 @@ getting up, feedback, Plus shown before the sale, a tester whose Plus starts lat
 the challenger, and switching notifications on and off (the browser's push part is a stand-in). With `SHOTS=<folder>`
 it also saves a picture of each page.
 
+`corr.js` plays correspondence Jamb (v15, dopisni jamb) on two signed-in phones through the same stand-in: starting a game
+with a friend, a turn kept when the game is closed mid-turn, the home menu saying whose turn it is, a move made without
+a connection that goes later, a whole game to the bill, records and stamps, and leaving a game.
+
 `push.mjs` checks the notifications Edge Function: the locked message opens on the receiving side (Node's own crypto,
 and the reference library http_ece when it is installed), the VAPID signature, the words, and what is reported back.
 
@@ -42,4 +46,5 @@ the seats.
     node table.js          # about 20 seconds
     node cloud.js          # about 2 minutes
     node friends.js        # about 2 minutes
+    node corr.js           # about a minute
     node --experimental-strip-types --no-warnings push.mjs   # a second

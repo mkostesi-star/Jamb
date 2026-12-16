@@ -59,6 +59,10 @@ w=P.message({kind:'invite',ikind:'duel',lang:'hr',name:'Luka',extra:'abcdefghjkm
 w=P.message({kind:'invite',ikind:'daily',lang:'sl',name:'Ana',extra:'2026-12-05',rules:'247'});ok(w.title==='Današnji Dnevni Jamb: Ana ima 247'&&w.url==='/?d=daily','today\'s Daily from a friend');
 w=P.message({kind:'invite',ikind:'table',lang:'de',name:'Ana',extra:'K7M2QX',rules:'Kaffee'});ok(w.title==='Ana lädt dich an einen Tisch ein'&&w.body==='Kaffee. Tippe, um dich zu setzen.'&&w.url==='/?stol=K7M2QX','a friends\' table from a friend');
 w=P.message({kind:'invite',ikind:'table',lang:'en',name:'Ana',extra:'bad<',rules:''});ok(w.url.startsWith('/?game='),'a broken table code falls back safely');
+w=P.message({kind:'corr',ck:'turn',lang:'hr',id:'abcdefgh23',name:'Mira',r:'jamb',v:80});ok(w.title==='Tvoj je red'&&w.body==='Mira – Jamb 80. Sad si ti na redu.'&&w.url==='/?d=corr&c=abcdefgh23'&&w.tag==='corr-abcdefgh23','correspondence Jamb: your turn, with the move before it ('+w.body+')');
+w=P.message({kind:'corr',ck:'new',lang:'en',id:'abc<>defgh23',name:'Ana'});ok(w.title==='Ana invites you to Yamb by post'&&w.url==='/?d=corr&c=abcdefgh23','a new game by post; the id is only letters and digits');
+w=P.message({kind:'corr',ck:'done',lang:'de',id:'abcdefgh23',status:'stale'});ok(w.body==='Das Spiel wurde vor dem Ende geschlossen.','a game closed before its end');
+w=P.message({kind:'corr',ck:'remind',lang:'sl',id:'abcdefgh23'});ok(w.title==='Tvoja poteza čaka','a reminder');
 // 4. the function: GET for the key, POST to send what is due
 ENV={SUPABASE_URL:'https://x.supabase.co',SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_abc'})};
 let r=await P.handle(new Request('https://x/functions/v1/push'));let j=await r.json();
