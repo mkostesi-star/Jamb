@@ -165,13 +165,16 @@ function professorMoves(seed){
   const evr=(ev,m)=>e.rows.find(x=>x.ev===ev&&x.mode===m);
   ok(e.rows.length===5&&evr('start','cpu').n===2&&evr('start','cpu').people===1&&evr('finish','-')&&evr('start','pp').people===1,'events are counted per mode, unknown events are ignored');
   ok(evr('start','all').n===3&&evr('start','all').people===1,'and once more as "all", one player across modes');
+  await S.as(null,'select public.count_event($1, $2)',['start','puzzle']);await S.as(null,'select public.count_event($1, $2)',['start','story']);
+  e=await S.admin(`select ev, mode, n, people from yamb.events order by ev, mode`);
+  ok(evr('start','puzzle').n===1&&evr('start','story').n===1&&evr('start','all').n===4,'stories and the puzzle count on their own; the puzzle stays out of "all"');
   await S.admin(`select set_config('request.headers', $1, false)`,[JSON.stringify({'x-forwarded-for':'3.3.3.3','user-agent':'Tab C','cf-ipcountry':'HR'})]);
   await S.as(null,'select public.count_visit($1, $2, $3, $4, $5, $6)',['game','direct','hr',false,'tablet',21]);
   await S.as(null,'select public.count_visit($1, $2, $3, $4, $5, $6)',['game','direct','hr',false,'tablet',22]);
-  await S.as(null,'select public.count_stats($1::jsonb)',[JSON.stringify([['opp','mira',1],['opp','mira',1],['rules','classic',1],['players','3',1],['len','cpu',25],['len','cpu',99999],['hack','x',1],['opp','<b>',1],'junk'])]);
+  await S.as(null,'select public.count_stats($1::jsonb)',[JSON.stringify([['opp','mira',1],['opp','mira',1],['rules','classic',1],['players','3',1],['len','cpu',25],['len','cpu',99999],['tap','stories',1],['hack','x',1],['opp','<b>',1],'junk'])]);
   const stt=await S.admin(`select k, v, n, sum::int as sum from yamb.stats`);const sv=(k,v)=>stt.rows.find(x=>x.k===k&&x.v===v);
   ok(sv('country','hr').n===1&&sv('device','tablet').n===1&&sv('hour','21').n===1&&!sv('hour','22')&&sv('country','xx').n===2,'country, device and hour are counted once a day for each visitor');
-  ok(sv('opp','mira').n===2&&sv('players','3').n===1&&sv('len','cpu').n===2&&sv('len','cpu').sum===625&&!sv('hack','x')&&stt.rows.every(x=>!/[<>]/.test(x.v)),'game choices are counted, unknown or strange ones are dropped, lengths are capped');
+  ok(sv('opp','mira').n===2&&sv('players','3').n===1&&sv('len','cpu').n===2&&sv('len','cpu').sum===625&&!sv('hack','x')&&sv('tap','stories').n===1&&stt.rows.every(x=>!/[<>]/.test(x.v)),'game choices are counted, unknown or strange ones are dropped, lengths are capped');
   await denied('visitors cannot read these either',null,'select * from yamb.stats');
   await denied('visitors cannot read the counts',null,'select * from yamb.visits');
   await denied('players cannot read the counts',ivo,'select * from yamb.events');
@@ -187,7 +190,7 @@ function professorMoves(seed){
   r=await S.as(ivo,`select public.numbers(current_date - 30, current_date) as n`);
   const NB=r.rows[0].n,d0=NB.days[NB.days.length-1];
   ok(d0&&d0.people===3&&d0.views===6&&d0.app===1,'the Numbers page shows a day: '+JSON.stringify(d0));
-  ok(NB.sources.length===4&&NB.events.length===5&&NB.langs.hr===2&&NB.stats.some(x=>x.k==='opp'&&x.v==='mira'&&x.n===2),'and its sources, events and languages');
+  ok(NB.sources.length===4&&NB.events.length===7&&NB.langs.hr===2&&NB.stats.some(x=>x.k==='opp'&&x.v==='mira'&&x.n===2),'and its sources, events and languages');
   const back=NB.weeks.find(w=>w.players===2);
   ok(back&&back.back===1,'signed-in players who came back the next week: '+JSON.stringify(NB.weeks));
   await S.admin(`update yamb.day_key set day = day - 1`);await S.admin(`update yamb.seen set day = day - 1`);
@@ -693,6 +696,9 @@ function professorMoves(seed){
   await S.admin(`update yamb.corr_games set moved_at = now() - interval '8 days' where status = 'play'`);
   r=await S.as(ca,'select public.corr_list() as l');
   ok(r.rows[0].l.every(x=>x.status!=='play'),'a week without a move: the games are closed');
+  r=await S.admin(`select v, sum(n)::int as n, sum(sum)::int as sum from yamb.stats where k = 'corr' group by v`);
+  const cv=v=>r.rows.find(x=>x.v===v)||{n:0,sum:0};
+  ok(cv('new').n===13&&cv('new').sum===27&&cv('done').n===1&&cv('left').n===2&&cv('stale').n===10&&cv('stale').sum>=8,'the Numbers page counts games by post: started (with players), finished, left, closed (with days)');
   await denied('correspondence games cannot be read directly',ca,'select * from yamb.corr_games');
   await denied('nor their seats',ca,'select * from yamb.corr_seats');
   }

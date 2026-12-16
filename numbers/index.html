@@ -99,7 +99,7 @@ function plain(label,shown,note){return `<div class="tile"><span>${esc(label)}</
 const sec=(id,title,intro)=>`<h2 class="big" id="${id}">${title}</h2>${intro?`<p class="sub">${intro}</p>`:''}`;
 const tbl=(head,rows,empty)=>`<div class="wrap"><table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.length?rows.join(''):`<tr><td colspan="${head.length}">${empty||'None yet.'}</td></tr>`}</table></div>`;
 const tr=cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
-const MODES=[['cpu','The computer'],['daily','Daily Yamb'],['dailyp','Daily practice'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['corr','Yamb by post'],['table','Real dice']];
+const MODES=[['cpu','The computer'],['story','Stories'],['puzzle','Puzzle of the week'],['daily','Daily Yamb'],['dailyp','Daily practice'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['corr','Yamb by post'],['table','Real dice']];
 const modeName=m=>(MODES.find(x=>x[0]===m)||[0,m])[1];
 const WITH_OTHERS=['pp','online','duel','table','corr'];
 function srcName(s){
@@ -215,7 +215,8 @@ function render(N,P){
   h+=sec('finish','Finishing','Do people play a game to the end, and where do they give up?')+
     `<div class="cols"><div><h3>Games by mode</h3>${tbl(['','Started','Done','Done %','Players'],modeRows)}</div><div><h3>How long a game takes</h3>${tbl(['','Games','Average'],lenRows)}</div></div>`+
     `<h3>Games ended before the end</h3><p class="sub">When a player ends a game, or starts a new one over it: how much of their sheet was filled. Games simply never opened again are not here; the finished share above covers them.</p>`+
-    tbl(['Sheet filled','None','to ¼','to ½','to ¾','more'],quitRows,`None yet (counted from ${nice(COMEBACK_FROM)}).`);
+    tbl(['Sheet filled','None','to ¼','to ½','to ¾','more'],quitRows,`None yet (counted from ${nice(COMEBACK_FROM)}).`)+
+    `<p class="sub">Stories counted on their own from v15.1 (before that they are in "The computer"). For the puzzle, Started = opened, Done = answered; it is one move, so it is left out of the games and players totals.</p>`;
 
   // 6. coming back
   const AGE=[['0','First week'],['1','Second week'],['2','Third week'],['3','Fourth week'],['4to7','5 to 8 weeks'],['8plus','More than 8 weeks'],['pre','Played before 13 Dec']];
@@ -233,8 +234,14 @@ function render(N,P){
     tile('Games with other people',started?others/started:null,pct(started?others/started:null),0.2,'20% or more','')+
     plain('Links shared',fmt(shared),'from the game')+
     plain('Visitors through a shared link',fmt(viaLinks),shared?fmt(viaLinks/shared)+' for each link shared':'')+`</div>`+
-    `<div class="cols"><div><h3>Links shared</h3>${tbl(['','Times'],[['table','A game on several devices'],['duel','A duel'],['daily','A Daily result'],['rules','House rules']].map(([k,l])=>tr([l,shN(k)])))}</div>`+
+    `<div class="cols"><div><h3>Links shared</h3>${tbl(['','Times'],[['table','A game on several devices'],['duel','A duel'],['daily','A Daily result'],['rules','House rules'],['friend','Friend invite link'],['stol','Friends\' table link'],['invite','Friend asked into a live game'],['inv-game','Sent to a friend: a live game'],['inv-duel','Sent to a friend: a duel'],['inv-daily','Sent to a friend: a Daily result'],['inv-table','Sent to a friend: a Friends\' table']].map(([k,l])=>tr([l,shN(k)])))}</div>`+
     simple('Seats in a game (computer players count)','players','Games',v=>v==='1'?'1 (alone: Daily, duel, practice)':v)+`</div>`;
+  // games by post, counted by the server as they start and end
+  const cs=k=>(st.corr||[]).find(x=>x.v===k)||{n:0,sum:0},cNew=cs('new'),cEnd=['done','stale','left'].map(cs),cAll=cEnd.reduce((q,x)=>q+x.n,0);
+  const cRow=(l,x)=>tr([l,x.n,pct(cAll?x.n/cAll:null),x.n?fmt(x.sum/x.n)+' days':'–']);
+  h+=`<h3>Yamb by post</h3><p class="sub">Games started in this period, and games that ended in it. Counted from v15.1.</p><div class="tiles">`+
+    plain('Games started',fmt(cNew.n),'')+plain('Players a game',cNew.n?fmt(cNew.sum/cNew.n):'–','on average, 2 to 4')+`</div>`+
+    tbl(['How it ended','Games','Share','Average length'],cAll?[cRow('Played to the end',cEnd[0]),cRow('Closed after 7 days without a move',cEnd[1]),cRow('Players left',cEnd[2])]:[],'No game by post has ended yet.');
 
   // 8. in the game
   const CH={ema:'Mala Ema',nono:'Nono Bepi',mira:'Teta Mira',joza:'Kum Ante',profesor:'Profesor'};
@@ -247,6 +254,7 @@ function render(N,P){
     simple('Rules chosen','rules','Games')+simple('Computer opponents','opp','Games',v=>CH[v]||v)+
     `<div><h3>Used in games</h3>${tbl(['','Games','Times'],[used('hint','Hints'),used('emo','Reactions')])}</div>`+
     simple('Café extras (v14)','feat','Times',featName)+
+    simple('Taps on the home screen (v15.1)','tap','Times',v=>({daily:'Today\'s special: Daily Yamb',puzzle:'Today\'s special: Puzzle',stories:'Today\'s special: Stories',news:'What\'s new button'})[v]||v)+
     (otherEv.length?`<div><h3>Plus (hidden)</h3>${tbl(['','Times'],otherEv.map(([k,l])=>tr([l,evs[k+':-'].n])))}</div>`:'')+`</div>`;
 
   h+=`<div id="fb"></div><div id="errs"></div>`;

@@ -522,7 +522,8 @@ end $$;
 -- opp (a computer opponent), rules (a preset or custom), players (1 to 6), len (minutes a game took, by mode),
 -- hint, emo (how many in a finished game), share (what was shared);
 -- since v13.1: first (a new device's first steps: visit, start, finish, again, day2, week2), quit (a game left before its
--- end: mode and how far, by quarter) and age (weeks since a device first played, sent once a week)
+-- end: mode and how far, by quarter) and age (weeks since a device first played, sent once a week);
+-- since v15.1: tap (Today's special tiles and the What's new button). corr (games by post) is counted by the server itself.
 create or replace function public.count_stats(p_items jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare it jsonb; k text; v text; x integer; i integer := 0;
@@ -533,13 +534,14 @@ begin
     if jsonb_typeof(it) <> 'array' then continue; end if;
     k := it ->> 0; v := lower(coalesce(it ->> 1, ''));
     begin x := least(greatest(coalesce((it ->> 2)::numeric, 0), 0), 600)::integer; exception when others then x := 0; end;
-    if k is null or k not in ('opp', 'rules', 'players', 'len', 'hint', 'emo', 'share', 'first', 'quit', 'age', 'feat') or v !~ '^[a-z0-9_-]{1,16}$' then continue; end if;
+    if k is null or k not in ('opp', 'rules', 'players', 'len', 'hint', 'emo', 'share', 'first', 'quit', 'age', 'feat', 'tap') or v !~ '^[a-z0-9_-]{1,16}$' then continue; end if;
     perform yamb.bump(k, v, x);
   end loop;
 end $$;
 
 -- one thing done in the game: a game started or finished (with its mode), installed, Plus looked at or bought;
--- since v13.1 also week: the first game of a week on a device, as new, back (played the week before) or gap
+-- since v13.1 also week: the first game of a week on a device, as new, back (played the week before) or gap;
+-- since v15.1 story (a chapter of a story) and puzzle (start = the puzzle of the week opened, finish = answered)
 create or replace function public.count_event(p_ev text, p_mode text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare d date := (now() at time zone 'utc')::date; h text; fresh integer := 0; m text := lower(coalesce(p_mode, ''));
@@ -547,14 +549,15 @@ begin
   if p_ev is null or p_ev not in ('start', 'finish', 'install', 'signin', 'plus_view', 'plus_buy', 'tip_buy', 'week') or yamb.is_bot() then return; end if;
   if p_ev = 'week' then
     if m not in ('new', 'back', 'gap') then return; end if;
-  elsif m not in ('cpu', 'pp', 'online', 'duel', 'table', 'daily', 'dailyp', 'corr', '-') then m := '-'; end if;
+  elsif m not in ('cpu', 'pp', 'online', 'duel', 'table', 'daily', 'dailyp', 'corr', 'story', 'puzzle', '-') then m := '-'; end if;
   h := yamb.visitor();
   insert into yamb.seen (day, what, h) values (d, p_ev || ':' || m, h) on conflict do nothing;
   get diagnostics fresh = row_count;
   insert into yamb.events as e (day, ev, mode, n, people) values (d, p_ev, m, 1, fresh)
     on conflict (day, ev, mode) do update set n = e.n + 1, people = e.people + excluded.people;
   -- games also count once more under 'all', so a player who starts two kinds of game is still one player that day
-  if p_ev in ('start', 'finish') then
+  -- (the puzzle is one move, not a game, so it stays out of it)
+  if p_ev in ('start', 'finish') and m <> 'puzzle' then
     insert into yamb.seen (day, what, h) values (d, p_ev || ':all', h) on conflict do nothing;
     get diagnostics fresh = row_count;
     insert into yamb.events as e (day, ev, mode, n, people) values (d, p_ev, 'all', 1, fresh)
@@ -1515,6 +1518,7 @@ begin
   insert into yamb.corr_games (id, rules, boxes) values (gid, p_rules, ncol * 13);
   insert into yamb.corr_seats (game_id, seat, user_id, seen) values (gid, 0, me, 0);
   insert into yamb.corr_seats (game_id, seat, user_id) select gid, x.n::smallint, x.uid from unnest(ids) with ordinality x(uid, n);
+  perform yamb.bump('corr', 'new', cardinality(ids) + 1);
   return yamb.corr_view(gid, me, true);
 end $$;
 
@@ -1593,6 +1597,20 @@ language sql stable security definer set search_path = '' as $$
   from yamb.corr_seats s join yamb.corr_games g on g.id = s.game_id
   where s.user_id = p_me and s.left_at is null and g.status = 'play'
 $$;
+
+-- the Numbers page: games by post counted as they start and end (k 'corr'): new (sum = players at the table),
+-- and done, stale (7 days without a move) or left (fewer than two players), each with sum = days the game ran
+create or replace function yamb.corr_count() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status <> 'play' and old.status = 'play' then
+    perform yamb.bump('corr', new.status, greatest(0, ceil(extract(epoch from now() - new.created_at) / 86400))::integer);
+  end if;
+  return new;
+end $$;
+revoke all on function yamb.corr_count() from public, anon, authenticated;
+drop trigger if exists corr_count on yamb.corr_games;
+create trigger corr_count after update of status on yamb.corr_games for each row execute function yamb.corr_count();
 
 -- finished games in correspondence Jamb count in the player's records too
 alter table public.results drop constraint if exists results_mode_check;

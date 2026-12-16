@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.0.1';
+const VERSION='v15.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -577,7 +577,7 @@ function finishGame(){
   if((G.mode==='online'||G.mode==='corr')&&(stats.recIds||[]).includes(G.id))return;   /* already counted on this phone */
   if(G.mode==='corr'&&G.corr.status!=='done'&&!G.corr.pend)return;   /* closed before the end: not a finished game */
   const st=standings(G),me=mySeat();
-  if(C&&(G.mode!=='online'||(online&&online.host))){C.event('finish',G.mode);finishStats(G);}   /* several phones: counted once, by the host */
+  if(C&&(G.mode!=='online'||(online&&online.host))){C.event('finish',evMode(G));finishStats(G);}   /* several phones: counted once, by the host */
   firstStep('finish');
   stats.played=(stats.played||0)+1;
   if(G.mode==='cpu'&&!prefs.guideDone){prefs.guideDone=true;savePrefs();ui.guideEnd=!G.guided;}
@@ -986,11 +986,13 @@ function played(g){
   if(!stats.d0){stats.d0=day;saveStats();}else if(stats.d0!==day)firstStep('day2');
 }
 /* a game left before its end: how far it got (the player's own sheet, or the first one's), by quarter */
+/* the kind of game in the visitor numbers: a story chapter is its own kind, not a plain game against the computer */
+const evMode=g=>g.slot==='camp'?'story':g.mode;
 function countQuit(g){
   if(!C||!g||g.over||g.mode==='online')return;
   const me=g.mode==='cpu'?g.players.findIndex(p=>p.kind==='human'):0,p=g.players[me>=0?me:0];if(!p)return;
   const f=E.filled(g.rules,p.sheet),all=E.boxes(g.rules),q=f===0?'none':'q'+Math.min(4,1+Math.floor(4*f/all));
-  C.stats([['quit',g.mode+'-'+q,1]]);
+  C.stats([['quit',evMode(g)+'-'+q,1]]);
 }
 /* visitor numbers: what was chosen for this game (once per game, by the device that runs it) and what was used in it */
 function rulesTag(g){if(g.mode==='daily'||g.mode==='dailyp')return 'daily';for(const p of ['classic','quick','family','six','full'])if(E.sameRules(g.rules,E.presetRules(p)))return p;return 'custom';}
@@ -1003,7 +1005,7 @@ function countStart(g){
   stats.startIds=stats.startIds||[];
   if(stats.startIds.includes(g.id))return;
   stats.startIds.push(g.id);while(stats.startIds.length>40)stats.startIds.shift();saveStats();
-  if(C){C.event('start',g.mode);startStats(g);}
+  if(C){C.event('start',evMode(g));startStats(g);}
 }
 function startStats(g){
   const it=[['rules',rulesTag(g),1],['players',String(g.players.length),1]];
@@ -1013,9 +1015,9 @@ function startStats(g){
 function tally(k){if(!G)return;if(!ui.tally||ui.tally.id!==G.id)ui.tally={id:G.id,hint:0,emo:0};ui.tally[k]++;}
 function finishStats(g){
   const it=[],min=Math.round((Date.now()-(g.created||Date.now()))/60000),tl=ui.tally&&ui.tally.id===g.id?ui.tally:null;
-  if(min>=1&&min<=180)it.push(['len',g.mode,min]);          /* a game left open for days says nothing about its length */
-  if(tl&&tl.hint)it.push(['hint',g.mode,tl.hint]);
-  if(tl&&tl.emo)it.push(['emo',g.mode,tl.emo]);
+  if(min>=1&&min<=180)it.push(['len',evMode(g),min]);          /* a game left open for days says nothing about its length */
+  if(tl&&tl.hint)it.push(['hint',evMode(g),tl.hint]);
+  if(tl&&tl.emo)it.push(['emo',evMode(g),tl.emo]);
   C.stats(it);
 }
 function openGame(g){
@@ -1426,7 +1428,7 @@ function startPuzzle(){
     const g=makeGame('puzzle',pz.rules,[{name:myName()||null,kind:'human'}],{puzzle:{week:wk,k:pz.k}});
     g.players[0].sheet=pz.sheet;g.turn=pz.turn;
     const done=(stats.puzzle||{})[wk];
-    if(done)g.pzDone=done;else if(C)C.stats([['feat','puzzle',1]]);
+    if(done)g.pzDone=done;else if(C){C.stats([['feat','puzzle',1]]);C.event('start','puzzle');}
     openGame(g);
     if(done)openModal('puzzle',{res:done});
   });
@@ -1441,7 +1443,7 @@ function puzzleAnswer(c,r){
   stats.puzzle=stats.puzzle||{};stats.puzzle[g.puzzle.week]=res;
   const ks=Object.keys(stats.puzzle).sort();while(ks.length>8)delete stats.puzzle[ks.shift()];
   if(!res.loss){giveStamp('puzzle',g);const pw=stats.pzWins=stats.pzWins||[];if(!pw.includes(g.puzzle.week))pw.push(g.puzzle.week);if(pw.length>=4)giveStamp('puzzle4',g);}
-  if(C)C.stats([['feat',res.loss?'puzzle-off':'puzzle-best',1]]);
+  if(C){C.stats([['feat',res.loss?'puzzle-off':'puzzle-best',1]]);C.event('finish','puzzle');}
   saveStats();if(acctOn())syncCloud();
   g.pzDone=res;ui.sel=null;
   if(res.loss)A.write();else A.jamb();
@@ -2995,6 +2997,7 @@ document.addEventListener('click',e=>{
   if(ui.emoOpen&&(!el||!['emo','emosend','emomute'].includes(el.dataset.act))){ui.emoOpen=false;if(screen==='game')renderTray();}
   if(!el)return;
   const d=el.dataset;
+  if(C&&(el.classList.contains('tile')||el.classList.contains('newsbtn'))){const k=el.classList.contains('newsbtn')?'news':el.classList.contains('tdaily')?'daily':el.classList.contains('tpuzzle')?'puzzle':'stories';C.stats([['tap',k,1]]);}
   if(SOFT.has(d.act)&&!(d.act==='open'&&(d.k==='scan'||d.k==='install'))&&!FX.reduce){
     if(el._soft)return;el._soft=true;
     setTimeout(()=>{el._soft=false;act(el,d);},90);
@@ -3879,7 +3882,7 @@ async function frSend(ref,kind,code,extra,label,quiet){
   const f=(frData()&&frData().friends.find(x=>x.ref===ref))||{},nm=f.name||t('playerAnon');
   try{
     const r=await C.rpc('friend_invite',{p_ref:ref,p_kind:kind,p_code:code||'',p_extra:extra||'',p_label:label||''});
-    if(r&&!r.again&&C)C.stats([['share','inv:'+kind,1]]);
+    if(r&&!r.again&&C)C.stats([['share','inv-'+kind,1]]);
     if(!quiet)toast(t('frSentTo',{name:nm}));
     frSchedule();return true;
   }catch(e){const s=String(e&&e.message||e);
