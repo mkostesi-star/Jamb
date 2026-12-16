@@ -1,10 +1,10 @@
 /* Keeps Yamb Café working offline and quick to open: the game opens from the copy on the phone, and a new version is
    fetched in the background (the game reloads itself on the home screen once it is in). */
-const CACHE = 'jamb-v15.5';
+const CACHE = 'jamb-v15.5.1';
 /* The game itself (code and the page): kept per version, replaced as a whole when a new version installs. */
 const CODE = [
-  './', 'index.html', 'engine.js?v=155', 'ai.js?v=155', 'i18n.js?v=155', 'audio.js?v=155', 'music.js?v=155', 'fx.js?v=155', 'scan.js?v=155',
-  'vendor/supabase.js?v=155', 'cloud.js?v=155', 'app.js?v=155', 'manifest.webmanifest'
+  './', 'index.html', 'engine.js?v=1551', 'ai.js?v=1551', 'i18n.js?v=1551', 'audio.js?v=1551', 'music.js?v=1551', 'fx.js?v=1551', 'scan.js?v=1551',
+  'vendor/supabase.js?v=1551', 'cloud.js?v=1551', 'app.js?v=1551', 'manifest.webmanifest'
 ];
 /* Pictures, fonts and sounds: they keep their names from version to version, so they stay on the phone across updates
    and an update only brings what is new (batch E, 13 Dec). A changed picture gets a new name, as before. */
