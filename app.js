@@ -4,14 +4,12 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.4';
+const VERSION='v15.4.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
-/* v16 rebrand, step 1 (marble table, paper pad, felt mat, cups from above): off for everyone until Ivan has tried it.
-   yambcafe.com/?look=16 turns it on for this device, ?look=0 turns it off again. */
-/* the café look of v15.3 (marble, paper pad, cups from above) is on for everyone; ?look=0 brings back the old look on this device, ?look=16 the new one */
-const LOOK16=(()=>{try{const q=new URLSearchParams(location.search).get('look');if(q==='16')localStorage.removeItem('jamb-look');else if(q==='0')localStorage.setItem('jamb-look','0');return localStorage.getItem('jamb-look')!=='0';}catch(e){return true;}})();
+/* the café look (marble, paper pad, cups from above) is the only look; the old look's code goes after launch */
+const LOOK16=true;try{localStorage.removeItem('jamb-look');}catch(e){}
 document.documentElement.classList.toggle('v16',LOOK16);
 const tk=k=>LOOK16?k+'P':k;   /* the tips that talk about the old yellow boxes */
 const CHAR_ORDER=['ema','nono','mira','joza','profesor'];
