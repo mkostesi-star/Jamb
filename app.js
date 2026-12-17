@@ -1533,6 +1533,13 @@ function bestOf(modes){
 function pzDesc(){const r=(stats.puzzle||{})[mondayOf()];return r?(r.loss?t('pzDoneOff',{n:fmt1(r.loss)}):t('pzDoneBest')):t('pzLine');}
 /* a small "New" on a line until it is first opened, only for players who were here before it came */
 function newTag(k){return (stats.played||0)>0&&!(prefs.seenNew&&prefs.seenNew[k])&&!prefs.newcomer?`<span class="newtag">${esc(t('newWord'))}</span>`:'';}
+/* the shopfront follows the player's clock: lamps lit in the evening, snow in winter (Dec-Feb daytime). A variant is used only once its pictures are in SHOP_VARIANTS. */
+const SHOP_VARIANTS=[];
+function shopVariant(d){
+  d=d||new Date();const h=d.getHours(),m=d.getMonth();
+  const v=(h>=17||h<7)?'-eve':(m===11||m<=1)?'-win':'';
+  return SHOP_VARIANTS.includes(v)?v:'';
+}
 function renderHome(){
   setTimeout(frFab,0);newsFirstVisit();
   const d=dailyToday(),res=stats.daily.results[d.day];
@@ -1571,10 +1578,10 @@ function renderHome(){
       ${tile('tstory','open','stories',storyPic(),t('storyT'),cStat,nDone===ids.length,newTag('camp'))}
     </div><div class="tlinks">${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}</div>`;
   const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
-  loadDuels();const news=duelNewsHTML();
+  loadDuels();const news=duelNewsHTML(),sv=shopVariant();
   $('home').innerHTML=`
     <div class="hero">
-      <div class="shop" aria-hidden="true"><picture><source media="(min-width:600px)" srcset="art/shop/wide-900.webp 900w, art/shop/wide-1376.webp 1376w" sizes="100vw"><img class="pic" src="art/shop/phone-768.webp" srcset="art/shop/phone-480.webp 480w, art/shop/phone-768.webp 768w" sizes="100vw" alt="" decoding="async"></picture><span class="sign">Yamb Café</span><img class="cupSign" src="art/cup/1.webp" alt="" width="192" height="169" decoding="async"></div>
+      <div class="shop" aria-hidden="true"><picture><source media="(min-width:600px)" srcset="art/shop/wide-900${sv}.webp 900w, art/shop/wide-1376${sv}.webp 1376w" sizes="100vw"><img class="pic" src="art/shop/phone-768${sv}.webp" srcset="art/shop/phone-480${sv}.webp 480w, art/shop/phone-768${sv}.webp 768w" sizes="100vw" alt="" decoding="async"></picture><span class="sign">Yamb Café</span><img class="cupSign" src="art/cup/1.webp" alt="" width="192" height="169" decoding="async"></div>
       <div class="wrap"><header class="top">
         <h1 class="sr">Yamb Café</h1>
         <div class="icons">${newsBtnHTML()}<button type="button" class="ibtn${acctOn()?' on':''}${!acctOn()&&C&&C.available()?' signin':''}" data-act="open" data-k="account" aria-label="${esc(acctOn()?t('acSignedAs',{name:acctName()}):t('profile'))}">${acctOn()&&myPortrait()?portraitHTML(myPortrait(),'','hdr'):ICON.user}${!acctOn()&&C&&C.available()?`<span class="si">${esc(t('acSignShort'))}</span>`:''}</button><button type="button" class="ibtn" data-act="open" data-k="lang" aria-label="${esc(t('language'))}">${esc(I.short(prefs.lang))}</button><button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></div>
