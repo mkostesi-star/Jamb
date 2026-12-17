@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.7';
+const VERSION='v15.7.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1535,11 +1535,11 @@ function bestOf(modes){
 function pzDesc(){const r=(stats.puzzle||{})[mondayOf()];return r?(r.loss?t('pzDoneOff',{n:fmt1(r.loss)}):t('pzDoneBest')):t('pzLine');}
 /* a small "New" on a line until it is first opened, only for players who were here before it came */
 function newTag(k){return (stats.played||0)>0&&!(prefs.seenNew&&prefs.seenNew[k])&&!prefs.newcomer?`<span class="newtag">${esc(t('newWord'))}</span>`:'';}
-/* the shopfront follows the player's clock: lamps lit in the evening, snow in winter (Dec-Feb daytime). A variant is used only once its pictures are in SHOP_VARIANTS. */
-const SHOP_VARIANTS=['-eve','-win'];
+/* the shopfront follows the player's clock: lamps lit in the evening, snow in winter (Dec-Feb), both together on winter evenings. A variant is used only once its pictures are in SHOP_VARIANTS. */
+const SHOP_VARIANTS=['-eve','-win','-wineve'];
 function shopVariant(d){
-  d=d||new Date();const h=d.getHours(),m=d.getMonth();
-  const v=(h>=17||h<7)?'-eve':(m===11||m<=1)?'-win':'';
+  d=d||new Date();const h=d.getHours(),m=d.getMonth(),eve=h>=17||h<7,win=m===11||m<=1;
+  const v=win?(eve?'-wineve':'-win'):(eve?'-eve':'');
   return SHOP_VARIANTS.includes(v)?v:'';
 }
 function renderHome(){
