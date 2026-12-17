@@ -1,23 +1,23 @@
 /* Keeps Yamb Café working offline and quick to open: the game opens from the copy on the phone, and a new version is
    fetched in the background (the game reloads itself on the home screen once it is in). */
-const CACHE = 'jamb-v15.6';
+const CACHE = 'jamb-v15.7';
 /* The game itself (code and the page): kept per version, replaced as a whole when a new version installs. */
 const CODE = [
-  './', 'index.html', 'engine.js?v=156', 'ai.js?v=156', 'i18n.js?v=156', 'audio.js?v=156', 'music.js?v=156', 'fx.js?v=156', 'scan.js?v=156',
-  'vendor/supabase.js?v=156', 'cloud.js?v=156', 'app.js?v=156', 'manifest.webmanifest'
+  './', 'index.html', 'engine.js?v=157', 'ai.js?v=157', 'i18n.js?v=157', 'audio.js?v=157', 'music.js?v=157', 'fx.js?v=157', 'scan.js?v=157',
+  'vendor/supabase.js?v=157', 'cloud.js?v=157', 'app.js?v=157', 'manifest.webmanifest'
 ];
 /* Pictures, fonts and sounds: they keep their names from version to version, so they stay on the phone across updates
    and an update only brings what is new (batch E, 13 Dec). A changed picture gets a new name, as before. */
-const STATIC_CACHE = 'jamb-static-1';
+const STATIC_CACHE = 'jamb-static-2';
 const STATIC = [
-  'icons/v10/icon-192.png', 'icons/v10/apple-touch-icon.png', 'icons/v10/favicon-64.png', 'art/shop/phone-768.webp', 'art/shop/wide-1376.webp',
+  'icons/v11/icon-192.png', 'icons/v11/apple-touch-icon.png', 'icons/v11/favicon-64.png', 'art/shop/phone-768.webp', 'art/shop/wide-1376.webp',
   'art/table-teal.webp', 'art/tray.webp', 'art/saucer.webp', 'art/daily-800.webp', 'fonts/caveat-latin-ext.woff2', 'fonts/caveat-latin.woff2',
   'fonts/courier-prime-latin-400.woff2', 'fonts/courier-prime-latin-700.woff2', 'fonts/courier-prime-latin-ext-400.woff2',
   'fonts/courier-prime-latin-ext-700.woff2', 'fonts/fraunces-latin-ext.woff2', 'fonts/fraunces-latin.woff2', 'fonts/instrument-sans-latin-ext.woff2',
   'fonts/instrument-sans-latin.woff2', 'art/cast/ema.webp', 'art/cast/nono.webp', 'art/cast/mira.webp', 'art/cast/joza.webp',
   'art/cast/profesor.webp', 'art/dice/1.webp', 'art/dice/2.webp', 'art/dice/3.webp', 'art/dice/4.webp', 'art/dice/5.webp', 'art/dice/6.webp',
   'art/cup/1.webp', 'art/cup/2.webp', 'art/cup/3.webp', 'art/cup/4.webp', 'art/cup/5.webp', 'art/cup/6.webp', 'art/cup/spin.webp', 'art/cup2/1.webp', 'art/cup2/2.webp', 'art/cup2/3.webp', 'art/cup2/4.webp', 'art/cup2/5.webp', 'art/cup2/6.webp',
-  'art/marble.webp', 'art/pad.webp', 'art/mat.webp', 'art/saucer2.webp', 'art/cup2/spin.webp', 'art/shelf.webp', 'art/book-ema.webp', 'art/book-soon.webp', 'art/story-ema.webp',
+  'art/marble.webp', 'art/pad.webp', 'art/mat.webp', 'art/saucer2.webp', 'art/cup2/spin.webp', 'art/shelf.webp', 'art/logo-cup.webp', 'art/ic-cap.webp', 'art/ic-menu.webp', 'art/ic-grinder.webp', 'art/shop/phone-768-eve.webp', 'art/shop/phone-768-win.webp', 'art/shop/wide-1376-eve.webp', 'art/shop/wide-1376-win.webp', 'art/book-ema.webp', 'art/book-soon.webp', 'art/story-ema.webp',
   'art/page/newspaper.webp', 'art/page/bill.webp', 'art/page/stampcard.webp', 'art/page/stamp.webp', 'art/page/cork.webp', 'art/page/print.webp',
   'art/page/tape.webp', 'art/page/bell.webp', 'art/guest.svg', 'art/page/board.webp', 'art/page/chair.webp', 'audio/sfx/spin-end.mp3', 'audio/sfx/clink.mp3',
   'audio/sfx/saucer.mp3', 'audio/sfx/write.mp3', 'audio/sfx/tap.mp3', 'audio/sfx/page.mp3', 'audio/sfx/bell.mp3', 'audio/sfx/stir.mp3',
@@ -105,7 +105,7 @@ self.addEventListener('push', e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (x) { m = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(m.title || 'Yamb Café', {
-    body: m.body || '', icon: 'icons/v10/icon-192.png', badge: 'icons/v10/badge-96.png',
+    body: m.body || '', icon: 'icons/v11/icon-192.png', badge: 'icons/v11/badge-96.png',
     tag: m.tag || 'yamb', renotify: m.tag === 'duel' || /^corr-/.test(m.tag || ''), data: { url: m.url || '/' }
   }));
 });

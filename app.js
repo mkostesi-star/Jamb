@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.6';
+const VERSION='v15.7';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -796,7 +796,7 @@ async function dailyImage(day){
     x.drawImage(img,0,top,768,hh/sc,0,0,W,hh);
     const gr=x.createLinearGradient(0,hh-220,0,hh);gr.addColorStop(0,'rgba(244,239,230,0)');gr.addColorStop(1,'#F4EFE6');x.fillStyle=gr;x.fillRect(0,hh-220,W,220);
     drawSign(x,SIGNQ.phone.map(([u,v])=>[u*W,(v*1376-top)*sc]),fS);
-    const cup=await loadPic('art/cup/1.webp'),cw=.12*W,chh=cw*cup.height/cup.width;
+    const cup=await loadPic('art/logo-cup.webp'),cw=.12*W,chh=cw*cup.height/cup.width;
     x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=12;x.shadowOffsetY=6;x.drawImage(cup,.7878*W-.383*cw,(.3445*1376-top)*sc-.5*chh,cw,chh);x.restore();
   }catch(e){console.warn('share picture: scene',e);}
   const cx=110,cy=520,cw=860,ch=740,mid=cx+cw/2;
@@ -1097,6 +1097,8 @@ function pipsHTML(v){
 const mdie=v=>`<span class="mdie" aria-hidden="true">${pipsHTML(v)}</span>`;
 /* the sheet's upper rows are labelled with the same painted dice */
 function miniFace(v){return `<img class="mini" src="${FACES[v]}" alt="" aria-hidden="true" width="48" height="48" draggable="false">`;}
+/* painted café objects for the home buttons (rebrand step 4): a cap on a hook = profile, a menu stand = language, a coffee grinder = settings */
+const PICON={cap:'<span class="pico"><img src="art/ic-cap.webp" alt=""></span>',grinder:'<span class="pico"><img src="art/ic-grinder.webp" alt=""></span>'};
 const ICON={
   spark:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.5 4.6 2.4 6.6 7 7.1v.8c-4.6.5-6.5 2.5-7 7.1h-.8c-.5-4.6-2.4-6.6-7-7.1v-.8c4.6-.5 6.5-2.5 7-7.1z"/><path d="M19 15.5c.2 1.8 1 2.6 2.8 2.8v.4c-1.8.2-2.6 1-2.8 2.8h-.4c-.2-1.8-1-2.6-2.8-2.8v-.4c1.8-.2 2.6-1 2.8-2.8z"/></svg>',
   friends:'<svg class="fabico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.2-5.4 6.2-5.4s5.6 2 6.2 5.4"/><circle cx="17" cy="9.2" r="2.7"/><path d="M16.4 14.2c2.6.1 4.4 1.8 4.9 4.6"/></svg>',
@@ -1534,7 +1536,7 @@ function pzDesc(){const r=(stats.puzzle||{})[mondayOf()];return r?(r.loss?t('pzD
 /* a small "New" on a line until it is first opened, only for players who were here before it came */
 function newTag(k){return (stats.played||0)>0&&!(prefs.seenNew&&prefs.seenNew[k])&&!prefs.newcomer?`<span class="newtag">${esc(t('newWord'))}</span>`:'';}
 /* the shopfront follows the player's clock: lamps lit in the evening, snow in winter (Dec-Feb daytime). A variant is used only once its pictures are in SHOP_VARIANTS. */
-const SHOP_VARIANTS=[];
+const SHOP_VARIANTS=['-eve','-win'];
 function shopVariant(d){
   d=d||new Date();const h=d.getHours(),m=d.getMonth();
   const v=(h>=17||h<7)?'-eve':(m===11||m<=1)?'-win':'';
@@ -1581,10 +1583,10 @@ function renderHome(){
   loadDuels();const news=duelNewsHTML(),sv=shopVariant();
   $('home').innerHTML=`
     <div class="hero">
-      <div class="shop" aria-hidden="true"><picture><source media="(min-width:600px)" srcset="art/shop/wide-900${sv}.webp 900w, art/shop/wide-1376${sv}.webp 1376w" sizes="100vw"><img class="pic" src="art/shop/phone-768${sv}.webp" srcset="art/shop/phone-480${sv}.webp 480w, art/shop/phone-768${sv}.webp 768w" sizes="100vw" alt="" decoding="async"></picture><span class="sign">Yamb Café</span><img class="cupSign" src="art/cup/1.webp" alt="" width="192" height="169" decoding="async"></div>
+      <div class="shop" aria-hidden="true"><picture><source media="(min-width:600px)" srcset="art/shop/wide-900${sv}.webp 900w, art/shop/wide-1376${sv}.webp 1376w" sizes="100vw"><img class="pic" src="art/shop/phone-768${sv}.webp" srcset="art/shop/phone-480${sv}.webp 480w, art/shop/phone-768${sv}.webp 768w" sizes="100vw" alt="" decoding="async"></picture><span class="sign">Yamb Café</span><img class="cupSign" src="art/logo-cup.webp" alt="" width="360" height="338" decoding="async"></div>
       <div class="wrap"><header class="top">
         <h1 class="sr">Yamb Café</h1>
-        <div class="icons">${newsBtnHTML()}<button type="button" class="ibtn${acctOn()?' on':''}${!acctOn()&&C&&C.available()?' signin':''}" data-act="open" data-k="account" aria-label="${esc(acctOn()?t('acSignedAs',{name:acctName()}):t('profile'))}">${acctOn()&&myPortrait()?portraitHTML(myPortrait(),'','hdr'):ICON.user}${!acctOn()&&C&&C.available()?`<span class="si">${esc(t('acSignShort'))}</span>`:''}</button><button type="button" class="ibtn" data-act="open" data-k="lang" aria-label="${esc(t('language'))}">${esc(I.short(prefs.lang))}</button><button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></div>
+        <div class="icons">${newsBtnHTML()}<button type="button" class="ibtn${acctOn()?' on':''}${!acctOn()&&C&&C.available()?' signin':''}" data-act="open" data-k="account" aria-label="${esc(acctOn()?t('acSignedAs',{name:acctName()}):t('profile'))}">${acctOn()&&myPortrait()?portraitHTML(myPortrait(),'','hdr'):PICON.cap}${!acctOn()&&C&&C.available()?`<span class="si">${esc(t('acSignShort'))}</span>`:''}</button><button type="button" class="ibtn" data-act="open" data-k="lang" aria-label="${esc(t('language'))}"><span class="pico lmenu"><img src="art/ic-menu.webp" alt=""><b>${esc(I.short(prefs.lang))}</b></span></button><button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${PICON.grinder}</button></div>
       </header></div>
     </div>
     <div class="wrap"><main class="homeIn">
@@ -1687,7 +1689,7 @@ function renderGame(){
   const ow=$('game').querySelector('.sheetWrap.tight'),keepTop=ow?ow.scrollTop:0;   /* a sheet in its own box keeps where it was scrolled to */
   $('game').innerHTML=`<div class="wrap">
     <header class="gtop"><button type="button" class="ibtn" data-act="exit" aria-label="${esc(t('exit'))}">${ICON.back}</button><div class="chips table n${Math.min(n,6)}">${chips}</div>
-      <button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${ICON.gear}</button></header>
+      <button type="button" class="ibtn" data-act="open" data-k="settings" aria-label="${esc(t('settings'))}">${PICON.grinder}</button></header>
     ${onlineBanner()}${g.mode==='puzzle'&&!g.pzDone?`<div class="peekbar pzbar" role="status"><span>${esc(t('pzBanner'))}</span></div>`:''}
     ${waiting?lobbyCardHTML(g):`${peekBarHTML()}<div class="sheetWrap"><div class="paper" aria-label="${esc(t('sheetOf',{name:name(view)}))}">${sheetHTML(view)}</div></div>`}
   </div>`;
@@ -2739,7 +2741,7 @@ function playerJoined(i){
   const msg=t('pJoined',{name:name(i)});
   toast(msg);A.turn();
   if(document.visibilityState!=='hidden')return;
-  try{if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('Yamb Café',{body:msg,icon:'icons/v10/icon-192.png',badge:'icons/v10/badge-96.png',tag:'join',renotify:true,data:{url:'/'}})).catch(()=>{});}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('Yamb Café',{body:msg,icon:'icons/v11/icon-192.png',badge:'icons/v11/badge-96.png',tag:'join',renotify:true,data:{url:'/'}})).catch(()=>{});}catch(e){}
 }
 /* The host's phone left the game for another app: the others see it in the waiting room's presence, so the first one
    to join asks the server to send the host a notification (waitPush noted the game for the host's account). */
