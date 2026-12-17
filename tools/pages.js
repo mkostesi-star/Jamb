@@ -68,12 +68,12 @@ ${alt}
 <meta property="og:url" content="${url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Yamb Café">
-<meta property="og:image" content="${SITE}/icons/v10/og3-1200x630.jpg">
+<meta property="og:image" content="${SITE}/icons/v11/og3-1200x630.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}favicon.ico?v=11" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="${up}icons/v10/favicon-32.png">
+<link rel="icon" type="image/png" sizes="32x32" href="${up}icons/v11/favicon-32.png">
 <style>
 ${CSS}
 </style>
@@ -81,7 +81,7 @@ ${CSS}
 <body>
 <main class="card">
 <a class="topback" href="${up}" data-back><span aria-hidden="true">‹</span> ${esc(BACK[lang])}</a>
-<div class="top"><img src="${up}icons/v10/icon-192.png" alt=""><h1>${esc(h1)}</h1></div>
+<div class="top"><img src="${up}icons/v11/icon-192.png" alt=""><h1>${esc(h1)}</h1></div>
 ${date?`<p class="date">${esc(date)}</p>`:''}
 ${note?`<p class="note">${note}</p>`:''}
 ${body}
