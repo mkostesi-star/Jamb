@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.7.1';
+const VERSION='v15.8';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1957,7 +1957,8 @@ function stabTray(){
   const key=(G&&G.id)+'|'+window.innerWidth+'x'+window.innerHeight;
   if(ui.trayKey!==key){ui.trayKey=key;ui.trayMax=0;}
   let h=ti.offsetHeight;
-  if(ti.classList.contains('bare'))h+=30+(parseFloat(getComputedStyle(ti).rowGap)||8);
+  /* alone at the table (the Daily, practice) the status line only comes back at the end, so no room is kept for it */
+  if(ti.classList.contains('bare')&&!(G&&G.players.length===1))h+=30+(parseFloat(getComputedStyle(ti).rowGap)||8);
   if(h>ui.trayMax)ui.trayMax=h;
   ti.style.minHeight=ui.trayMax+'px';
   /* the reactions panel opens upward; with no room above its button (the waiting room on a computer) it opens downward */
@@ -2271,7 +2272,7 @@ function newsHTML(day,split){
   const first=firstRoll(day)||[0,0,0,0,0];
   const q=['#C9C2B5','#2A1A12','#B5851D'];
   let h=`<div class="newsWrap"><article class="news">
-    <header class="nmast"><span class="nbrand">Yamb Café</span><h1>${esc(t('daily'))}</h1><p class="ndate"><span>${esc(dateLabel(day))}</span><span>${esc(t('dailySame'))}</span></p></header>`;
+    <header class="nmast"><span class="nbrand">Yamb Café</span><h1>${esc(t('daily'))}</h1><p class="ndate"><span>${esc(dateLabel(day))}</span></p></header>`;
   if(done){
     const bd=boards['d'+day]&&boards['d'+day].data,me=bd&&bd.me;
     h+=`<section class="nlead"><div class="nscore"><span class="nk">${esc(t('total'))}</span><b>${fmt(r.score)}</b>${r.prof!=null?`<span class="nsub">${esc(t('profScore',{s:fmt(r.prof)}))}</span>`:''}${me&&me.rank?`<span class="nplace">${esc(t('dpPlace',{r:me.rank,n:bd.count}))}</span>`:''}</div>
