@@ -661,10 +661,10 @@ button.pressing:not(:disabled){scale:.95;filter:brightness(.93);transition-durat
 .slip h3{margin-top:14px}
 .btnRed.onwood{display:block;width:100%;margin-top:16px}
 .k-result .gstats,.k-result .review,.k-result .funfact{color:var(--text)}
-/* the newspaper on its holder (art/page/newspaper.webp): a stretchable middle between the holder and the bottom rod */
+/* the newspaper on its holder (art/page/newspaper2.webp): a stretchable middle between the holder and the bottom rod */
 .newsWrap{container-type:inline-size;max-width:520px;margin:-6px auto 0}
 .news{box-sizing:border-box;color:#2A1A12;border-style:solid;border-color:transparent;border-width:51.9cqw 15.4cqw 23.1cqw;
-  border-image:url(art/page/newspaper.webp) 270 80 120 80 fill / 51.9cqw 15.4cqw 23.1cqw 15.4cqw;padding:0 2.5cqw;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+  border-image:url(art/page/newspaper2.webp) 270 80 120 80 fill / 51.9cqw 15.4cqw 23.1cqw 15.4cqw;padding:0 2.5cqw;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
 .nmast{text-align:center;border-bottom:3px double #2A1A12;padding-bottom:1.6cqw;margin-top:-3cqw}
 .nbrand{display:block;font:700 3.1cqw var(--f-sc);letter-spacing:.32em;text-transform:uppercase;color:#6B4A2E}
 .news h1{margin:.4cqw 0 .6cqw;font:800 10.4cqw/1 var(--f-serif);letter-spacing:-.01em;color:#2A1A12}
@@ -693,12 +693,12 @@ button.pressing:not(:disabled){scale:.95;filter:brightness(.93);transition-durat
 .nstreak p{margin:.6cqw 0 0;font:500 3.3cqw var(--f-ui);color:#5A4232}
 .stampcard{position:relative;flex:none;display:block;width:21cqw;aspect-ratio:305/520;background:url(art/page/stampcard.webp) center/100% 100% no-repeat;rotate:-4deg;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 .stampcard i{position:absolute;width:21.4%;aspect-ratio:1;translate:-50% -50%;rotate:var(--sr,0deg);background:url(art/page/stamp.webp) center/112% no-repeat;opacity:.9}
-/* the bill on its silver tray (art/page/bill.webp), written by hand along the tilted paper */
+/* the bill with its spoon (art/page/bill2.webp), written by hand along the tilted paper */
 .billTitle{text-align:center;margin:2px 0 6px}
 .billTitle .big{font:800 30px/1.1 var(--f-serif);color:var(--cream);text-shadow:0 2px 6px rgba(0,0,0,.5)}
 .billWrap{container-type:inline-size;max-width:440px;margin:0 auto}
-.bill{position:relative;aspect-ratio:639/700;background:url(art/page/bill.webp) center/100% 100% no-repeat;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
-.bpaper{position:absolute;left:49.4%;top:37.8%;width:32.5%;height:58%;padding:0 1.2cqw;box-sizing:border-box;translate:-50% -50%;rotate:21.5deg;display:flex;flex-direction:column;color:#33241A;overflow:hidden}
+.bill{position:relative;aspect-ratio:639/700;background:url(art/page/bill2.webp) center/100% 100% no-repeat;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
+.bpaper{position:absolute;left:48%;top:38.7%;width:33%;height:63%;padding:0 1.2cqw;box-sizing:border-box;translate:-50% -50%;rotate:22deg;display:flex;flex-direction:column;color:#33241A;overflow:hidden}
 .bpaper p{margin:0}
 .bhead{font:800 4cqw/1.1 var(--f-serif);text-align:center;letter-spacing:.03em;white-space:nowrap}
 .bsub{font:600 2.2cqw/1.4 var(--f-ui);white-space:nowrap;text-align:center;color:#6B5444;border-bottom:1px dashed rgba(51,36,26,.5);padding-bottom:1.4cqw;margin-bottom:1.6cqw}
@@ -1551,7 +1551,7 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .ibtn:has(.pico){padding:0;width:44px}
 /* v15.9: pages lie on the marble counter as paper cards; small buttons in café teal */
 .v16 .modal.page .scrim{background:#E9E6E0 url(art/marble.webp) center/1024px}
-.v16 .modal.page .panel{background:#E9E6E0 url(art/marble.webp) center top/1024px;background-attachment:local}
+.v16 .modal.page .panel:not(.k-camp):not(.k-stories){background:transparent}
 .v16 .modal.page .panel.k-daily,.v16 .modal.page .panel.k-result,.v16 .modal.page .panel.k-records{background:transparent}
 .v16 .phead.pg{background:rgba(251,249,245,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid rgba(42,26,18,.1)}
 .v16 .phead.pg .x{background:#FFFDF9;box-shadow:inset 0 0 0 4px #FFFDF9,inset 0 0 0 5px #DCD5C8,0 1px 2px rgba(40,30,20,.25),0 4px 8px -4px rgba(40,30,20,.35)}
@@ -1564,6 +1564,14 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .stamp .smark.pic{color:rgba(90,70,50,.2)}
 .stamp .smark.pic i{display:block;width:76%;height:76%;background:currentColor;-webkit-mask:var(--st) center/contain no-repeat;mask:var(--st) center/contain no-repeat}
 .stamp.got .smark.pic{color:var(--red);background:rgba(200,50,43,.05)}
+/* v15.9: the bill lies on the marble with its spoon, like every other page */
+.v16 .modal.page:has(.k-result) .scrim{background:#E9E6E0 url(art/marble.webp) center/1024px}
+.v16 .modal.page:has(.k-result) .scrim::after{content:none}
+.v16 .modal.page .panel.k-result{color:var(--text)}
+.v16 .billTitle .big{color:var(--text);text-shadow:none}
+.v16 .bill{filter:drop-shadow(0 6px 8px rgba(50,40,30,.28))}
+.v16 .panel.k-result .btnInk{color:var(--text);border-color:var(--line-strong);background:rgba(255,252,246,.7)}
+.v16 .panel.k-result .onwoodp,.v16 .panel.k-result .lnk.onwood{color:var(--text)}
 </style>
 </head>
 <body>
@@ -1592,15 +1600,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1581"></script>
-<script src="ai.js?v=1581"></script>
-<script src="i18n.js?v=1581"></script>
-<script src="audio.js?v=1581"></script>
-<script src="music.js?v=1581"></script>
-<script src="fx.js?v=1581"></script>
-<script src="scan.js?v=1581"></script>
-<script src="vendor/supabase.js?v=1581" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1581"></script>
-<script src="app.js?v=1581"></script>
+<script src="engine.js?v=159"></script>
+<script src="ai.js?v=159"></script>
+<script src="i18n.js?v=159"></script>
+<script src="audio.js?v=159"></script>
+<script src="music.js?v=159"></script>
+<script src="fx.js?v=159"></script>
+<script src="scan.js?v=159"></script>
+<script src="vendor/supabase.js?v=159" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=159"></script>
+<script src="app.js?v=159"></script>
 </body>
 </html>
