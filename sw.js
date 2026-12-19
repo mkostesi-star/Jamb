@@ -1,10 +1,10 @@
 /* Keeps Yamb Café working offline and quick to open: the game opens from the copy on the phone, and a new version is
    fetched in the background (the game reloads itself on the home screen once it is in). */
-const CACHE = 'jamb-v15.7.1';
+const CACHE = 'jamb-v15.8';
 /* The game itself (code and the page): kept per version, replaced as a whole when a new version installs. */
 const CODE = [
-  './', 'index.html', 'engine.js?v=1571', 'ai.js?v=1571', 'i18n.js?v=1571', 'audio.js?v=1571', 'music.js?v=1571', 'fx.js?v=1571', 'scan.js?v=1571',
-  'vendor/supabase.js?v=1571', 'cloud.js?v=1571', 'app.js?v=1571', 'manifest.webmanifest'
+  './', 'index.html', 'engine.js?v=158', 'ai.js?v=158', 'i18n.js?v=158', 'audio.js?v=158', 'music.js?v=158', 'fx.js?v=158', 'scan.js?v=158',
+  'vendor/supabase.js?v=158', 'cloud.js?v=158', 'app.js?v=158', 'manifest.webmanifest'
 ];
 /* Pictures, fonts and sounds: they keep their names from version to version, so they stay on the phone across updates
    and an update only brings what is new (batch E, 13 Dec). A changed picture gets a new name, as before. */
@@ -21,7 +21,7 @@ const STATIC = [
   'art/page/newspaper.webp', 'art/page/bill.webp', 'art/page/stampcard.webp', 'art/page/stamp.webp', 'art/page/cork.webp', 'art/page/print.webp',
   'art/page/tape.webp', 'art/page/bell.webp', 'art/guest.svg', 'art/page/board.webp', 'art/page/chair.webp', 'audio/sfx/spin-end.mp3', 'audio/sfx/clink.mp3',
   'audio/sfx/saucer.mp3', 'audio/sfx/write.mp3', 'audio/sfx/tap.mp3', 'audio/sfx/page.mp3', 'audio/sfx/bell.mp3', 'audio/sfx/stir.mp3',
-  'audio/sfx/dishes.mp3', 'audio/sfx/cheer-short.mp3', 'audio/sfx/drop.mp3', 'audio/sfx/tick.mp3', 'audio/sfx/tock.mp3', 'audio/sfx/spin-loop.mp3'
+  'audio/sfx/dishes.mp3', 'audio/sfx/cheer-short.mp3', 'audio/sfx/drop.mp3', 'audio/sfx/tick.mp3', 'audio/sfx/tock.mp3', 'audio/sfx/spin-loop.mp3', 'audio/sfx/woodtap.mp3', 'audio/sfx/cross.mp3', 'audio/sfx/applause.mp3', 'audio/sfx/chair.mp3'
 ];
 const CDN = ['cdn.jsdelivr.net'];
 
