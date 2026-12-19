@@ -21,8 +21,8 @@ const q=new URLSearchParams(location.search),k=q.get('k')||'square',T=q.get('t')
 const e=(h)=>h.replace(/</g,'&lt;');
 document.body.className=k==='story'?'st':'sq';
 if(k==='square'){
-  document.body.insertAdjacentHTML('beforeend',`<img class="logo" src="../../art/logo-cup.webp" style="top:120px;width:380px"><h1 style="top:520px">Yamb Café</h1><p style="top:700px">${e(T)}${S?'<small>'+e(S)+'</small>':''}</p><div class="url" style="bottom:70px">yambcafe.com</div>`);
+  document.body.insertAdjacentHTML('beforeend',`<img class="logo" src="../../art/cup/1.webp" style="top:120px;width:380px"><h1 style="top:520px">Yamb Café</h1><p style="top:700px">${e(T)}${S?'<small>'+e(S)+'</small>':''}</p><div class="url" style="bottom:70px">yambcafe.com</div>`);
 }else{
-  document.body.insertAdjacentHTML('beforeend',`<img class="logo" src="../../art/logo-cup.webp" style="top:70px;width:170px"><h1 style="top:250px;font-size:96px">Yamb Café</h1><p style="top:380px">${e(T)}</p><div class="phone" style="top:520px"><img src="${P}"></div><div class="url" style="bottom:110px">yambcafe.com</div>`);
+  document.body.insertAdjacentHTML('beforeend',`<img class="logo" src="../../art/cup/1.webp" style="top:70px;width:170px"><h1 style="top:250px;font-size:96px">Yamb Café</h1><p style="top:380px">${e(T)}</p><div class="phone" style="top:520px"><img src="${P}"></div><div class="url" style="bottom:110px">yambcafe.com</div>`);
 }
 </script></body></html>
