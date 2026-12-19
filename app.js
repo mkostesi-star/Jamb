@@ -1080,12 +1080,15 @@ function rematch(){
 /* ---------- rendering helpers ---------- */
 /* every die in the game is one of the six porcelain cup-dice (art/cup), loaded up front so rolls never flash.
    The score sheet's row labels keep the small painted die faces (art/dice): at that size they read better. */
-const DICE=[0,1,2,3,4,5,6].map(v=>v?`art/${LOOK16?'cup2':'cup'}/${v}.webp`:'');
+/* v15.10: testers found the first dotted cups easier to read, so they are the dice again (big pips, seen from the side);
+   the cream cups from above (art/cup2) are kept for later. */
+const OLDCUPS=true;
+const DICE=[0,1,2,3,4,5,6].map(v=>v?`art/${LOOK16&&!OLDCUPS?'cup2':'cup'}/${v}.webp`:'');
 const FACES=[0,1,2,3,4,5,6].map(v=>v?`art/dice/${v}.webp`:'');
 /* v12.9.1: the loaded pictures are kept (a picture nobody holds can be dropped from memory by the phone, and the next
    roll then showed an empty spot until it was decoded again) and decoded before the first roll */
 const KEEP=[];
-DICE.concat(LOOK16?['art/cup2/spin.webp','art/saucer2.webp','art/marble.webp','art/pad.webp','art/mat.webp']:['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
+DICE.concat(LOOK16?[OLDCUPS?'art/cup/spin.webp':'art/cup2/spin.webp','art/saucer2.webp','art/marble.webp','art/pad.webp','art/mat.webp']:['art/tray.webp','art/saucer.webp','art/cup/spin.webp']).forEach(s=>{if(!s)return;const im=new Image();im.src=s;KEEP.push(im);if(im.decode)im.decode().catch(()=>{});});
 /* the column arrows, drawn: phones draw ↕ in their own font or as an emoji (iPhone), and the game's fonts draw them unevenly */
 const ARW=(x,down,w)=>down?`<path d="M${x} 4v16M${x-w} ${20-w}l${w} ${w} ${w} -${w}"/>`:`<path d="M${x} 20V4M${x-w} ${4+w}l${w} -${w} ${w} ${w}"/>`;
 const COLSVG={down:ARW(12,1,5),up:ARW(12,0,5),free:'<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>',
@@ -1286,7 +1289,7 @@ function campAfter(g,my){
 }
 /* the pictures on the Today's special tiles: a corner of the score sheet with one box asked about, and a story book
    with the face of the one waiting in the next chapter */
-const PZPIC=`<svg class="pzpic" viewBox="0 0 60 44" aria-hidden="true"><g fill="#FFFDF6" stroke="#B88A4A" stroke-width="1.2">${[0,1,2,3].map(r=>[0,1,2].map(c=>`<rect x="${4+c*18}" y="${3+r*10}" width="16" height="8" rx="1.5"/>`).join('')).join('')}</g><g fill="#6B4A2E" font-size="6.5" font-family="Georgia,serif" text-anchor="middle"><text x="12" y="9.6">3</text><text x="30" y="9.6">8</text><text x="12" y="19.6">12</text><text x="48" y="19.6">5</text><text x="30" y="29.6">24</text></g><rect x="40" y="23" width="16" height="8" rx="1.5" fill="#F6D9C9" stroke="#C4553A" stroke-width="1.6"/><text x="48" y="29.8" fill="#C4553A" font-size="7.5" font-weight="700" font-family="Georgia,serif" text-anchor="middle">?</text></svg>`;
+const PZPIC=`<svg class="pzpic" viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="0" width="56" height="44" rx="1" fill="#EEEADF"/><rect x="2" y="0" width="56" height="3" fill="#B76859"/><g fill="#F7F4EC" stroke="rgba(43,54,70,.28)" stroke-width="1">${[0,1,2,3].map(r=>[0,1,2].map(c=>`<rect x="${4+c*18}" y="${3+r*10}" width="16" height="8" rx="1.5"/>`).join('')).join('')}</g><g fill="#173A4A" font-size="8" font-family="Caveat,cursive" font-weight="700" text-anchor="middle"><text x="12" y="9.6">3</text><text x="30" y="9.6">8</text><text x="12" y="19.6">12</text><text x="48" y="19.6">5</text><text x="30" y="29.6">24</text></g><rect x="40" y="23" width="16" height="8" rx="1.5" fill="#F7F4EC" stroke="#B76859" stroke-width="1.6" stroke-dasharray="2 1.5"/><text x="48" y="29.8" fill="#B76859" font-size="9" font-weight="700" font-family="Caveat,cursive" text-anchor="middle">?</text></svg>`;
 function storyPic(){
   const c=CAMPS.ema,st=campState('ema'),who=c.ch[Math.min(st.ch,c.ch.length-1)].who;
   return `<span class="book" aria-hidden="true"><span class="cmini" style="--ring:${CHARS[who].ring}">${avatar(who)}</span></span>`;
@@ -1763,7 +1766,7 @@ function fitBubble(){
    Each cup gets its own face, speed, start and direction so the five never turn in step. */
 function spinHTML(i){
   const roll=G&&G.turn?G.turn.roll:0,k=(i*7919+roll*104729)%1000/1000;
-  if(!LOOK16)return `<span class="spin" style="--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+roll)%2?'reverse':'normal'}"></span>`;
+  if(!LOOK16||OLDCUPS)return `<span class="spin" style="--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+roll)%2?'reverse':'normal'}"></span>`;
   return `<span class="spin cupspin" style="--sp:${(0.24+k*0.1).toFixed(3)}s;--sdel:-${(k*0.3).toFixed(3)}s;--sdir:${(i+roll)%2?'reverse':'normal'}"></span>`;
 }
 /* The tray, seen from in front: cups still in play stand big on the table in front of it; a kept cup is put down on a
