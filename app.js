@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.8.1';
+const VERSION='v15.9';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1158,8 +1158,8 @@ const STAMP_GROUPS=[
   ['daily',['daily','streak7','daily20','streak30','dailyprof']],
   ['stories',['student','puzzle','puzzle4','campaign','campclean']]];
 const STAMPS=STAMP_GROUPS.flatMap(g=>g[1]);
-/* a short mark inside each stamp, in the sheet's serif; the painted icons come with the brand work. The four "beat"
-   stamps show the face of the one beaten. */
+/* v15.9: each stamp is a carved rubber-stamp picture (art/stamp/<id>.webp, an ink mask printed in the stamp's colour);
+   the four "beat" stamps show the face of the one beaten. STAMP_MARK stays as a text fallback. */
 const STAMP_MARK={first:'1',g10:'10',regular:'50',g100:'100',g250:'250',night:'☾',morning:'☕',
   jamb:'J',jamb1:'J¹',jamb2:'JJ',bonus:'+30',bonusall:'+30⁴',clean:'0̸',k1000:'1000',
   prof:'Pr',prof5:'Pr⁵',friends:'2+',duelwin:'⚔',online:'⇄',table:'⚂',corr:'✉',corr5:'✉⁵',
@@ -1176,7 +1176,7 @@ function giveStamp(id,g,day,quiet){
 const stampCount=(ids)=>(ids||STAMPS).filter(stampOf).length;
 function stampHTML(id){
   const d=stats.stamps&&stats.stamps[id],rot=((id.charCodeAt(0)*7+id.length*5)%9)-4,ch=stampChar(id);
-  const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark" aria-hidden="true">${esc(d?STAMP_MARK[id]:'')}</span>`;
+  const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark pic" aria-hidden="true"><i style="--st:url(art/stamp/${id}.webp)"></i></span>`;
   const name=ch?t('st.beat',{name:CHARS[ch].name}):t('st.'+id),how=ch?t('st.beat.how',{name:CHARS[ch].name}):t('st.'+id+'.how');
   return `<div class="stamp${d?' got':''}" style="--rot:${rot}deg">${mark}<b>${esc(name)}</b><small>${esc(d?dateLabel(d):how)}</small></div>`;
 }
@@ -1716,7 +1716,7 @@ function peekBarHTML(){
 function lobbyCardHTML(g){
   const host=!!(online&&online.host),sec=timerSec(g)||0;
   return `<div class="lobbycard"><h3>${esc(t('rulesLabel'))}</h3>
-    <div class="toggle"><span>${esc(rulesBrief(g.rules))}<small>${esc(lenLine(g.rules))}</small></span>${host?`<button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="editrules">${esc(t('change'))}</button>`:''}</div>
+    <div class="toggle"><span>${esc(rulesBrief(g.rules))}<small>${esc(lenLine(g.rules))}</small></span>${host?`<button type="button" class="sbtn ink" data-act="editrules">${esc(t('change'))}</button>`:''}</div>
     <h3>${esc(t('tTimer'))}</h3>
     ${host?seg('tseclobby',[[0,t('tOff')],[30,'30 s'],[60,'60 s'],[90,'90 s']],sec):`<p class="lval">${esc(sec?sec+' s':t('tOff'))}</p>`}
     <p class="fine">${esc(host?t('lobbyEdit'):t('lobbyHostSets',{name:name(0)}))}</p>${host&&acctOn()&&C&&C.available()?`<button type="button" class="btnInk frcallbtn" data-act="open" data-k="online">${esc(t('frCall'))}</button>`:''}</div>`;
@@ -2086,7 +2086,7 @@ const sw=(k,label,sub)=>`<div class="toggle"><span>${esc(label)}${sub?`<small>${
 /* about how long a game takes for one player: 13 boxes a column, some 22 seconds a turn, rounded to 5 minutes */
 const gameMin=r=>{r=E.normRules(r);return Math.max(5,Math.round(r.cols.length*13*22/60/5)*5);};
 const lenLine=r=>t('lenPer',{n:gameMin(r)});
-function rulesRow(){return `<h3>${esc(t('rulesLabel'))}</h3><div class="toggle"><span>${esc(rulesBrief(prefs.rules))}<small>${esc(lenLine(prefs.rules))}</small></span><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="editrules">${esc(t('change'))}</button></div>`;}
+function rulesRow(){return `<h3>${esc(t('rulesLabel'))}</h3><div class="toggle"><span>${esc(rulesBrief(prefs.rules))}<small>${esc(lenLine(prefs.rules))}</small></span><button type="button" class="sbtn ink" data-act="editrules">${esc(t('change'))}</button></div>`;}
 function renderModal(){
   const m=ui.modal;if(!m)return;
   const P=$('panel');let h='';
@@ -2128,7 +2128,7 @@ function renderModal(){
         ${nameField(nameVal)}
         <button type="button" class="btnRed" data-act="startduel">${esc(t('startDuel'))}</button>
         ${acctOn()?`<button type="button" class="btnInk" data-act="open" data-k="dvoboji">${esc(t('duelMine'))}${duelNews().length?` · ${duelNews().length}`:''}</button>`:''}
-        <h3>${esc(t('duelPaste'))}</h3><div class="pl"><input id="duelCode" class="linkbox" placeholder="${esc(t('duelPasteHint'))}" autocomplete="off"><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="pasteduel">${esc(t('open'))}</button></div>`;
+        <h3>${esc(t('duelPaste'))}</h3><div class="pl"><input id="duelCode" class="linkbox" placeholder="${esc(t('duelPasteHint'))}" autocomplete="off"><button type="button" class="sbtn ink" data-act="pasteduel">${esc(t('open'))}</button></div>`;
       break;
     case 'duelIn':{
       const o=m.o,rules=E.decodeRules(o.r)||prefs.rules;
@@ -2154,9 +2154,9 @@ function renderModal(){
       break;
     case 'settings':
       {const av=acctView()||stats;m.line=t('statsLine',{p:av.played||0,w:av.wins||0,b:fmt(av.best||0)});}
-      h=head(t('settings'))+(screen==='game'&&G&&G.mode==='online'&&online?`<div class="toggle"><span>${esc(t('modeOnline'))}<small>${esc(statusText())} · ${esc(online.code)}</small></span><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="open" data-k="online">${esc(t('gameBtn'))}</button></div>`:'')+`<div class="toggle"><span>${esc(t('account'))}<small>${esc(acctOn()?t('acSignedAs',{name:acctName()||(cloud.me&&cloud.me.email)||''}):t('acSignedOut'))}</small></span><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="open" data-k="account">${esc(acctOn()?t('change'):t('signIn'))}</button></div>`+
-        `<div class="toggle"><span>${esc(t('language'))}</span><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="open" data-k="lang">${esc(I.name(prefs.lang))}</button></div>`+
-        `<div class="toggle"><span>${esc(t('ntTitle'))}<small>${esc(prefs.notif?t('ntOnShort'):t('ntOffShort'))}</small></span><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="open" data-k="obavijesti">${esc(t('change'))}</button></div>`+
+      h=head(t('settings'))+(screen==='game'&&G&&G.mode==='online'&&online?`<div class="toggle"><span>${esc(t('modeOnline'))}<small>${esc(statusText())} · ${esc(online.code)}</small></span><button type="button" class="sbtn ink" data-act="open" data-k="online">${esc(t('gameBtn'))}</button></div>`:'')+`<div class="toggle"><span>${esc(t('account'))}<small>${esc(acctOn()?t('acSignedAs',{name:acctName()||(cloud.me&&cloud.me.email)||''}):t('acSignedOut'))}</small></span><button type="button" class="sbtn ink" data-act="open" data-k="account">${esc(acctOn()?t('change'):t('signIn'))}</button></div>`+
+        `<div class="toggle"><span>${esc(t('language'))}</span><button type="button" class="sbtn ink" data-act="open" data-k="lang">${esc(I.name(prefs.lang))}</button></div>`+
+        `<div class="toggle"><span>${esc(t('ntTitle'))}<small>${esc(prefs.notif?t('ntOnShort'):t('ntOffShort'))}</small></span><button type="button" class="sbtn ink" data-act="open" data-k="obavijesti">${esc(t('change'))}</button></div>`+
         `<h3>${esc(t('sSoundG'))}</h3>`+sw('sound',t('sSound'))+sw('music',t('sMusic'),t('sMusicD'))+sw('ambience',t('sAmb'),t('sAmbD'))+
         `<h3>${esc(t('sPlayG'))}</h3>`+sw('haptics',t('sHap'))+sw('shake',t('sShake'),t('sShakeD'))+sw('hints',t('sHints'),t('sHintsD'))+sw('emotes',t('sEmotes'),t('sEmotesD'))+
         (isStandalone()?'':`<button type="button" class="btnInk" data-act="install">${esc(t('installT'))}</button>`)+
@@ -2214,7 +2214,7 @@ function rulesModalHTML(){
     return `<button type="button" class="preset" data-act="preset" data-v="${p}" aria-pressed="${on}"><b>${esc(t('p_'+p))}</b><span>${esc(t('nCols',{n:r.cols.length}))} · ${esc(t('nDice',{n:r.dice}))}</span><i>${esc(lenLine(r))}</i></button>`;}).join('');
   const cols=E.COL_ORDER.map(c=>`<button type="button" class="colbtn" data-act="togcol" data-v="${c}" aria-pressed="${d.cols.includes(c)}"><b>${colIcon(c)}</b><span>${esc(colName(c))}</span></button>`).join('');
   const step=(k,label,dl)=>`<div class="stepper"><span>${esc(label)}</span><span class="sv"><button type="button" data-act="step" data-k="${k}" data-d="${-dl}" aria-label="−">−</button><output>${d[k]}</output><button type="button" data-act="step" data-k="${k}" data-d="${dl}" aria-label="+">+</button></span></div>`;
-  const sets=(prefs.sets||[]).map((s,i)=>`<div class="toggle"><span>${esc(s.name)}<small>${esc(rulesBrief(s.rules))}</small></span><span style="display:flex;gap:6px"><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="loadset" data-i="${i}">${esc(t('load'))}</button><button type="button" class="sbtn ghost" style="color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line-strong)" data-act="delset" data-i="${i}" aria-label="${esc(t('remove'))}">×</button></span></div>`).join('');
+  const sets=(prefs.sets||[]).map((s,i)=>`<div class="toggle"><span>${esc(s.name)}<small>${esc(rulesBrief(s.rules))}</small></span><span style="display:flex;gap:6px"><button type="button" class="sbtn ink" data-act="loadset" data-i="${i}">${esc(t('load'))}</button><button type="button" class="sbtn ghost" style="color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line-strong)" data-act="delset" data-i="${i}" aria-label="${esc(t('remove'))}">×</button></span></div>`).join('');
   const changed=!E.sameRules(d,cur);
   let h=head(t('modeRules'))+`<p class="fine">${esc(t('rulesNow'))} <b>${esc(rulesBrief(cur))}</b> · ${esc(lenLine(cur))}</p>
     <h3>${esc(t('presets'))}</h3><div class="presets">${presets}</div>
@@ -2231,7 +2231,7 @@ function rulesModalHTML(){
     <div class="savebar${changed?' on':''}"><button type="button" class="btnRed" data-act="saverules"${changed?'':' disabled'}>${esc(t('useRules'))}</button></div>
     <button type="button" class="btnInk" data-act="sharerules">${esc(t('shareRules'))}</button>
     <h3>${esc(t('savedSets'))}</h3>${sets||`<p class="fine">${esc(t('noSets'))}</p>`}
-    <div class="pl"><input id="setName" class="linkbox" maxlength="24" placeholder="${esc(t('setName'))}" autocomplete="off"><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="saveset">${esc(t('save'))}</button></div></div>`;
+    <div class="pl"><input id="setName" class="linkbox" maxlength="24" placeholder="${esc(t('setName'))}" autocomplete="off"><button type="button" class="sbtn ink" data-act="saveset">${esc(t('save'))}</button></div></div>`;
 }
 /* the site's own pages, in the game's language where they exist */
 function siteLinks(){
@@ -2967,7 +2967,7 @@ function onlineModalHTML(m){
   if(!hasPeer())h+=`<p class="err">${esc(t('onNoLib'))}</p>`;
   h+=`<p>${esc(t('onlineIntro'))}</p>${nameField(nameVal)}`;
   if(!m.joinOnly)h+=`<h3>${esc(t('tTimer'))}</h3>`+seg('tsecon',[[0,t('tOff')],[30,'30 s'],[60,'60 s'],[90,'90 s']],prefs.onlineTimer==null?60:prefs.onlineTimer)+rulesRow()+`<button type="button" class="btnRed" data-act="host">${esc(t('startOnline'))}</button><h3>${esc(t('orJoin'))}</h3>`;
-  h+=`<div class="pl"><input id="joinCode" class="linkbox" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${esc(t('codeLabel'))}" value="${esc(m.code||'')}" style="font:700 22px var(--f-ui);letter-spacing:.2em;text-transform:uppercase"><button type="button" class="sbtn" style="background:var(--text);color:var(--slip)" data-act="join">${esc(t('joinBtn'))}</button></div>`;
+  h+=`<div class="pl"><input id="joinCode" class="linkbox" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${esc(t('codeLabel'))}" value="${esc(m.code||'')}" style="font:700 22px var(--f-ui);letter-spacing:.2em;text-transform:uppercase"><button type="button" class="sbtn ink" data-act="join">${esc(t('joinBtn'))}</button></div>`;
   return h;
 }
 
