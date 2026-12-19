@@ -19,3 +19,11 @@ music/*.mp3, from Pixabay Music (pixabay.com), under the Pixabay Content License
 
 All other sounds, and the fallback waltz "Table by the window" that plays when the tracks can't load,
 are synthesized in the browser by audio.js and music.js, written for Jamb.
+
+sfx/chair.mp3, sfx/woodtap.mp3, sfx/applause.mp3, sfx/cross.mp3 (added 19 Dec 2026, v15.8), from Pixabay (pixabay.com),
+under the Pixabay Content License (free to use in the app, no credit required, not to be sold or handed out on their own):
+  chair.mp3     "Pushing chair" by freesound_community (Pixabay 96107), a new game starts
+  woodtap.mp3   "UI click wooden" by chisper (Pixabay 634791), button taps
+  applause.mp3  "Small applause" by freesound_community (Pixabay 6695), a won game
+  cross.mp3     "Pencil scribbles" by freesound_community (Pixabay 100753), a zero crossed out
+  Edited for Jamb: cut to one gesture, faded, levelled, mono 96 kbps MP3.

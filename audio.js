@@ -75,10 +75,10 @@ function rattleBurst(len){
 const SFX={};
 /* Café sounds from Pixabay and CC0 Freesound recordings, cut, levelled and shortened (audio/sfx). Each has its own level;
    until a file has loaded (or if it cannot), the synthesized sound below stands in. */
-const SFX_GAIN={clink:.5,saucer:.55,write:.26,tap:.2,page:.42,bell:.28,stir:.42,dishes:.26,cheer:.3,'cheer-short':.3,drop:.3,tick:.3,tock:.3,cash:.45};
+const SFX_GAIN={clink:.5,saucer:.55,write:.26,tap:.2,page:.42,bell:.28,stir:.42,dishes:.26,cheer:.3,'cheer-short':.3,drop:.3,tick:.3,tock:.3,cash:.45,woodtap:.22,cross:.34,applause:.3,chair:.26};
 function loadSfx(){
   if(SFX.started||!ctx)return;SFX.started=true;
-  ['spin-loop','spin-end','clink','saucer','write','tap','page','bell','stir','dishes','cheer','cheer-short','drop','tick','tock','cash'].forEach(n=>{
+  ['spin-loop','spin-end','clink','saucer','write','tap','page','bell','stir','dishes','cheer','cheer-short','drop','tick','tock','cash','woodtap','cross','applause','chair'].forEach(n=>{
     fetch('audio/sfx/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
       .then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).then(buf=>{SFX[n]=buf;}).catch(()=>{});
   });
@@ -141,7 +141,7 @@ function land(n,step){
 function press(){
   haptic(6);
   if(!ready())return;
-  if(sfx('tap',{rate:rnd(0.95,1.08)}))return;
+  if(sfx('woodtap',{rate:rnd(0.95,1.08)})||sfx('tap',{rate:rnd(0.95,1.08)}))return;
   const t=ctx.currentTime;
   knock(t,rnd(620,700),380,0.06,0.11);
   burst(t,{freq:1800,q:1.4,dur:0.012,gain:0.05});
@@ -170,7 +170,7 @@ function tick(){if(!ready())return;if(sfx((tocks++)%2?'tock':'tick'))return;cons
 function hold(on){haptic(8);if(!ready())return;if(on===false?sfx('clink',{rate:rnd(1.18,1.3),gain:0.5}):sfx('saucer',{rate:rnd(0.96,1.06)}))return;burst(ctx.currentTime,{freq:1900,q:2,dur:0.02,gain:0.22});}
 /* A reaction sticker arriving: a soft two-note pop. */
 function pop(){if(!ready())return;if(sfx('drop',{rate:rnd(0.94,1.1)}))return;const t=ctx.currentTime;knock(t,520,760,0.09,0.11);ping(t+0.07,1040,0.16,0.035);}
-function tap(){if(!ready())return;if(sfx('tap',{rate:rnd(1.15,1.28),gain:0.6}))return;burst(ctx.currentTime,{freq:2600,q:1.5,dur:0.015,gain:0.12});}
+function tap(){if(!ready())return;if(sfx('woodtap',{rate:rnd(1.1,1.22),gain:0.6})||sfx('tap',{rate:rnd(1.15,1.28),gain:0.6}))return;burst(ctx.currentTime,{freq:2600,q:1.5,dur:0.015,gain:0.12});}
 /* A ballpoint pen writing a number. */
 function write(){
   haptic(10);
@@ -188,7 +188,7 @@ function write(){
 function zero(){
   haptic([20,30,20]);
   if(!ready())return;
-  if(sfx('dishes',{rate:rnd(0.95,1.05)}))return;
+  if(sfx('cross',{rate:rnd(0.95,1.05)})||sfx('dishes',{rate:rnd(0.95,1.05)}))return;
   const t0=ctx.currentTime;
   for(let i=0;i<26;i++)burst(t0+rnd(0,0.5),{freq:rnd(1200,6500),q:0.8,dur:0.025,gain:rnd(0.08,0.25)});
 }
@@ -207,7 +207,7 @@ function jamb(){
 }
 function win(){
   if(!ready())return;
-  if(sfx('cheer'))return;const t=ctx.currentTime;
+  if(sfx('applause')||sfx('cheer'))return;const t=ctx.currentTime;
   [392,523.25,659.25,783.99].forEach((f,i)=>ping(t+i*0.12,f,0.8,0.1,'triangle'));
   [523.25,659.25,783.99,1046.5].forEach(f=>ping(t+0.55,f,1.4,0.05,'triangle'));
   for(let i=0;i<40;i++)burst(t+0.5+rnd(0,1.1),{freq:rnd(1500,4000),q:1.2,dur:0.02,gain:rnd(0.02,0.06)});
@@ -322,9 +322,14 @@ function motionStop(){
 }
 
 /* the hint: a teaspoon stirring; the day's high score beaten: the till */
+/* v15.8 (rebrand step 5): a lost game, a stamp on the bill, a story chapter done, a chair pulled up for a new game */
+function lose(){haptic(10);if(!ready())return;sfx('saucer',{rate:0.78,gain:0.8});sfx('clink',{rate:0.72,gain:0.25,delay:0.32});}
+function stamp(){haptic([25]);if(!ready())return;const t=ctx.currentTime;knock(t,150,70,0.12,0.32);burst(t,{freq:420,q:0.9,dur:0.05,gain:0.16});sfx('drop',{rate:0.55,gain:0.6});}
+function chapter(){if(!ready())return;sfx('page',{rate:0.95});setTimeout(()=>sfx('bell',{gain:0.8}),380);}
+function start(){if(!ready())return;sfx('chair',{rate:rnd(0.96,1.04)});}
 function stir(){if(!ready())return;if(!sfx('stir',{rate:rnd(0.97,1.05)}))tap();}
 function cash(){haptic([15,40,25]);if(!ready())return;if(!sfx('cash'))bonus();}
 
-root.JambAudio={set,unlock,sleep,tick,pop,stir,cash,rattleStart,rattleStop,shake,spin,land,hold,tap,press,swish,turn,write,zero,bonus,jamb,win,haptic,
+root.JambAudio={lose,stamp,chapter,start,set,unlock,sleep,tick,pop,stir,cash,rattleStart,rattleStop,shake,spin,land,hold,tap,press,swish,turn,write,zero,bonus,jamb,win,haptic,
   motion:{supported:motionSupported,request:motionRequest,start:motionStart,stop:motionStop}};
 })(typeof self!=='undefined'?self:this);

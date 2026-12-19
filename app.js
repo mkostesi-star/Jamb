@@ -589,6 +589,7 @@ function finishGame(){
   if(botSeats().length){const w=st[0].i,b=isBot(w)?w:someBot(-1);if(b>=0)setTimeout(()=>say(b,b===w?'win':'lose'),900);}
   const many=G.players.length>1;
   if(me>=0&&st[0].i===me)setTimeout(()=>{A.win();if(many&&screen==='game')FX.confetti(true);},700);
+  else if(me>=0&&many)setTimeout(()=>A.lose(),700);
   if(G.mode==='daily')finishDaily();
   if(G.mode==='dailyp')finishPractice();
   /* Plus is offered once, on the bill after the 10th finished game, and never again (only while Plus is switched on) */
@@ -600,6 +601,9 @@ function finishGame(){
   if(G.mode==='duel'){if(G.duel.from)duelAnswer(G);else{const dg=G;duelPost(G).then(()=>frAfterDuel(dg));}}
   const g=G,gid=G.id;
   setTimeout(()=>{if(G===g&&G.id===gid&&G.over&&screen==='game')openModal('result');},1300);
+  /* on the bill: a finished story chapter, then a stamp thumped on */
+  if(g.campRes&&g.campRes.adv)setTimeout(()=>{if(ui.modal&&ui.modal.kind==='result')A.chapter();},1700);
+  if((g.newStamps||[]).length)setTimeout(()=>{if(ui.modal&&ui.modal.kind==='result')A.stamp();},g.campRes&&g.campRes.adv?2700:1900);
   startReview(g);
 }
 function grade(loss){return loss<0.5?'best':loss<3?'good':loss<8?'inacc':loss<20?'mistake':'blunder';}
@@ -1029,7 +1033,7 @@ function openGame(g){
   if(g.mode!=='online'&&g.mode!=='puzzle'&&!g.over&&!(g.log&&g.log.length)){const old=loadSlot(g.slot||g.mode);if(old&&old.id!==g.id&&!old.over&&progress(old)>0)countQuit(old);}
   if(g.mode==='puzzle')weekMark();else played(g);
   if(G&&G.mode==='online'&&g.mode!=='online'){destroyPeer();online=null;}
-  if(g.mode!=='online'&&g.mode!=='puzzle'&&!g.over&&!(g.log&&g.log.length))countStart(g);
+  if(g.mode!=='online'&&g.mode!=='puzzle'&&!g.over&&!(g.log&&g.log.length)){countStart(g);A.start();}
   G=g;ui.gKey=null;ui.sel=null;ui.tip=null;ui.tipText='';ui.botPick=null;ui.just=null;ui.view=null;ui.peek=null;ui.pick=-1;ui.bubble=null;
   ui.rollNext=null;ui.holdTurn=null;ui.forcing=false;ui.awayShown=false;net.away=null;if(g.mode!=='online')net.skip.clear();
   if(G.mode==='pp'&&timerSec(G)&&!G.paused&&!G.over)startClock(G);
