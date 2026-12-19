@@ -1,16 +1,16 @@
 /* Keeps Yamb Café working offline and quick to open: the game opens from the copy on the phone, and a new version is
    fetched in the background (the game reloads itself on the home screen once it is in). */
-const CACHE = 'jamb-v15.9';
+const CACHE = 'jamb-v15.10';
 /* The game itself (code and the page): kept per version, replaced as a whole when a new version installs. */
 const CODE = [
-  './', 'index.html', 'engine.js?v=159', 'ai.js?v=159', 'i18n.js?v=159', 'audio.js?v=159', 'music.js?v=159', 'fx.js?v=159', 'scan.js?v=159',
-  'vendor/supabase.js?v=159', 'cloud.js?v=159', 'app.js?v=159', 'manifest.webmanifest'
+  './', 'index.html', 'engine.js?v=1510', 'ai.js?v=1510', 'i18n.js?v=1510', 'audio.js?v=1510', 'music.js?v=1510', 'fx.js?v=1510', 'scan.js?v=1510',
+  'vendor/supabase.js?v=1510', 'cloud.js?v=1510', 'app.js?v=1510', 'manifest.webmanifest'
 ];
 /* Pictures, fonts and sounds: they keep their names from version to version, so they stay on the phone across updates
    and an update only brings what is new (batch E, 13 Dec). A changed picture gets a new name, as before. */
 const STATIC_CACHE = 'jamb-static-2';
 const STATIC = [
-  'icons/v11/icon-192.png', 'icons/v11/apple-touch-icon.png', 'icons/v11/favicon-64.png', 'art/shop/phone-768.webp', 'art/shop/wide-1376.webp',
+  'icons/v12/icon-192.png', 'icons/v12/apple-touch-icon.png', 'icons/v12/favicon-64.png', 'art/shop/phone-768.webp', 'art/shop/wide-1376.webp',
   'art/table-teal.webp', 'art/tray.webp', 'art/saucer.webp', 'art/daily-800.webp', 'fonts/caveat-latin-ext.woff2', 'fonts/caveat-latin.woff2',
   'fonts/courier-prime-latin-400.woff2', 'fonts/courier-prime-latin-700.woff2', 'fonts/courier-prime-latin-ext-400.woff2',
   'fonts/courier-prime-latin-ext-700.woff2', 'fonts/fraunces-latin-ext.woff2', 'fonts/fraunces-latin.woff2', 'fonts/instrument-sans-latin-ext.woff2',
@@ -105,7 +105,7 @@ self.addEventListener('push', e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (x) { m = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(m.title || 'Yamb Café', {
-    body: m.body || '', icon: 'icons/v11/icon-192.png', badge: 'icons/v11/badge-96.png',
+    body: m.body || '', icon: 'icons/v12/icon-192.png', badge: 'icons/v12/badge-96.png',
     tag: m.tag || 'yamb', renotify: m.tag === 'duel' || /^corr-/.test(m.tag || ''), data: { url: m.url || '/' }
   }));
 });
