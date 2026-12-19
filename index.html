@@ -123,6 +123,7 @@ button{cursor:pointer}
 .sbtn{min-height:40px;border:0;border-radius:9px;padding:0 14px;background:var(--cream);color:var(--text);font:700 14px var(--f-ui);letter-spacing:.01em}
 .sbtn.ghost{background:transparent;color:var(--cream);box-shadow:inset 0 0 0 1.5px var(--cream-line)}
 .sbtn.red{background:var(--cloth);color:#FFF7EA}
+.sbtn.ink{background:var(--text);color:var(--slip)}
 .cdisc{width:84px;height:84px;border-radius:50%;background:var(--coaster);display:grid;place-items:center;font:800 25px var(--f-serif);box-shadow:0 6px 10px -4px var(--shadow),inset 0 0 0 5px var(--coaster),inset 0 0 0 7px var(--ring,#2A1D12);color:var(--ring,#2A1D12)}
 .dots{display:flex;gap:3px}
 .dots i{width:6px;height:6px;border-radius:50%;background:rgba(246,238,220,.25)}
@@ -1548,6 +1549,17 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .ibtn .pico.lmenu{height:34px}.ibtn .pico.lmenu img{height:34px}
 .ibtn .pico.lmenu b{position:absolute;left:21%;right:21%;top:6%;height:58%;display:grid;place-items:center;font:800 9.5px/1 var(--f-ui);letter-spacing:.02em;color:#2A1D12}
 .ibtn:has(.pico){padding:0;width:44px}
+/* v15.9: pages lie on the marble counter as paper cards; small buttons in café teal */
+.v16 .modal.page .scrim{background:#E9E6E0 url(art/marble.webp) center/1024px}
+.v16 .modal.page .panel{background:#E9E6E0 url(art/marble.webp) center top/1024px;background-attachment:local}
+.v16 .modal.page .panel.k-daily,.v16 .modal.page .panel.k-result,.v16 .modal.page .panel.k-records{background:transparent}
+.v16 .phead.pg{background:rgba(251,249,245,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid rgba(42,26,18,.1)}
+.v16 .phead.pg .x{background:#FFFDF9;box-shadow:inset 0 0 0 4px #FFFDF9,inset 0 0 0 5px #DCD5C8,0 1px 2px rgba(40,30,20,.25),0 4px 8px -4px rgba(40,30,20,.35)}
+.v16 .modal.page .menu.mcard{border:0;border-radius:3px;background:#FFFCF6;box-shadow:0 1px 1px rgba(50,40,30,.14),0 14px 26px -16px rgba(50,40,30,.55)}
+.v16 .sbtn.ink,.v16 .panel .sbtn:not(.ghost):not(.red),.v16 .nudge .sbtn:not(.ghost){background:#1F4E52;color:#F6F1E6}
+.v16 .panel .sbtn.ghost,.v16 .nudge .sbtn.ghost{background:transparent;color:#1F4E52;box-shadow:inset 0 0 0 1.5px rgba(31,78,82,.55)}
+.v16 .sw[aria-checked="true"]{background:#1F4E52}
+.v16 .colbtn[aria-pressed="true"]{background:#1F4E52;border-color:#1F4E52}
 </style>
 </head>
 <body>
