@@ -1158,8 +1158,8 @@ const STAMP_GROUPS=[
   ['daily',['daily','streak7','daily20','streak30','dailyprof']],
   ['stories',['student','puzzle','puzzle4','campaign','campclean']]];
 const STAMPS=STAMP_GROUPS.flatMap(g=>g[1]);
-/* a short mark inside each stamp, in the sheet's serif; the painted icons come with the brand work. The four "beat"
-   stamps show the face of the one beaten. */
+/* v15.9: each stamp is a carved rubber-stamp picture (art/stamp/<id>.webp, an ink mask printed in the stamp's colour);
+   the four "beat" stamps show the face of the one beaten. STAMP_MARK stays as a text fallback. */
 const STAMP_MARK={first:'1',g10:'10',regular:'50',g100:'100',g250:'250',night:'☾',morning:'☕',
   jamb:'J',jamb1:'J¹',jamb2:'JJ',bonus:'+30',bonusall:'+30⁴',clean:'0̸',k1000:'1000',
   prof:'Pr',prof5:'Pr⁵',friends:'2+',duelwin:'⚔',online:'⇄',table:'⚂',corr:'✉',corr5:'✉⁵',
@@ -1176,7 +1176,7 @@ function giveStamp(id,g,day,quiet){
 const stampCount=(ids)=>(ids||STAMPS).filter(stampOf).length;
 function stampHTML(id){
   const d=stats.stamps&&stats.stamps[id],rot=((id.charCodeAt(0)*7+id.length*5)%9)-4,ch=stampChar(id);
-  const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark" aria-hidden="true">${esc(d?STAMP_MARK[id]:'')}</span>`;
+  const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark pic" aria-hidden="true"><i style="--st:url(art/stamp/${id}.webp)"></i></span>`;
   const name=ch?t('st.beat',{name:CHARS[ch].name}):t('st.'+id),how=ch?t('st.beat.how',{name:CHARS[ch].name}):t('st.'+id+'.how');
   return `<div class="stamp${d?' got':''}" style="--rot:${rot}deg">${mark}<b>${esc(name)}</b><small>${esc(d?dateLabel(d):how)}</small></div>`;
 }
