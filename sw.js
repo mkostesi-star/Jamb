@@ -1,14 +1,14 @@
 /* Keeps Yamb Café working offline and quick to open: the game opens from the copy on the phone, and a new version is
    fetched in the background (the game reloads itself on the home screen once it is in). */
-const CACHE = 'jamb-v15.10.1';
+const CACHE = 'jamb-v15.10.2';
 /* The game itself (code and the page): kept per version, replaced as a whole when a new version installs. */
 const CODE = [
-  './', 'index.html', 'engine.js?v=15101', 'ai.js?v=15101', 'i18n.js?v=15101', 'audio.js?v=15101', 'music.js?v=15101', 'fx.js?v=15101', 'scan.js?v=15101',
-  'vendor/supabase.js?v=15101', 'cloud.js?v=15101', 'app.js?v=15101', 'manifest.webmanifest'
+  './', 'index.html', 'engine.js?v=15102', 'ai.js?v=15102', 'i18n.js?v=15102', 'audio.js?v=15102', 'music.js?v=15102', 'fx.js?v=15102', 'scan.js?v=15102',
+  'vendor/supabase.js?v=15102', 'cloud.js?v=15102', 'app.js?v=15102', 'manifest.webmanifest'
 ];
 /* Pictures, fonts and sounds: they keep their names from version to version, so they stay on the phone across updates
    and an update only brings what is new (batch E, 13 Dec). A changed picture gets a new name, as before. */
-const STATIC_CACHE = 'jamb-static-2';
+const STATIC_CACHE = 'jamb-static-3';
 const STATIC = [
   'icons/v12/icon-192.png', 'icons/v12/apple-touch-icon.png', 'icons/v12/favicon-64.png', 'art/shop/phone-768.webp', 'art/shop/wide-1376.webp',
   'art/table-teal.webp', 'art/tray.webp', 'art/saucer.webp', 'art/daily-800.webp', 'fonts/caveat-latin-ext.woff2', 'fonts/caveat-latin.woff2',
