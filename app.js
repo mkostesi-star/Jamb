@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.10';
+const VERSION='v15.10.1';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1965,7 +1965,9 @@ function stabTray(){
   if(ui.trayKey!==key){ui.trayKey=key;ui.trayMax=0;}
   let h=ti.offsetHeight;
   /* alone at the table (the Daily, practice) the status line only comes back at the end, so no room is kept for it */
-  if(ti.classList.contains('bare')&&!(G&&G.players.length===1))h+=30+(parseFloat(getComputedStyle(ti).rowGap)||8);
+  /* v15.10.1: on phones the status line is a tab on the mat's edge and needs no row */
+  const tab=LOOK16&&!matchMedia('(min-width:1000px) and (min-aspect-ratio:4/3)').matches;
+  if(!tab&&ti.classList.contains('bare')&&!(G&&G.players.length===1))h+=30+(parseFloat(getComputedStyle(ti).rowGap)||8);
   if(h>ui.trayMax)ui.trayMax=h;
   ti.style.minHeight=ui.trayMax+'px';
   /* the reactions panel opens upward; with no room above its button (the waiting room on a computer) it opens downward */

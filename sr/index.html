@@ -1545,8 +1545,6 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .v16 .die:not(.held){transform:none}
 .v16 .dslot .die.tumble,.v16 .dslot .die.incup{animation:cupjig .17s ease-in-out infinite alternate}
 @keyframes cupjig{from{translate:-1px 0}to{translate:1px -1px}}
-.v16 .dslot::after{background-image:url(art/saucer2.webp);height:calc(var(--d)*.66);bottom:calc(var(--d)*-.26)}
-.v16 .drow.back .dslot::after{bottom:calc(var(--d)*-.14)}   /* the kept cup stands in the saucer's centre ring */
 /* painted button objects (art/ic-*.webp) inside the cream discs */
 .ibtn .pico{position:relative;display:grid;place-items:center;height:32px}
 .ibtn .pico img{display:block;height:32px;width:auto;max-width:none;filter:drop-shadow(0 1px 1px rgba(40,25,10,.35))}
@@ -1578,6 +1576,26 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
 .v16 .panel.k-result .onwoodp,.v16 .panel.k-result .lnk.onwood{color:var(--text)}
 /* v15.10: the Daily tile before today's roll: blank dotted cups waiting, a question mark on each */
 .tile .mdie.q{border:0;background:url(art/cup/spin.webp) 36.36% 100%/1200% auto no-repeat;color:#8C6F45;font:700 17px/1 var(--f-hand);padding-top:9px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+/* v15.10.1 phones: the kept cups stand a little behind the free ones (overlapping their row) and the Roll row is
+   lower, so the felt is about 40px shorter and the score pad above it grows */
+@media not ((min-width:1000px) and (min-aspect-ratio:4/3)){
+  .v16 .drow.back{height:calc(var(--df)*.62);padding-bottom:calc(var(--df)*.06)}
+  .v16 .glass{min-height:46px;margin-bottom:2px}
+  .v16 .tray .hint{font-size:13.5px;min-height:2.3em}
+  .v16 .tray{padding:0}
+}
+@media not ((min-width:1000px) and (min-aspect-ratio:4/3)){
+  /* the status line (undo, an announced box, reactions, players) rides on the mat's top edge as a small felt tab
+     instead of taking a row of its own */
+  .v16 .trayIn{position:relative}
+  .v16 .trayIn>.status{position:absolute;z-index:5;top:-25px;left:50%;translate:-50% 0;max-width:calc(100% - 24px);box-sizing:border-box;min-height:0;
+    padding:3px 6px 3px 12px;border-radius:999px;background:#0E4550;box-shadow:0 0 0 1.5px #6A574C,0 3px 6px rgba(0,0,0,.25);font-size:13px;gap:8px;white-space:nowrap}
+  .v16 .trayIn>.status:has(.sright:empty){padding-right:12px}
+  .v16 .trayIn>.status :is(.who,.st,.lnk,button){font-size:13px!important;line-height:1.3}
+  .v16 .trayIn>.status .rpill{font-size:11px;padding:1px 7px}
+  .v16 .trayIn>.status{top:-22px;z-index:31}
+  .v16 .tray:has(.trayIn>.status) .bubbleRow.over.intray{top:22px}
+}
 </style>
 </head>
 <body>
@@ -1606,15 +1624,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1510"></script>
-<script src="ai.js?v=1510"></script>
-<script src="i18n.js?v=1510"></script>
-<script src="audio.js?v=1510"></script>
-<script src="music.js?v=1510"></script>
-<script src="fx.js?v=1510"></script>
-<script src="scan.js?v=1510"></script>
-<script src="vendor/supabase.js?v=1510" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1510"></script>
-<script src="app.js?v=1510"></script>
+<script src="engine.js?v=15101"></script>
+<script src="ai.js?v=15101"></script>
+<script src="i18n.js?v=15101"></script>
+<script src="audio.js?v=15101"></script>
+<script src="music.js?v=15101"></script>
+<script src="fx.js?v=15101"></script>
+<script src="scan.js?v=15101"></script>
+<script src="vendor/supabase.js?v=15101" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=15101"></script>
+<script src="app.js?v=15101"></script>
 </body>
 </html>
