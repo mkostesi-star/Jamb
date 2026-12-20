@@ -3989,7 +3989,8 @@ function frRowHTML(m,f,extra){
   const tabs=(boards.ft&&boards.ft.data&&boards.ft.data.tables)||[];
   const b=(k,label,sub,id)=>`<button type="button" class="frpk" data-act="frinv" data-k="${k}" data-r="${esc(f.ref)}"${id?` data-id="${esc(id)}"`:''}><b>${esc(label)}</b><small>${esc(sub)}</small></button>`;
   const dr=stats.daily.results[dailyToday().day];
-  let g=b('game',t('frGame'),frWaiting()?t('frGameHere',{code:online.code}):t('frGameD'))+b('duel',t('frDuel'),t('frDuelD'))+b('daily',t('daily'),dr&&dr.done?t('frDailyDone',{s:fmt(dr.score)}):t('frDailyD'));
+  let g=b('game',t('frGame'),frWaiting()?t('frGameHere',{code:online.code}):t('frGameD'))+b('corr',t('corrT'),t('frCorrD'))+b('duel',t('frDuel'),t('frDuelD'))+b('daily',t('daily'),dr&&dr.done?t('frDailyDone',{s:fmt(dr.score)}):t('frDailyD'));
+  if(f.card)g+=b('card',t('pcTitle'),t('pcD'));
   if(m.pickT===f.ref)g+=tabs.map(x=>b('table',x.name,t('ftSeats',{n:x.seats}),x.id)).join('');
   else if(tabs.length===1)g+=b('table',t('ftTitle'),tabs[0].name,tabs[0].id);
   else if(tabs.length>1)g+=b('tablepick',t('ftTitle'),t('frPickTable'));
@@ -4005,6 +4006,10 @@ function frPanelHTML(m){
   if(!d)return h+`<p class="fine">${esc(boards.fr&&boards.fr.err?t('boardOff'):t('boardWait'))}</p>`;
   const iv=frOpenInvites(d);
   if(iv.length)h+=`<h3>${esc(t('frForYou'))}</h3><ul class="frlist frin">${iv.map(x=>{const [a,b]=frInvLine(x);return `<li><span class="frinT"><b>${esc(a)}</b><small>${esc(b||'')}</small></span><span class="frbtns"><button type="button" class="sbtn go" data-act="invgo" data-id="${x.id}" data-v="yes">${esc(frGoWord(x))}</button><button type="button" class="frrm" data-act="invgo" data-id="${x.id}" data-v="no" aria-label="${esc(t('frGoNo'))}">×</button></span></li>`;}).join('')}</ul>`;
+  /* v15.13: the hub holds everything with friends: correspondence games in progress come first */
+  corrLoad();
+  const cl=(boards.corr&&boards.corr.data||[]).filter(x=>x.status==='play').sort((a,b)=>(b.turn===b.me)-(a.turn===a.me));
+  if(cl.length)h+=`<h3>${esc(t('frGamesNow'))}</h3><ul class="frlist corrlist">${cl.slice(0,3).map(x=>corrRowHTML(x,m)).join('')}</ul>`+(cl.length>3?`<button type="button" class="lnk" data-act="open" data-k="corr">${esc(t('frAllCorr',{n:cl.length}))}</button>`:'');
   if(d.asks.length)h+=`<button type="button" class="frasks" data-act="open" data-k="prijatelji">${esc(t('frAsksN',{n:d.asks.length}))} · ${esc(t('frAsks'))}</button>`;
   if(d.friends.length)h+=`<ul class="frlist">${d.friends.map(f=>frRowHTML(m,f)).join('')}</ul>`;
   else h+=`<p class="fine">${esc(t('frNone'))}</p><button type="button" class="btnRed" data-act="frshare">${esc(t('frShare'))}</button>`;
@@ -4032,6 +4037,9 @@ async function frInvite(d){
     const k=online.code+':'+ref;ui.frSent=ui.frSent||{};ui.frSent[k]=1;
     frSend(ref,'game',online.code,'',rulesBrief(G.rules).split(' · ')[0]);return;
   }
+  /* v15.13: a correspondence game with this friend: the Dopisni page opens with them picked */
+  if(d.k==='corr'){closeModal();openModal('corr',{pick:[ref]});return;}
+  if(d.k==='card'){const f=(frData().friends.find(x=>x.ref===ref))||{};openCard({key:f.card,name:f.name,avatar:f.avatar});return;}
   if(d.k==='duel'){
     closeModal();startDuel(false);if(G&&G.duel){G.duel.for=[ref];saveGame(true);}
     toast(t('frDuelAfter',{name:(frData().friends.find(x=>x.ref===ref)||{}).name||t('playerAnon')}));return;
@@ -4397,7 +4405,7 @@ async function corrLoad(force){
   boards.corr={at:b?b.at:0,data:b?b.data:null,loading:true};
   try{boards.corr={at:Date.now(),data:await C.rpc('corr_list')};}
   catch(e){boards.corr={at:Date.now(),data:b?b.data:null,err:true};}
-  if(ui.modal&&ui.modal.kind==='corr')renderModal();
+  if(ui.modal&&(ui.modal.kind==='corr'||(ui.modal.kind==='frpanel'&&!frTyping())))renderModal();
 }
 async function corrNew(refs,rules){
   if(ui.corrBusy||!refs.length)return;ui.corrBusy=true;if(ui.modal&&ui.modal.kind==='corr')renderModal();

@@ -16,6 +16,16 @@ create table if not exists public.profiles (
   updated_at  timestamptz not null default now()
 );
 
+-- v15.13 player cards: every player has a card key, a short one-way code of the account id, shown on the high scores and to
+-- friends instead of the id; who sees the stats on the card is the player's choice (stats_vis: all, friends or me)
+create or replace function yamb.card_key(p uuid) returns text
+language sql immutable set search_path = '' as $$ select substr(md5('yc-card:' || p::text), 1, 12) $$;
+alter table public.profiles add column if not exists stats_vis text not null default 'friends';
+do $$ begin
+  alter table public.profiles add constraint profiles_stats_vis check (stats_vis in ('all', 'friends', 'me'));
+exception when duplicate_object then null; end $$;
+create index if not exists profiles_card_key on public.profiles (yamb.card_key(id));
+
 -- what a device had in its records before its first sign-in, kept as it was
 create table if not exists public.carried (
   user_id     uuid not null references auth.users (id) on delete cascade,
@@ -223,7 +233,7 @@ begin
     'day', p_day,
     'count', (select count(*) from public.daily_scores s where s.day = p_day),
     'top', coalesce((
-      select jsonb_agg(jsonb_build_object('rank', r.rnk, 'name', r.name, 'avatar', r.avatar, 'score', r.score,
+      select jsonb_agg(jsonb_build_object('rank', r.rnk, 'name', r.name, 'avatar', r.avatar, 'score', r.score, 'card', yamb.card_key(r.user_id),
                                           'me', coalesce(r.user_id = me, false), 'plus', coalesce(r.show_plus, true) and yamb.has_plus(r.user_id),
                                           'pin', coalesce(r.show_plus, true) and coalesce((yamb.plus_of(r.user_id) ->> 'pin')::boolean, false),
                                           'host', exists (select 1 from yamb.badges b where b.user_id = r.user_id and b.badge = 'host'))
@@ -248,7 +258,7 @@ begin
     'from', mon, 'to', mon + 6,
     'count', (select count(distinct s.user_id) from public.daily_scores s where s.day between mon and mon + 6),
     'top', coalesce((
-      select jsonb_agg(jsonb_build_object('rank', r.rnk, 'name', r.name, 'avatar', r.avatar, 'score', r.total,
+      select jsonb_agg(jsonb_build_object('rank', r.rnk, 'name', r.name, 'avatar', r.avatar, 'score', r.total, 'card', yamb.card_key(r.user_id),
                                           'days', r.days, 'me', coalesce(r.user_id = me, false), 'plus', coalesce(r.show_plus, true) and yamb.has_plus(r.user_id),
                                           'pin', coalesce(r.show_plus, true) and coalesce((yamb.plus_of(r.user_id) ->> 'pin')::boolean, false),
                                           'host', exists (select 1 from yamb.badges b where b.user_id = r.user_id and b.badge = 'host'))
@@ -278,7 +288,7 @@ begin
   return jsonb_build_object(
     'count', (select count(distinct s.user_id) from public.daily_scores s),
     'top', coalesce((
-      select jsonb_agg(jsonb_build_object('rank', r.rnk, 'name', r.name, 'avatar', r.avatar, 'score', r.score, 'day', r.day,
+      select jsonb_agg(jsonb_build_object('rank', r.rnk, 'name', r.name, 'avatar', r.avatar, 'score', r.score, 'day', r.day, 'card', yamb.card_key(r.user_id),
                                           'me', coalesce(r.user_id = me, false), 'plus', coalesce(r.show_plus, true) and yamb.has_plus(r.user_id),
                                           'pin', coalesce(r.show_plus, true) and coalesce((yamb.plus_of(r.user_id) ->> 'pin')::boolean, false),
                                           'host', exists (select 1 from yamb.badges b where b.user_id = r.user_id and b.badge = 'host'))
@@ -303,7 +313,7 @@ begin
   if me is null then raise exception 'YC_SIGNIN'; end if;
   return jsonb_build_object(
     'id', me,
-    'profile', (select jsonb_build_object('name', p.name, 'avatar', p.avatar, 'since', p.created_at, 'wall', p.wall, 'show_plus', p.show_plus)
+    'profile', (select jsonb_build_object('name', p.name, 'avatar', p.avatar, 'since', p.created_at, 'wall', p.wall, 'show_plus', p.show_plus, 'stats_vis', p.stats_vis)
                 from public.profiles p where p.id = me),
     'extras', (select p.extras from public.profiles p where p.id = me),
     'carried', coalesce((select jsonb_agg(c.stats order by c.created_at) from public.carried c where c.user_id = me), '[]'::jsonb),
@@ -1267,7 +1277,7 @@ $$;
 -- a player as a friend sees them: code, name, portrait, the Plus marks they show, and the café
 create or replace function yamb.friend_card(p_user uuid) returns jsonb
 language sql volatile security definer set search_path = '' as $$
-  select jsonb_build_object('ref', yamb.friend_ref(p_user), 'name', coalesce(nullif(p.name, ''), ''), 'avatar', p.avatar,
+  select jsonb_build_object('ref', yamb.friend_ref(p_user), 'card', yamb.card_key(p_user), 'name', coalesce(nullif(p.name, ''), ''), 'avatar', p.avatar,
            'plus', coalesce(p.show_plus, true) and yamb.has_plus(p_user),
            'pin', coalesce(p.show_plus, true) and coalesce((yamb.plus_of(p_user) ->> 'pin')::boolean, false),
            'host', exists (select 1 from yamb.badges b where b.user_id = p_user and b.badge = 'host'))
@@ -1984,3 +1994,64 @@ begin
 end $$;
 revoke all on function public.save_extras(jsonb) from public, anon;
 grant execute on function public.save_extras(jsonb) to authenticated;
+
+-- ---------------------------------------------------------------- v15.13: player cards
+-- Tapping a name opens the player's card. Anyone sees the portrait, name, since when, the stamps and the Daily (best,
+-- days, streak). The games (played, won, rules, recent Daily scores) show as the player chose: to everyone, to friends
+-- (the default) or to nobody. Friends also see the games they played together and who won them.
+create or replace function public.player_card(p_key text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid(); u uuid; pr record; fr boolean; open boolean; streak integer := 0; d date; prev date; out jsonb;
+begin
+  select p.* into pr from public.profiles p where yamb.card_key(p.id) = btrim(coalesce(p_key, '')) limit 1;
+  if pr.id is null then raise exception 'YC_NOCARD'; end if;
+  u := pr.id;
+  fr := me is not null and me <> u and exists (select 1 from yamb.friends f where f.a = me and f.b = u);
+  open := (me = u) or pr.stats_vis = 'all' or (pr.stats_vis = 'friends' and fr);
+  for d in select s.day from public.daily_scores s where s.user_id = u order by s.day desc loop
+    if prev is null then
+      if d < (now() at time zone 'utc')::date - 1 then exit; end if;
+    elsif d <> prev - 1 then exit; end if;
+    streak := streak + 1; prev := d;
+  end loop;
+  out := jsonb_build_object(
+    'name', coalesce(nullif(pr.name, ''), ''), 'avatar', pr.avatar, 'since', pr.created_at,
+    'rel', case when me = u then 'me' when fr then 'friend' else 'other' end, 'vis', pr.stats_vis, 'open', open,
+    'stamps', coalesce((select count(*) from jsonb_object_keys(case when jsonb_typeof(pr.extras -> 'st') = 'object' then pr.extras -> 'st' else '{}'::jsonb end)), 0),
+    'newest', coalesce((select jsonb_agg(k order by v desc, k) from (select e.key as k, e.value #>> '{}' as v
+                          from jsonb_each(case when jsonb_typeof(pr.extras -> 'st') = 'object' then pr.extras -> 'st' else '{}'::jsonb end) e
+                          order by 2 desc, 1 limit 3) x), '[]'::jsonb),
+    'daily', jsonb_build_object('best', (select max(s.score) from public.daily_scores s where s.user_id = u),
+                                'days', (select count(*) from public.daily_scores s where s.user_id = u), 'streak', streak));
+  if open then
+    out := out || jsonb_build_object(
+      'games', (select count(*) from public.results r where r.user_id = u and r.mine),
+      'wins', (select count(*) from public.results r where r.user_id = u and r.mine and r.won and r.players > 1),
+      'rules', coalesce((select jsonb_agg(jsonb_build_object('rules', x.rules, 'games', x.n, 'best', x.best) order by x.n desc)
+                         from (select r.rules, count(*) as n, max(r.score) as best from public.results r
+                               where r.user_id = u and r.mine and r.mode <> 'daily' group by r.rules order by count(*) desc limit 3) x), '[]'::jsonb),
+      'recent', coalesce((select jsonb_agg(jsonb_build_object('day', s.day, 'score', s.score) order by s.day desc)
+                          from (select * from public.daily_scores s where s.user_id = u order by s.day desc limit 7) s), '[]'::jsonb));
+  end if;
+  if fr then
+    out := out || jsonb_build_object('together', (
+      select jsonb_build_object('games', count(*), 'mine', count(*) filter (where a.won), 'theirs', count(*) filter (where b.won))
+      from public.results a join public.results b on b.game_id = a.game_id and b.user_id = u and b.mine
+      where a.user_id = me and a.mine and a.players > 1 and a.mode in ('online', 'corr', 'duel')));
+  end if;
+  return out;
+end $$;
+
+create or replace function public.set_stats_vis(p text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'YC_SIGNIN'; end if;
+  if p not in ('all', 'friends', 'me') then raise exception 'YC_BAD'; end if;
+  insert into public.profiles (id, stats_vis) values (me, p) on conflict (id) do update set stats_vis = excluded.stats_vis, updated_at = now();
+  return jsonb_build_object('stats_vis', p);
+end $$;
+revoke all on function public.player_card(text), public.set_stats_vis(text), yamb.card_key(uuid) from public, anon, authenticated;
+grant execute on function public.player_card(text) to anon, authenticated;
+grant execute on function public.set_stats_vis(text) to authenticated;
+notify pgrst, 'reload schema';
