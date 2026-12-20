@@ -32,7 +32,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Yamb Café", "alternateName": ["Yamb", "Jamb"], "url": "https://yambcafe.com/", "description": "Yamb (Jamb), the classic dice game: a Daily Yamb with the same dice for everyone, duels with friends, friends' tables, house rules and a real-dice score sheet.", "applicationCategory": "GameApplication", "operatingSystem": "Any (in the browser)", "inLanguage": ["en", "hr", "sr", "bs", "sl", "de"], "image": "https://yambcafe.com/icons/v12/og3-1200x630.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Ivan Kostešić"}}</script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.ico?v=11" sizes="any">
+<link rel="icon" href="favicon.ico?v=12" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/v12/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/v12/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/v12/apple-touch-icon.png">
@@ -1592,6 +1592,50 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   .v16 .trayIn>.status{top:-22px;z-index:31}
   .v16 .tray:has(.trayIn>.status) .bubbleRow.over.intray{top:22px}
 }
+/* v15.11 phones: Roll is a round button with a dice-toss sign beside the cups; the cups are a little smaller and the
+   Roll row is gone, so the felt is shorter and the score pad grows. The bell sits at the end of the hint line. */
+@media not ((min-width:1000px) and (min-aspect-ratio:4/3)){
+  .v16 .trayIn.rr{padding-left:10px;padding-right:10px}
+  .v16 .trayIn.rr .dice{--df:clamp(40px,12.4vw,54px);padding-right:70px;box-sizing:border-box}
+  .v16 .trayIn.rr .dice.six{--df:clamp(34px,10.4vw,46px)}
+  .v16 .trayIn.rr>.acts{min-height:0}
+  .v16 .trayIn.rr.noacts>.acts{display:none}
+  .v16 .trayIn.rr.selw>.hint{display:none}
+  .v16 .trayIn.rr>.acts .bigbtn{min-height:44px;margin-bottom:4px}
+  .v16 .trayIn.rr>.hint{position:relative;padding:0 42px;margin-bottom:4px}
+  .v16 .trayIn.rr>.hint .hintbtn{position:absolute;left:0;top:50%;translate:0 -50%;width:38px;min-height:38px;height:38px;margin:0;box-shadow:0 3px 0 #C9B48F}
+  .v16 .trayIn.rr>.hint .hintbtn img.bell{height:24px}
+  .v16 .tray:has(.trayIn.rr) .bubbleRow.over.intray{right:84px}
+  .v16 .glass.round{position:absolute;z-index:35;right:8px;bottom:42px;flex:none;width:64px;height:64px;min-height:0;margin:0;padding:0;border-radius:50%;
+    display:grid;place-items:center;box-shadow:0 4px 0 var(--cloth-lo),inset 0 2px 0 rgba(255,255,255,.2),0 8px 14px -4px rgba(0,0,0,.45);--tossInk:var(--cloth)}
+  .v16 .glass.round svg{width:36px;height:36px;margin-top:-8px;color:#FFF7EA}
+  .v16 .glass.round .rleft{position:absolute;bottom:9px;left:0;right:0;display:flex;justify-content:center;gap:4px}
+  .v16 .glass.round .rleft i{width:6px;height:6px;border-radius:50%;background:#FFF7EA}
+  .v16 .glass.round .rleft i.used{background:transparent;box-shadow:inset 0 0 0 1.3px rgba(255,247,234,.8)}
+  .v16 .glass.round:disabled{background:#1A5560;box-shadow:inset 0 0 0 1.5px rgba(246,238,220,.25);--tossInk:#1A5560}
+  .v16 .glass.round:disabled svg,.v16 .glass.round:disabled .rleft{opacity:.45}
+  .v16 .glass.round.pressing:not(:disabled){scale:.94}
+}
+/* v15.11: an open box stands apart from a written score: what this roll could score is in a red-brown pencil on a
+   warm wash, a written score is darker, heavier ink on bare paper */
+.v16 .paper .w{color:color-mix(in srgb,var(--ink) 80%,#0B1620)}
+.v16 .paper .cell{color:#B4492F;font-weight:600}
+.v16 .paper .cell::before{background:repeating-linear-gradient(-45deg,rgba(190,90,60,.08) 0 2px,transparent 2px 5px),rgba(214,130,96,.14)}
+.v16 .paper .cell.zero{color:rgba(150,96,80,.42)}
+.v16 .paper .cell.zero::before{background:repeating-linear-gradient(-45deg,rgba(150,110,95,.05) 0 2px,transparent 2px 5px),rgba(150,120,105,.07)}
+.v16 .paper .cell.call::before{border-color:rgba(180,73,47,.5);background:rgba(214,130,96,.10)}
+.v16 .paper .cell.sel{color:var(--ink)}
+/* v15.11: a stamp you have is a red wax seal (art/stamp/wax.webp, made by tools/wax.py) with its picture pressed into
+   the middle; one still to get stays a faint outline on the paper */
+.stamp .smark.pic i b{display:block;width:100%;height:100%;background:currentColor;-webkit-mask:var(--st) center/contain no-repeat;mask:var(--st) center/contain no-repeat}
+.stamp .smark.pic i{-webkit-mask:none;mask:none;background:none}
+.stamp.got .smark.pic,.stamp.got .smark.face{width:62px;height:62px;margin:-5px;border:0;border-radius:0;mask:none;-webkit-mask:none;rotate:-6deg;
+  background:url(art/stamp/wax.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px rgba(60,10,5,.35))}
+.rsec .stamp.got .smark{width:56px;height:56px;margin:-5px}
+.stamp.got .smark.pic i{width:56%;height:56%;color:#4A0907;filter:drop-shadow(-.8px -1px 0 rgba(255,214,196,.85)) drop-shadow(.9px 1.2px 0 rgba(40,0,0,.75))}
+.stamp.got .smark.face{overflow:visible;padding:0;display:grid;place-items:center}
+.stamp.got .smark.face .face{position:static;width:58%;height:58%;border-radius:50%;object-fit:cover;filter:sepia(.25);opacity:1;box-shadow:0 0 0 1.5px #7A1512,0 0 0 3px rgba(255,190,170,.35)}
+.stamp.got .smark.face .mono{display:none}
 </style>
 </head>
 <body>
@@ -1620,15 +1664,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=15102"></script>
-<script src="ai.js?v=15102"></script>
-<script src="i18n.js?v=15102"></script>
-<script src="audio.js?v=15102"></script>
-<script src="music.js?v=15102"></script>
-<script src="fx.js?v=15102"></script>
-<script src="scan.js?v=15102"></script>
-<script src="vendor/supabase.js?v=15102" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=15102"></script>
-<script src="app.js?v=15102"></script>
+<script src="engine.js?v=1511"></script>
+<script src="ai.js?v=1511"></script>
+<script src="i18n.js?v=1511"></script>
+<script src="audio.js?v=1511"></script>
+<script src="music.js?v=1511"></script>
+<script src="fx.js?v=1511"></script>
+<script src="scan.js?v=1511"></script>
+<script src="vendor/supabase.js?v=1511" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1511"></script>
+<script src="app.js?v=1511"></script>
 </body>
 </html>

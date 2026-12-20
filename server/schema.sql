@@ -269,6 +269,32 @@ begin
            where w.days > 0));
 end $$;
 
+-- v15.11: the all-time table: each player's best single Daily (the earliest day it was reached), the best 50, how many
+-- have ever played, and the caller's own best and place
+create or replace function public.alltime_board() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  return jsonb_build_object(
+    'count', (select count(distinct s.user_id) from public.daily_scores s),
+    'top', coalesce((
+      select jsonb_agg(jsonb_build_object('rank', r.rnk, 'name', r.name, 'avatar', r.avatar, 'score', r.score, 'day', r.day,
+                                          'me', coalesce(r.user_id = me, false), 'plus', coalesce(r.show_plus, true) and yamb.has_plus(r.user_id),
+                                          'pin', coalesce(r.show_plus, true) and coalesce((yamb.plus_of(r.user_id) ->> 'pin')::boolean, false),
+                                          'host', exists (select 1 from yamb.badges b where b.user_id = r.user_id and b.badge = 'host'))
+                       order by r.score desc, r.day, r.created_at)
+      from (select b.user_id, b.score, b.day, b.created_at, coalesce(p.name, '') as name, p.avatar, p.show_plus,
+                   rank() over (order by b.score desc) as rnk
+            from (select distinct on (s.user_id) s.user_id, s.score, s.day, s.created_at
+                  from public.daily_scores s order by s.user_id, s.score desc, s.day, s.created_at) b
+            left join public.profiles p on p.id = b.user_id
+            order by b.score desc, b.day, b.created_at
+            limit 50) r), '[]'::jsonb),
+    'me', (select jsonb_build_object('score', m.best,
+                    'rank', (select count(*) + 1 from (select max(o.score) as best from public.daily_scores o group by o.user_id) x where x.best > m.best))
+           from (select max(s.score) as best from public.daily_scores s where s.user_id = me having count(*) > 0) m));
+end $$;
+
 -- everything the game needs to show the signed-in player's own records
 create or replace function public.my_state() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -398,10 +424,10 @@ begin
   return jsonb_build_object('data', true, 'login', gone);
 end $$;
 
-revoke all on function public.daily_board(date), public.week_board(date), public.my_state(),
+revoke all on function public.daily_board(date), public.week_board(date), public.alltime_board(), public.my_state(),
   public.sync_up(text, jsonb, jsonb), public.save_profile(text, text), public.submit_daily(date, jsonb),
   public.delete_my_account() from public, anon, authenticated;
-grant execute on function public.daily_board(date), public.week_board(date) to anon, authenticated;
+grant execute on function public.daily_board(date), public.week_board(date), public.alltime_board() to anon, authenticated;
 grant execute on function public.my_state(), public.sync_up(text, jsonb, jsonb), public.save_profile(text, text),
   public.submit_daily(date, jsonb), public.delete_my_account() to authenticated;
 

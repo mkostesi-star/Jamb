@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.10.2';
+const VERSION='v15.11';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -417,7 +417,7 @@ function rollFx(idx,done){
 }
 function toggleHold(i){
   const t=G.turn;
-  if(!mayAct()||ui.rolling||G.mode==='table'||t.roll<1||t.roll>=3||!E.canRollAgain(G.rules,cur().sheet,t))return;
+  if(!mayAct()||ui.rolling||G.mode==='table'||G.over||t.roll<1)return;   /* v15.11: after the last roll the cups still move on and off the saucers, only to sort them (the result is written either way) */
   t.held[i]=!t.held[i];if(!G.guided){ui.tip=null;ui.tipText='';}ui.popDie=t.held[i]?i:-1;ui.dropDie=t.held[i]?-1:i;A.hold(t.held[i]);saveGame();render();ui.popDie=-1;ui.dropDie=-1;
 }
 function onCell(c,r){
@@ -744,7 +744,7 @@ function finishDaily(){
   stats.daily.results[d.day]={done:true,score,n:d.n,grid:qualityGrid(G.rules,G.players[0].sheet),prof:null,moves:again&&again.total===score?moves:null,at:Date.now(),seed:G.seed};
   const keys=Object.keys(stats.daily.results).sort();while(keys.length>60)delete stats.daily.results[keys.shift()];
   saveStats();clearSlot('daily');
-  delete boards['d'+d.day];delete boards['w'+d.day];sendDailies().then(acctUI);
+  delete boards['d'+d.day];delete boards['w'+d.day];delete boards['a'+d.day];sendDailies().then(acctUI);
   profPlay(G.seed,G.rules,s=>{const r=stats.daily.results[d.day];if(r){r.prof=s;if(r.score>s)giveStamp('dailyprof',G&&G.daily&&G.daily.day===d.day?G:null);saveStats();}if(ui.modal&&(ui.modal.kind==='result'||ui.modal.kind==='daily'))renderModal();if(screen==='home')renderHome();});
 }
 function profPlay(seed,rules,cb){
@@ -1107,6 +1107,8 @@ function miniFace(v){return `<img class="mini" src="${FACES[v]}" alt="" aria-hid
 /* painted café objects for the home buttons (rebrand step 4): a cap on a hook = profile, a menu stand = language, a coffee grinder = settings */
 const PICON={cap:'<span class="pico"><img src="art/ic-cap.webp" alt=""></span>',grinder:'<span class="pico"><img src="art/ic-grinder.webp" alt=""></span>'};
 const ICON={
+  /* v15.11: the round Roll button on phones: two cups' dice tumbling out, with motion lines */
+  toss:'<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 15h7M2 21h6.5M4 27h5" opacity=".75"/></g><g transform="rotate(-16 26 24)"><rect x="15.5" y="13.5" width="19" height="19" rx="4.2" fill="currentColor"/><g fill="var(--tossInk,#B5523B)"><circle cx="20.3" cy="18.3" r="1.9"/><circle cx="25" cy="23" r="1.9"/><circle cx="29.7" cy="27.7" r="1.9"/></g></g><g transform="rotate(22 17 9)"><rect x="11.2" y="3.2" width="11.6" height="11.6" rx="2.8" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="9" r="1.6" fill="currentColor"/></g></svg>',
   spark:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.5 4.6 2.4 6.6 7 7.1v.8c-4.6.5-6.5 2.5-7 7.1h-.8c-.5-4.6-2.4-6.6-7-7.1v-.8c4.6-.5 6.5-2.5 7-7.1z"/><path d="M19 15.5c.2 1.8 1 2.6 2.8 2.8v.4c-1.8.2-2.6 1-2.8 2.8h-.4c-.2-1.8-1-2.6-2.8-2.8v-.4c1.8-.2 2.6-1 2.8-2.8z"/></svg>',
   friends:'<svg class="fabico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.2-5.4 6.2-5.4s5.6 2 6.2 5.4"/><circle cx="17" cy="9.2" r="2.7"/><path d="M16.4 14.2c2.6.1 4.4 1.8 4.9 4.6"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.6 L10.2 1.7 L13.8 1.7 L14.1 4.6 L15.8 5.3 L18.0 3.5 L20.5 6.0 L18.7 8.2 L19.4 9.9 L22.3 10.2 L22.3 13.8 L19.4 14.1 L18.7 15.8 L20.5 18.0 L18.0 20.5 L15.8 18.7 L14.1 19.4 L13.8 22.3 L10.2 22.3 L9.9 19.4 L8.2 18.7 L6.0 20.5 L3.5 18.0 L5.3 15.8 L4.6 14.1 L1.7 13.8 L1.7 10.2 L4.6 9.9 L5.3 8.2 L3.5 6.0 L6.0 3.5 L8.2 5.3Z"></path><circle cx="12" cy="12" r="3.2"></circle></svg>',
@@ -1179,7 +1181,7 @@ function giveStamp(id,g,day,quiet){
 const stampCount=(ids)=>(ids||STAMPS).filter(stampOf).length;
 function stampHTML(id){
   const d=stats.stamps&&stats.stamps[id],rot=((id.charCodeAt(0)*7+id.length*5)%9)-4,ch=stampChar(id);
-  const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark pic" aria-hidden="true"><i style="--st:url(art/stamp/${id}.webp)"></i></span>`;
+  const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark pic" aria-hidden="true"><i style="--st:url(art/stamp/${id}.webp)"><b></b></i></span>`;
   const name=ch?t('st.beat',{name:CHARS[ch].name}):t('st.'+id),how=ch?t('st.beat.how',{name:CHARS[ch].name}):t('st.'+id+'.how');
   return `<div class="stamp${d?' got':''}" style="--rot:${rot}deg">${mark}<b>${esc(name)}</b><small>${esc(d?dateLabel(d):how)}</small></div>`;
 }
@@ -1824,18 +1826,20 @@ function renderTray(){
   const who=`<span class="st"><b class="who">${esc(name(c))}</b><span class="rpill">${esc(g.mode==='table'?t('tableTurn'):tn.roll?t('rollOf',{n:tn.roll}):t('toPlay'))}</span></span>`;
   const idle=label=>`<button type="button" class="glass" disabled><b>${esc(label)}</b></button>`;
   const tipOn=ui.tip&&(ui.tip.type==='hold'||ui.tip.type==='announce');
+  /* v15.11 phones: Roll is a round button beside the cups and the bell sits at the end of the hint line, so the mat loses the Roll row */
+  const rr=LOOK16&&!sideLayout()&&g.mode!=='table'&&g.mode!=='puzzle';let knob='',bell='';
   if(g.mode==='table'&&!g.over){
     const can=me&&!ui.rolling;
     dice=trayRows([],tn.dice.map((v,i)=>v?dieHTML(v,i,{table:true,can,ghost:ui.pick===i||(tipOn&&ui.tip.held[i])}):dieHTML(0,i,{unset:true,picked:ui.pick===i})));
   }else{
     const dt=ui.holdTurn&&ui.holdTurn.dice.length===tn.dice.length?ui.holdTurn:tn;   /* a newer roll is waiting its turn to be shown */
     const showIdle=dt.roll===0&&!ui.rolling;
-    const can=me&&!g.over&&!ui.rolling&&tn.roll>=1&&tn.roll<3&&E.canRollAgain(g.rules,cur().sheet,tn);
+    const can=me&&!g.over&&!ui.rolling&&tn.roll>=1;
     const rolling=i=>ui.rolling&&ui.rollIdx&&ui.rollIdx.includes(i);
     const kept=i=>dt.held[i]&&!showIdle&&!rolling(i),one=(v,i)=>dieHTML(v,i,{held:kept(i),idle:showIdle,can,tumble:rolling(i),ghost:tipOn&&ui.tip.held&&ui.tip.held[i]&&!ui.rolling});
     dice=trayRows(dt.dice.map((v,i)=>kept(i)?one(v,i):''),dt.dice.map((v,i)=>kept(i)?'':one(v,i)));
   }
-  if(g.mode==='online'&&!onlineReady()){st=`<span class="st">${esc(statusText())}</span>`;hint='&nbsp;';acts=idle(t('roll'));}
+  if(g.mode==='online'&&!onlineReady()){st=`<span class="st">${esc(statusText())}</span>`;hint='&nbsp;';if(rr)knob=`<button type="button" class="glass round" disabled aria-label="${esc(t('roll'))}">${ICON.toss}</button>`;else acts=idle(t('roll'));}
   else if(g.mode==='puzzle'&&g.pzDone){
     st=`<span class="st"><b class="who">${esc(t('pzTitle'))}</b></span>`;
     hint=esc(g.pzDone.loss?t('pzDoneOff',{n:fmt1(g.pzDone.loss)}):t('pzDoneBest'));
@@ -1895,7 +1899,11 @@ function renderTray(){
     }else{
       const pips=[0,1,2].map(k=>`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 2px;${k<tn.roll?'border:1.5px solid var(--cream);box-sizing:border-box':'background:var(--cream)'}"></i>`).join('');
       const dis=!canRoll()&&!ui.rolling;
-      acts=`<button type="button" class="glass" data-act="roll"${dis?' disabled':''}><b>${esc(tn.roll?t('rollAgain'):t('roll'))} <span aria-hidden="true">${pips}</span></b>${newPlayer()&&COARSE?`<small>${esc(prefs.shake&&A.motion.supported()?t('shakeHint'):t('holdHint'))}</small>`:''}</button>${hintBtn}`;
+      if(rr){
+        const left=[0,1,2].map(k=>`<i${k<tn.roll?' class="used"':''}></i>`).join('');
+        knob=`<button type="button" class="glass round" data-act="roll"${dis?' disabled':''} aria-label="${esc(tn.roll?t('rollAgain'):t('roll'))}">${ICON.toss}<span class="rleft" aria-hidden="true">${left}</span></button>`;
+        bell=hintBtn;acts='';
+      }else acts=`<button type="button" class="glass" data-act="roll"${dis?' disabled':''}><b>${esc(tn.roll?t('rollAgain'):t('roll'))} <span aria-hidden="true">${pips}</span></b>${newPlayer()&&COARSE?`<small>${esc(prefs.shake&&A.motion.supported()?t('shakeHint'):t('holdHint'))}</small>`:''}</button>${hintBtn}`;
     }
   }
   if(guideTip())hint='&nbsp;';/* the tip card says it; the tray line stays quiet */
@@ -1918,7 +1926,7 @@ function renderTray(){
   /* phones (13 Dec): the computer speaks from the top of the tray, so the bubble no longer covers the column names */
   const side=sideLayout()?(hasBots()?`<div class="bubbleRow fixed side" id="bubbleRow">${bubbleHTML()}</div>`:''):`<div class="bubbleRow over intray" id="bubbleRow">${bubbleTop()}</div>`;
   const before=trayPlaces();
-  $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}<p class="hint" aria-live="polite">${hint}</p><div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
+  $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}${rr?' rr':''}${rr&&!acts?' noacts':''}${rr&&ui.sel&&!ui.rolling&&acts?' selw':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}${knob}<p class="hint" aria-live="polite">${hint}${bell}</p><div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
   landKeep();cupSync();
   if(!side.includes('fixed side')&&$('bubbleRow')&&$('bubbleRow').firstChild){fitBubble();placeBubble();}
   stabTray();
@@ -3136,7 +3144,7 @@ function act(el,d){
     case 'acceptduel':{takeName();acceptDuel(ui.modal.o);break;}
     case 'shareduel':if(C)C.stats([['share','duel',1]]);shareText(G.duel.from?t('duelShareBack',{a:E.total(G.rules,G.players[0].sheet),b:G.duel.from.s}):t('duelShareText',{s:E.total(G.rules,G.players[0].sheet)}),duelLink());break;
     case 'sharedaily':if(C)C.stats([['share','daily',1]]);shareDaily(d.day);break;
-    case 'boardtab':ui.boardTab=d.v==='w'?'w':'d';renderModal();break;
+    case 'boardtab':ui.boardTab=['a','w','d'].includes(d.v)?d.v:'a';renderModal();break;
     case 'signin':case 'signout':case 'acsave':case 'acdel':case 'acdelno':case 'acdelyes':accountAct(d.act);break;
     case 'plusamt':case 'plusbuy':case 'plusWall':case 'plusShow':plusAct(d);break;
     case 'wallpin':wallPin();break;
@@ -3458,7 +3466,7 @@ async function sendDailies(){
         /* the new seed goes with the new form, so the server knows these moves were played on the secret dice */
         const b=await C.rpc('submit_daily',{p_day:day,p_moves:r.seed&&r.seed!=='daily:'+day?{v:2,moves:r.moves}:r.moves});
         if(cloud.uid!==me)return;
-        r.sent=me;saveStats();boards['d'+day]={at:Date.now(),data:b,err:false};delete boards['w'+day];ftForget();frAfterDaily(day);
+        r.sent=me;saveStats();boards['d'+day]={at:Date.now(),data:b,err:false};delete boards['w'+day];delete boards['a'+day];ftForget();frAfterDaily(day);
         /* a game just finished that takes the day's top place from someone else: the till rings */
         const top=b&&b.top||[];
         if(day===E.localDay()&&Date.now()-(r.at||0)<120000&&b.me&&b.me.rank===1&&top.length>1&&r.score>top[1].score)A.cash();
@@ -3472,7 +3480,7 @@ async function loadBoard(kind,day,force){
   if(b&&b.loading)return;
   if(b&&!force&&Date.now()-b.at<(b.err?20000:90000))return;
   boards[k]={at:b?b.at:0,data:b?b.data:null,err:false,loading:true};
-  try{const data=await C.rpc(kind==='w'?'week_board':'daily_board',{p_day:day});boards[k]={at:Date.now(),data,err:false};}
+  try{const data=kind==='a'?await C.rpc('alltime_board',{}):await C.rpc(kind==='w'?'week_board':'daily_board',{p_day:day});boards[k]={at:Date.now(),data,err:false};}
   catch(e){boards[k]={at:Date.now(),data:b?b.data:null,err:true};}
   if(ui.modal&&(ui.modal.kind==='daily'||ui.modal.kind==='result'))renderModal();
   else if(screen==='home'&&!ui.modal)renderHome();
@@ -3481,8 +3489,11 @@ const GLOGO='<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
 const gbtn=()=>`<button type="button" class="gbtn" data-act="signin"${C&&C.available()?'':' disabled'}>${GLOGO}<span>${esc(t('acGoogle'))}</span></button>`;
 /* the day's and the week's high scores, shown with the Daily's receipt */
 function boardHTML(day){
-  const tab=ui.boardTab==='w'?'w':'d',r=stats.daily.results[day];
-  let h=`<h3>${esc(t('board'))}</h3>`+seg('boardtab',[['d',t('boardToday')],['w',t('boardWeek')]],tab);
+  /* v15.11: all time first (each player's best single Daily, with its day), so a small café's table never looks empty */
+  /* until the database has the all-time table (schema not pasted yet), today's table opens instead */
+  const aErr=boards['a'+day]&&boards['a'+day].err&&!boards['a'+day].data;
+  const tab=['d','w'].includes(ui.boardTab)?ui.boardTab:(aErr&&ui.boardTab!=='a'?'d':'a'),r=stats.daily.results[day];
+  let h=`<h3>${esc(t('board'))}</h3>`+seg('boardtab',[['a',t('boardAll')],['d',t('boardToday')],['w',t('boardWeek')]],tab);
   if(!C||!C.available())return h+`<p class="fine bnote">${esc(t('boardOff'))}</p>`;
   loadBoard(tab,day);
   const b=boards[tab+day],d=b&&b.data;
@@ -3490,7 +3501,7 @@ function boardHTML(day){
   else if(!d.top||!d.top.length)h+=`<p class="fine bnote">${esc(t('boardNone'))}</p>`;
   else{
     const rows=d.top.slice(0,10),mine=d.top.find(x=>x.me);if(mine&&!rows.includes(mine))rows.push(mine);
-    h+=`<table class="scores board">${rows.map(x=>`<tr${x.me?' class="me"':''}><td class="rk">${x.rank}.</td><td>${whoBtn(x)}${tab==='w'?` <small>${esc(t('boardDays',{n:x.days}))}</small>`:''}</td><td class="n">${fmt(x.score)}</td></tr>`).join('')}</table>
+    h+=`<table class="scores board">${rows.map(x=>`<tr${x.me?' class="me"':''}><td class="rk">${x.rank}.</td><td>${whoBtn(x)}${tab==='w'?` <small>${esc(t('boardDays',{n:x.days}))}</small>`:tab==='a'&&x.day?` <small>${esc(dateLabel(x.day))}</small>`:''}</td><td class="n">${fmt(x.score)}</td></tr>`).join('')}</table>
       <p class="fine bnote">${esc(t('boardCount',{n:d.count}))}${d.me&&!rows.some(x=>x.me)?' · '+esc(t('boardPlace',{r:d.me.rank,n:d.count})):''}</p>`;
   }
   if(!acctOn())h+=`<p class="fine bnote">${esc(t('boardSignIn'))}</p>`+gbtn();

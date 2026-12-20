@@ -72,7 +72,7 @@ ${alt}
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="${up}favicon.ico?v=11" sizes="any">
+<link rel="icon" href="${up}favicon.ico?v=12" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="${up}icons/v12/favicon-32.png">
 <style>
 ${CSS}
