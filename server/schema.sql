@@ -1000,7 +1000,7 @@ begin
     'ref', (select s.ref from yamb.friend_seats s where s.table_id = t.id and s.user_id = me),
     'seats', coalesce((
       select jsonb_agg(jsonb_build_object('name', coalesce(nullif(p.name, ''), ''), 'avatar', p.avatar, 'me', s.user_id = me,
-               'today', d.score, 'week', w.total, 'days', coalesce(w.days, 0),
+               'card', yamb.card_key(s.user_id), 'today', d.score, 'week', w.total, 'days', coalesce(w.days, 0),
                'host', exists (select 1 from yamb.badges b where b.user_id = s.user_id and b.badge = 'host'),
                'plus', coalesce(p.show_plus, true) and yamb.has_plus(s.user_id),
                'pin', coalesce(p.show_plus, true) and coalesce((yamb.plus_of(s.user_id) ->> 'pin')::boolean, false))
