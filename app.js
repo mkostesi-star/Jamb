@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.11';
+const VERSION='v15.12';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -2158,7 +2158,8 @@ function renderModal(){
       break;}
     case 'online':h=onlineModalHTML(m);break;
     case 'friends':
-      h=head(t('friends'))+`<nav class="mlines" aria-label="${esc(t('friends'))}">${[['pp','modePP','modePPD'],['online','modeOnline','modeOnlineD'],['corr','corrT','corrD'],['duel','modeDuel','modeDuelD'],['table','modeTable','modeTableD']]
+      if(!lobby.ch)lobbyJoin();
+      h=head(t('friends'))+`<nav class="mlines" aria-label="${esc(t('friends'))}">${lobbyHTML()}${[['pp','modePP','modePPD'],['online','modeOnline','modeOnlineD'],['corr','corrT','corrD'],['duel','modeDuel','modeDuelD'],['table','modeTable','modeTableD']]
         .map(([k,a,b])=>k==='corr'&&corrMineN()?mline(k,t(a),t('corrYourN',{n:corrMineN()}),0,'','corrdue'):mline(k,t(a),t(b),0)).join('')}</nav>`;
       break;
     case 'rules':h=rulesModalHTML();break;
@@ -2916,16 +2917,92 @@ setInterval(()=>{
     else if(now-net.lostAt>30000&&!net.lostSaid){net.lostSaid=true;reportError('net','relay still down after 30 s on screen',(online.host?'host ':'guest ')+net.state+(navigator.onLine===false?' offline':''));}
   }else if(net.joined)net.lostAt=0;
 },5000);
-function hostGame(){
+function hostGame(rules){
   if(!hasPeer()){toast(t('onNoLib'),true);return;}
-  takeName();
+  if(!rules)takeName();
   if(G&&G.mode==='online')destroyPeer();
   const code=makeCode();
   online={code,host:true,ep:0};net.state='idle';net.refEp=0;net.refKey='';
   const sec=prefs.onlineTimer==null?60:prefs.onlineTimer;
-  const g=makeGame('online',prefs.rules,[{name:myName()||null,cid:prefs.cid,pic:publicPortrait()||null}],{code,status:'waiting',rev:1,timer:sec?{sec}:null});
+  const g=makeGame('online',rules||prefs.rules,[{name:myName()||null,cid:prefs.cid,pic:publicPortrait()||null}],{code,status:'waiting',rev:1,timer:sec?{sec}:null});
   openGame(g);saveOnline();startHost();
 }
+/* ---------- v15.12 the lobby: play with whoever is in the café ----------
+   Every phone on the home screen (and anyone waiting for a table) sits in one presence channel per version, so phones
+   that can't play together never meet. "Sit at a free table" marks the phone as waiting. Every phone works out the
+   same match: a table already being set (a host showing its code) is joined first; otherwise, once two phones wait,
+   the one that sat down first sets a Quick table and shows its code, and the others join it. The host starts the game
+   from the waiting room as usual; the table leaves the lobby once it starts or is full. */
+const LOBBY_TOPIC='yamb-lobby-'+VERSION.replace(/[^a-z0-9]/gi,'').toLowerCase();
+const lobby={ch:null,joined:false,want:0,at:0,code:'',list:[],key:''};
+function lobbyNeeded(){
+  if(lobby.want||lobby.code)return true;
+  return screen==='home'&&document.visibilityState==='visible';
+}
+function lobbyTick(){
+  if(lobby.code&&!(G&&G.mode==='online'&&online&&online.host&&G.code===lobby.code&&G.status==='waiting'&&G.players.length<MAX_PLAYERS)){lobby.code='';lobby.want=0;lobbyTrack();}
+  if(lobby.code&&G&&lobby.n!==G.players.length){lobby.n=G.players.length;lobbyTrack();}
+  if(lobbyNeeded()){if(!lobby.ch)lobbyJoin();}
+  else if(lobby.ch)lobbyLeave();
+}
+function lobbyJoin(){
+  if(!hasPeer())return;
+  const sb=relayClient();if(!sb)return;
+  lobby.key='l'+String(prefs.cid||'x').replace(/[^A-Za-z0-9]/g,'').slice(0,20)+'.'+PAGE_TAG;
+  let ch;try{ch=sb.channel(LOBBY_TOPIC,{config:{broadcast:{self:false,ack:false},presence:{key:lobby.key}}});}catch(e){return;}
+  lobby.ch=ch;lobby.joined=false;
+  ch.on('presence',{event:'sync'},()=>{if(lobby.ch===ch)lobbySync();});
+  ch.subscribe(st=>{
+    if(lobby.ch!==ch)return;
+    if(st==='SUBSCRIBED'){lobby.joined=true;lobbyTrack();lobbySync();}
+    else{lobby.joined=false;if(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT'){try{sb.removeChannel(ch);}catch(e){}if(lobby.ch===ch)lobby.ch=null;}}
+  });
+}
+function lobbyLeave(){const ch=lobby.ch;lobby.ch=null;lobby.joined=false;lobby.list=[];if(ch){try{relayClient().removeChannel(ch);}catch(e){}}}
+function lobbyTrack(){
+  if(!lobby.ch||!lobby.joined)return;
+  try{lobby.ch.track({cid:prefs.cid,v:VERSION,want:lobby.want?1:0,at:lobby.at||0,code:lobby.code||'',n:lobby.code&&G?G.players.length:0}).catch(()=>{});}catch(e){}
+}
+function lobbySync(){
+  const seen=new Map();
+  presList(lobby.ch.presenceState()).forEach(x=>{const m=x.m;if(m&&typeof m.cid==='string'&&m.v===VERSION){const o=seen.get(m.cid);if(!o||(m.want&&!o.want)||(m.code&&!o.code))seen.set(m.cid,{cid:m.cid,want:!!m.want,at:+m.at||0,code:typeof m.code==='string'&&/^[A-Z0-9]{5}$/.test(m.code)?m.code:'',n:+m.n||0});}});
+  if(!seen.has(prefs.cid))seen.set(prefs.cid,{cid:prefs.cid,want:!!lobby.want,at:lobby.at,code:lobby.code,n:0});
+  lobby.list=[...seen.values()];
+  lobbyMatch();
+  if(ui.modal&&ui.modal.kind==='friends')renderModal();
+}
+function lobbyMatch(){
+  if(!lobby.want||lobby.code||!lobby.joined)return;
+  const first=(a,b)=>a.at-b.at||(a.cid<b.cid?-1:a.cid>b.cid?1:0);
+  const table=lobby.list.filter(x=>x.cid!==prefs.cid&&x.code&&x.n<MAX_PLAYERS).sort(first)[0];
+  if(table){
+    lobby.want=0;lobbyTrack();
+    if(ui.modal)closeModal();
+    toast(t('lbFound'));joinGame(table.code);
+    return;
+  }
+  const waiting=lobby.list.filter(x=>x.want&&!x.code).sort(first);
+  if(waiting.length>=2&&waiting[0].cid===prefs.cid){
+    if(ui.modal)closeModal();
+    toast(t('lbFound'));
+    hostGame(E.presetRules('quick'));
+    if(online&&online.host){lobby.code=online.code;lobbyTrack();}else{lobby.want=0;lobbyTrack();}
+  }
+}
+function lobbySit(on){
+  lobby.want=on?1:0;lobby.at=on?Date.now():0;
+  if(on){takeName();if(!lobby.ch)lobbyJoin();}
+  lobbyTrack();lobbySync0();
+}
+function lobbySync0(){if(lobby.ch&&lobby.joined)lobbySync();else if(ui.modal&&ui.modal.kind==='friends')renderModal();}
+function lobbyHTML(){
+  const n=lobby.list.length||1,others=n-1;
+  if(!hasPeer())return '';
+  if(lobby.want)return `<div class="lobbyc wait"><b>${esc(t('lbSit'))}</b><span class="md">${esc(t('lbWait'))}</span><span class="md">${esc(t('lbHere',{n}))}</span><button type="button" class="sbtn ghost" data-act="lobbysit" data-v="0">${esc(t('lbCancel'))}</button></div>`;
+  return `<button type="button" class="mline lobbyc" data-act="lobbysit" data-v="1"><span class="ml1"><span class="mt">${esc(t('lbSit'))}</span><span class="dots" aria-hidden="true"></span><span class="pr">${ICON.chev}</span></span><span class="md">${esc(others?t('lbHere',{n}):t('lbNone'))}</span></button>`;
+}
+setInterval(lobbyTick,3000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&lobby.want&&!lobby.code){lobby.want=0;lobbyTrack();}setTimeout(lobbyTick,50);});
 function joinGame(raw){
   const code=cleanCode(raw);
   if(code.length!==5){toast(t('errCode'),true);return;}
@@ -3187,6 +3264,7 @@ function act(el,d){
       renderModal();if(screen==='home')renderHome();break;
     case 'rematch':rematch();break;
     case 'host':hostGame();break;
+    case 'lobbysit':lobbySit(d.v==='1');break;
     case 'join':joinGame($('joinCode').value);break;
     case 'share':if(C)C.stats([['share','table',1]]);shareText(G&&G.mode==='online'?t('shareInvite',{name:myName()||t('player',{n:1}),rules:rulesBrief(G.rules).split(' · ')[0],len:lenLine(G.rules)}):t('shareText'),shareUrl());break;
     case 'install':doInstall();break;
@@ -4682,5 +4760,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||ui.fresh)return;ui.fresh=true;if(screen==='home'&&!ui.modal)location.reload();});
 });
-window.__jamb={mergeExtrasForTest:r=>mergeExtras(r),writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
+window.__jamb={lobbyForTest:()=>({joined:lobby.joined,list:lobby.list.slice(),want:lobby.want,code:lobby.code}),mergeExtrasForTest:r=>mergeExtras(r),writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
 })();
