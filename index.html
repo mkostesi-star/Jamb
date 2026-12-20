@@ -1608,22 +1608,33 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   .v16 .tray:has(.trayIn>.status) .bubbleRow.over.intray{top:22px}
 }
 /* v15.11 phones: Roll is a round button with a dice-toss sign; the Roll row is gone, so the felt is shorter and the
-   score pad grows. v15.13 (Ivan's option A, the control bar): the cups stand centred on the felt and one bar runs under
-   them: the bell on the left, the hint in the middle, Baci on the right, both buttons on one centre line. When a box
-   is picked the write button takes the bar's place. */
+   score pad grows. v15.14 (Ivan, 20 Dec): a rail on the right of the felt holds the round buttons, all one size,
+   one under the other: Baci on top, the bell below. When a box is picked the same two places hold Write (the score
+   to write, with a pencil) and ×. The cups get the rest of the felt, centred, with the hint line under them. */
 @media not ((min-width:1000px) and (min-aspect-ratio:4/3)){
   .v16 .trayIn.rr{padding-left:10px;padding-right:10px}
   .v16 .trayIn.rr .dice{--df:clamp(40px,12.4vw,54px)}
   .v16 .trayIn.rr .dice.six{--df:clamp(34px,10.4vw,46px)}
   .v16 .trayIn.rr>.acts{min-height:0}
   .v16 .trayIn.rr.noacts>.acts{display:none}
-  .v16 .trayIn.rr.selw>.cbar{display:none}
   .v16 .trayIn.rr>.acts .bigbtn{min-height:48px;margin-bottom:6px}
-  .v16 .cbar{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;column-gap:8px;min-height:64px;margin:0 0 6px}
-  .v16 .cbar .cbell,.v16 .cbar .cknob{display:grid;place-items:center;height:64px}
-  .v16 .cbar .hint{min-height:0!important;margin:0;padding:0;font-size:13.5px;line-height:1.25}
-  .v16 .cbar .hintbtn{width:46px;height:46px;min-height:46px;margin:0;box-shadow:0 3px 0 #C9B48F}
-  .v16 .cbar .hintbtn img.bell{height:27px}
+  .v16 .trayIn.hasrail{display:grid;grid-template-columns:1fr 62px;grid-template-rows:auto 1fr auto;column-gap:4px;align-items:center}
+  .v16 .trayIn.hasrail>*{grid-column:1/-1}
+  .v16 .trayIn.hasrail>.clockline{grid-row:1}
+  .v16 .trayIn.hasrail>.dice{grid-column:1;grid-row:2;align-self:center;margin:0}
+  .v16 .trayIn.hasrail>.hint{grid-column:1;grid-row:3;margin:2px 0 8px;min-height:0!important;font-size:13.5px;line-height:1.25}
+  .v16 .trayIn.hasrail>.rrail{grid-column:2;grid-row:2/4;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:8px 0}
+  .v16 .trayIn.hasrail>.rrail.r3{gap:6px;padding:2px 0}
+  .v16 .rrail>*{flex:none;width:56px;height:56px;min-height:0;margin:0;padding:0;border-radius:50%}
+  .v16 .rrail.r3>*{width:46px;height:46px;font-size:17px}
+  .v16 .rrail.r3 .rbtn svg{width:12px;height:12px}
+  .v16 .rrail .rgap{visibility:hidden}
+  .v16 .rrail .glass.round svg{width:32px;height:32px;margin-top:-8px}
+  .v16 .rrail .hintbtn{display:grid;place-items:center;box-shadow:0 4px 0 #C9B48F,0 8px 14px -4px rgba(0,0,0,.45)}
+  .v16 .rrail .hintbtn img.bell{height:30px}
+  .v16 .rrail .rbtn{display:grid;place-items:center;align-content:center;gap:0;font:700 20px/1 var(--f-ui);box-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 14px -4px rgba(0,0,0,.45)}
+  .v16 .rrail .rbtn svg{width:15px;height:15px;margin-top:2px;opacity:.85}
+  .v16 .rrail .rbtn.x{font-size:28px;font-weight:400;color:#FFF7EA;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1.5px rgba(246,238,220,.4)}
   .v16 .glass.round{position:relative;flex:none;width:60px;height:60px;min-height:0;margin:0;padding:0;border-radius:50%;
     display:grid;place-items:center;box-shadow:0 4px 0 var(--cloth-lo),inset 0 2px 0 rgba(255,255,255,.2),0 8px 14px -4px rgba(0,0,0,.45);--tossInk:var(--cloth)}
   .v16 .glass.round svg{width:34px;height:34px;margin-top:-8px;color:#FFF7EA}
