@@ -33,7 +33,7 @@ class Table{
       window.JAMB_CLOUD=a.cloud;          // accounts are off in these tests unless a stand-in server is given (see cloud.js)
       if(a.skew){const D=Date.now.bind(Date);Date.now=()=>D()+a.skew;}},{port:PEERPORT,lag:o.lag||0,skew:o.skew||0,cloud:o.cloud||{url:''}});
     const pg=await ctx.newPage();pg.tag=tag;
-    pg.on('pageerror',e=>this.errs.push(tag+' PAGEERR '+e.message));
+    pg.on('pageerror',e=>{this.errs.push(tag+' PAGEERR '+(e.stack||e.message).slice(0,600));console.log('  !! PAGEERR',tag,String(e.stack||e.message).slice(0,300));});
     pg.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|WebSocket|ERR_|net::/.test(m.text()))this.errs.push(tag+' '+m.text().slice(0,200));});
     await pg.goto(URL0);await pg.waitForFunction(()=>!!window.__jamb&&!!window.supabase&&typeof window.supabase.createClient==='function');
     return pg;

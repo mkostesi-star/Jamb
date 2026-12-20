@@ -119,7 +119,22 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await shot(i,'f10_table_badges');
     await i.click('.ftboard button.who[data-f*=s]');await waitKind(i,'who');
     ok(await i.$('.whocard .pmark')===null&&await i.$('.whocard .ppin')===null&&await i.$('.whocard .plaque')!==null&&!/Plus/.test(await panel(i)),'tapping Ana opens her card: Šef sale under her portrait, no Plus and no heart');
+    await i.waitForSelector('.whocard~.pcard .pcnums',{timeout:15000}).catch(()=>{});
+    {const rel=(await sql(`select exists(select 1 from yamb.friends f join auth.users x on x.id=f.a join auth.users y on y.id=f.b where x.email='ivo@example.com' and y.email='ana@example.com') as f`))[0].f;
+     const tx=await panel(i);
+     ok(await i.$('.pcard .pcnums')!==null&&/Dnevni|Daily/i.test(tx)&&(rel?await i.$('.pcard .pcpriv')===null&&/Igre/.test(tx):true),'v15.13: Ana\'s card shows her Daily numbers and stamps'+(rel?', and her games to Ivo, a friend':''));}
     await shot(i,'f10b_card');
+    // v15.13: Ana keeps her games to herself; Ivo then sees only the Daily and stamps
+    await home(a);await a.click('[data-act=open][data-k=account]');await waitKind(a,'account');
+    await a.click('[data-act=statsvis][data-v=me]');
+    await a.waitForFunction(()=>{const s=window.__jamb.cloud.state;return s&&s.d.profile&&s.d.profile.stats_vis==='me';},null,{timeout:15000}).then(()=>ok(true,'Ana picks "Samo ja" for who sees her games'),()=>ok(false,'Ana picks "Samo ja"'));
+    ok((await sql(`select p.stats_vis from public.profiles p join auth.users u on u.id=p.id where u.email='ana@example.com'`))[0].stats_vis==='me','the database keeps Ana\'s choice');
+    await shot(a,'f10b2_privacy');
+    await i.click('#panel .x');await waitKind(i,'stol');
+    await i.evaluate(()=>{Object.keys(window.__jamb.boards).filter(k=>k.startsWith('card:')).forEach(k=>delete window.__jamb.boards[k]);});
+    await i.click('.ftboard button.who[data-f*=s]');await waitKind(i,'who');
+    await i.waitForSelector('.pcard .pcpriv',{timeout:15000}).then(()=>ok(true,'Ivo opens Ana\'s card again: her games are private now, the Daily still shows'),()=>ok(false,'Ana\'s games are private on her card'));
+    await shot(i,'f10b3_card_private');
     await i.click('#panel .x');await waitKind(i,'stol');
     // the regulars' wall is free: Ana (pinned up) takes herself off, Ivo (no Plus) pins himself up, right on the wall
     await home(a);await a.click('[data-act=open][data-k=records]');await waitKind(a,'records');await a.click('[data-act=open][data-k=wall]');await waitKind(a,'wall');

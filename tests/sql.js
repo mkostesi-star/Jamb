@@ -717,5 +717,33 @@ function professorMoves(seed){
   await denied('correspondence games cannot be read directly',ca,'select * from yamb.corr_games');
   await denied('nor their seats',ca,'select * from yamb.corr_seats');
   }
+  // ---- v15.13: player cards, by relationship and the player's choice
+  {
+  const fail=async(uid,sql,params,re)=>{let e=null;try{await S.as(uid,sql,params);}catch(x){e=x.message;}return !!(e&&re.test(e));};
+  const pa=await S.addUser('pa@example.com','Pa'),pb=await S.addUser('pb@example.com','Pb'),pc=await S.addUser('pc@example.com','Pc');
+  for(const [u,n] of [[pa,'Pavo'],[pb,'Bruna'],[pc,'Cvita']])await S.as(u,'select public.save_profile($1, $2)',[n,'r02']);
+  await S.admin(`insert into yamb.friends (a,b) values ($1,$2),($2,$1)`,[pa,pb]);
+  const td=dayStr(new Date()),yd=dayStr(new Date(Date.now()-864e5));
+  await S.admin(`insert into public.daily_scores (day,user_id,score,moves) values ($2::date,$1,210,'[]'),($3::date,$1,250,'[]')`,[pb,td,yd]);
+  const at=new Date().toISOString();
+  await S.admin(`insert into public.results (user_id,game_id,mode,rules,score,won,mine,players,finished_at) values
+    ($1,'g-shared-1','online','quick',300,true,true,2,$3),($2,'g-shared-1','online','quick',250,false,true,2,$3),
+    ($2,'g-own-1','cpu','classic',800,true,true,2,$3)`,[pa,pb,at]);
+  await S.admin(`update public.profiles set extras='{"st":{"first":"2026-12-01","jamb":"2026-12-05","night":"2026-12-03","g10":"2026-12-02"}}' where id=$1`,[pb]);
+  const key=(await S.admin('select yamb.card_key($1) as k',[pb])).rows[0].k;
+  r=await S.as(null,'select public.daily_board($1::date) as b',[td]);
+  ok(r.rows[0].b.top.some(x=>x.card===key),'the high scores carry a card key, not the account id');
+  r=await S.as(pc,'select public.player_card($1) as c',[key]);let c=r.rows[0].c;
+  ok(c.name==='Bruna'&&c.rel==='other'&&c.open===false&&c.stamps===4&&c.newest[0]==='jamb'&&c.daily.best===250&&c.daily.days===2&&c.daily.streak===2&&!('games' in c)&&!('together' in c),'a stranger sees the portrait, stamps and the Daily, not the games (default: friends)');
+  r=await S.as(pa,'select public.player_card($1) as c',[key]);c=r.rows[0].c;
+  ok(c.rel==='friend'&&c.open&&c.games===2&&c.wins===1&&c.rules.length===2&&c.recent.length===2&&c.together.games===1&&c.together.mine===1&&c.together.theirs===0,'a friend sees the games and the ones played together: '+JSON.stringify(c.together));
+  await S.as(pb,'select public.set_stats_vis($1)',['all']);
+  r=await S.as(null,'select public.player_card($1) as c',[key]);ok(r.rows[0].c.open&&r.rows[0].c.games===2,'shown to everyone when the player chooses so, signed out too');
+  await S.as(pb,'select public.set_stats_vis($1)',['me']);
+  r=await S.as(pa,'select public.player_card($1) as c',[key]);ok(!r.rows[0].c.open&&!('games' in r.rows[0].c)&&r.rows[0].c.together,'"only me" hides the games from friends too, the games together stay');
+  r=await S.as(pb,'select public.player_card($1) as c',[key]);ok(r.rows[0].c.rel==='me'&&r.rows[0].c.open,'your own card shows everything');
+  ok(await fail(pb,'select public.set_stats_vis($1)',['nobody'],/YC_BAD/),'only the three choices');
+  ok(await fail(pa,'select public.player_card($1)',['nope'],/YC_NOCARD/),'an unknown card');
+  }
   console.log(bad?`\n${bad} problem(s)`:`\nall good (${Math.round((Date.now()-t0)/1000)} s)`);process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

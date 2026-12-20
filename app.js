@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.12';
+const VERSION='v15.13';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1179,6 +1179,13 @@ function giveStamp(id,g,day,quiet){
   if(!quiet&&C)C.stats([['feat','st-'+id,1]]);
 }
 const stampCount=(ids)=>(ids||STAMPS).filter(stampOf).length;
+/* someone else's stamp on their card: always the earned look, just the seal and its name */
+function stampSeal(id,ch){
+  const rot=((id.charCodeAt(0)*7+id.length*5)%9)-4;
+  if(!ch&&!STAMPS.includes(id))return '';
+  const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark pic" aria-hidden="true"><i style="--st:url(art/stamp/${id}.webp)"><b></b></i></span>`;
+  return `<div class="stamp got" style="--rot:${rot}deg">${mark}<b>${esc(ch?t('st.beat',{name:CHARS[ch].name}):t('st.'+id))}</b></div>`;
+}
 function stampHTML(id){
   const d=stats.stamps&&stats.stamps[id],rot=((id.charCodeAt(0)*7+id.length*5)%9)-4,ch=stampChar(id);
   const mark=ch?`<span class="smark face" style="--ring:${CHARS[ch].ring}" aria-hidden="true">${avatar(ch)}</span>`:`<span class="smark pic" aria-hidden="true"><i style="--st:url(art/stamp/${id}.webp)"><b></b></i></span>`;
@@ -1606,6 +1613,7 @@ function renderHome(){
         <h2 class="sec next">${esc(t('atTable'))}</h2>
         ${(stats.played||0)<3&&!stampOf('student')?mline('guided',t('gTitle'),t('gLine'),0,'','newp'):''}
         ${mline('cpu',t('playChar'),t('cpuD'),bestOf(['cpu']),`<span class="faces" aria-hidden="true">${faces}</span>`)}
+        ${mline('match',t('mmTitle'),t('mmLine'))}
         ${mline('friends',t('friends'),corrMineN()?t('corrYourN',{n:corrMineN()}):t('friendsD'),bestOf(['pp','online','duel','table','corr']),'',corrMineN()?'corrdue':'')}
         <h2 class="sec next">${esc(t('menuSides'))}</h2>
         <div class="sides">
@@ -1863,8 +1871,10 @@ function renderTray(){
   }else if(g.mode==='online'&&g.status==='waiting'){
     st=`<span class="st">${esc(t('playersN',{n:g.players.length}))}</span>`;
     if(online.host)st+=(g.players.length<MAX_PLAYERS?`<button type="button" class="lnk" data-act="onaddbot">+ ${esc(t('addComputer'))}</button>`:'')+(botSeats().length?`<button type="button" class="lnk minus" data-act="onrmbot" aria-label="${esc(t('rmComputer'))}" title="${esc(t('rmComputer'))}">−</button>`:'');
-    if(online.host){hint=esc(t('lobbyHost'));acts=`<button type="button" class="bigbtn cream" data-act="share">${esc(t('shareLink'))}</button><button type="button" class="bigbtn go" data-act="startonline"${g.players.length<2?' disabled':''}>${esc(t('startNow'))}</button>`;}
-    else{hint=esc(t('lobbyGuest',{name:name(0)}));acts=idle(t('waitStart'));}
+    const mmh=g.mm?(g.mm.go?t('mmStartIn',{s:'\u0000'}):t('mmWaitMore')):'';
+    if(g.mm){hint=esc(mmLine(g.mm.r,g.mm.max,g.mm.t))+'<br>'+esc(mmh).replace('\u0000',`<b class="mmcd">${Math.max(0,Math.ceil((g.mm.go-Date.now())/1000))}</b>`);acts=online.host?`<button type="button" class="bigbtn go" data-act="startonline"${g.players.length<2?' disabled':''}>${esc(t('startNow'))}</button><button type="button" class="bigbtn ghost" data-act="exit">${esc(t('lbCancel'))}</button>`:`<button type="button" class="bigbtn ghost" data-act="exit">${esc(t('lbCancel'))}</button>`;}
+    else if(online.host){hint=esc(t('lobbyHost'));acts=`<button type="button" class="bigbtn cream" data-act="share">${esc(t('shareLink'))}</button><button type="button" class="bigbtn go" data-act="startonline"${g.players.length<2?' disabled':''}>${esc(t('startNow'))}</button>`;}
+    else if(!g.mm){hint=esc(t('lobbyGuest',{name:name(0)}));acts=idle(t('waitStart'));}
   }else if(othersTurn()){
     st=who+(annPill||undo);
     hint=ui.rolling?'&nbsp;':esc(isBot(c)?(tn.announced&&tn.roll===1?t('calls',{name:name(c),row:rowName(tn.announced)}):t('thinking',{name:name(c)})):t('hWaitTurn',{name:name(c)}));
@@ -1926,7 +1936,7 @@ function renderTray(){
   /* phones (13 Dec): the computer speaks from the top of the tray, so the bubble no longer covers the column names */
   const side=sideLayout()?(hasBots()?`<div class="bubbleRow fixed side" id="bubbleRow">${bubbleHTML()}</div>`:''):`<div class="bubbleRow over intray" id="bubbleRow">${bubbleTop()}</div>`;
   const before=trayPlaces();
-  $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}${rr?' rr':''}${rr&&!acts?' noacts':''}${rr&&ui.sel&&!ui.rolling&&acts?' selw':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}${knob}<p class="hint" aria-live="polite">${hint}${bell}</p><div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
+  $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}${rr?' rr':''}${rr&&!acts?' noacts':''}${rr&&ui.sel&&!ui.rolling&&acts?' selw':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}${rr?`<div class="cbar"><span class="cbell">${bell}</span><p class="hint" aria-live="polite">${hint}</p><span class="cknob">${knob}</span></div>`:`<p class="hint" aria-live="polite">${hint}</p>`}<div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
   landKeep();cupSync();
   if(!side.includes('fixed side')&&$('bubbleRow')&&$('bubbleRow').firstChild){fitBubble();placeBubble();}
   stabTray();
@@ -1934,7 +1944,7 @@ function renderTray(){
 }
 /* the lobby: who has sat down, and empty chairs for the seats still free (up to four shown) */
 function seatsHTML(g){
-  const free=Math.max(0,Math.min(MAX_PLAYERS,Math.max(4,g.players.length+1))-g.players.length);
+  const free=Math.max(0,Math.min(g.maxp||MAX_PLAYERS,Math.max(4,g.players.length+1))-g.players.length);
   const taken=g.players.map((p,i)=>{
     const ck=isBot(i)&&CHARS[p.char]?p.char:null;
     return `<span class="seat"><span class="cmini" style="--ring:${ck?CHARS[ck].ring:PCOL[i%6]}">${ck?avatar(ck):`<b>${esc(String(name(i)).slice(0,1).toUpperCase())}</b>`}</span><span class="sn">${esc(name(i))}</span></span>`;
@@ -2157,9 +2167,9 @@ function renderModal(){
       }
       break;}
     case 'online':h=onlineModalHTML(m);break;
+    case 'match':h=matchHTML(m);break;
     case 'friends':
-      if(!lobby.ch)lobbyJoin();
-      h=head(t('friends'))+`<nav class="mlines" aria-label="${esc(t('friends'))}">${lobbyHTML()}${[['pp','modePP','modePPD'],['online','modeOnline','modeOnlineD'],['corr','corrT','corrD'],['duel','modeDuel','modeDuelD'],['table','modeTable','modeTableD']]
+      h=head(t('friends'))+`<nav class="mlines" aria-label="${esc(t('friends'))}">${[['pp','modePP','modePPD'],['online','modeOnline','modeOnlineD'],['corr','corrT','corrD'],['duel','modeDuel','modeDuelD'],['table','modeTable','modeTableD']]
         .map(([k,a,b])=>k==='corr'&&corrMineN()?mline(k,t(a),t('corrYourN',{n:corrMineN()}),0,'','corrdue'):mline(k,t(a),t(b),0)).join('')}</nav>`;
       break;
     case 'rules':h=rulesModalHTML();break;
@@ -2827,7 +2837,7 @@ function onHostData(conn,d){
     const free=G.players.findIndex((p,i)=>i>0&&p.kind==='human'&&!p.cid);
     if(seat<0&&free>=0&&G.status!=='waiting'){G.players[free].cid=cid;saveGame(true);render();}
     else if(seat<0){
-      if(G.status!=='waiting'||G.players.length>=MAX_PLAYERS){sendTo(conn,{t:'full'});return;}
+      if(G.status!=='waiting'||G.players.length>=(G.maxp||MAX_PLAYERS)){sendTo(conn,{t:'full'});return;}
       G.players.push({name:nm||null,kind:'human',char:null,cid,pic,sheet:E.newSheet(G.rules)});
       saveGame(true);render();playerJoined(G.players.length-1);
     }else if((nm&&!G.players[seat].name)||(pic&&G.players[seat].pic!==pic)){if(nm&&!G.players[seat].name)G.players[seat].name=nm;if(pic)G.players[seat].pic=pic;saveGame(true);render();}
@@ -2940,7 +2950,7 @@ function lobbyNeeded(){
   return screen==='home'&&document.visibilityState==='visible';
 }
 function lobbyTick(){
-  if(lobby.code&&!(G&&G.mode==='online'&&online&&online.host&&G.code===lobby.code&&G.status==='waiting'&&G.players.length<MAX_PLAYERS)){lobby.code='';lobby.want=0;lobbyTrack();}
+  if(lobby.code&&!(G&&G.mode==='online'&&online&&online.host&&G.code===lobby.code&&G.status==='waiting'&&G.players.length<(G.maxp||MAX_PLAYERS))){lobby.code='';lobby.want=0;lobbyTrack();}
   if(lobby.code&&G&&lobby.n!==G.players.length){lobby.n=G.players.length;lobbyTrack();}
   if(lobbyNeeded()){if(!lobby.ch)lobbyJoin();}
   else if(lobby.ch)lobbyLeave();
@@ -2961,32 +2971,53 @@ function lobbyJoin(){
 function lobbyLeave(){const ch=lobby.ch;lobby.ch=null;lobby.joined=false;lobby.list=[];if(ch){try{relayClient().removeChannel(ch);}catch(e){}}}
 function lobbyTrack(){
   if(!lobby.ch||!lobby.joined)return;
-  try{lobby.ch.track({cid:prefs.cid,v:VERSION,want:lobby.want?1:0,at:lobby.at||0,code:lobby.code||'',n:lobby.code&&G?G.players.length:0}).catch(()=>{});}catch(e){}
+  const w=lobby.want?mmWish():null,st=lobby.code&&G&&G.mm?G.mm:null;
+  try{lobby.ch.track({cid:prefs.cid,v:VERSION,want:lobby.want?1:0,at:lobby.at||0,w,code:lobby.code||'',n:lobby.code&&G?G.players.length:0,s:st?{r:st.r,t:st.t,max:st.max}:null}).catch(()=>{});}catch(e){}
 }
+/* v15.13 Igraj online: each player says what they want (rules, two or more players, turn timer), and the café pairs
+   people whose wishes overlap. A wish of "any" fits everything. Everyone works out the same answer from the presence list:
+   an open table that fits is joined first; otherwise the earliest seeker who has a partner sets a table with what both
+   want, and shows it in the list for the partner (and anyone else who fits) to join. The table starts by itself 10 s
+   after the second player sits down, at once when it is full. */
+const MM_RULES=['quick','classic'];
+function mmWish(){const w=prefs.mm||{};return {r:['quick','classic','any'].includes(w.r)?w.r:'quick',p:w.p===4?4:2,t:[30,60,0].includes(w.t)?w.t:60};}
+const mmCleanW=w=>w&&typeof w==='object'?{r:['quick','classic','any'].includes(w.r)?w.r:'any',p:w.p===4?4:2,t:[30,60,0].includes(+w.t)?+w.t:0}:null;
+const mmCleanS=s=>s&&typeof s==='object'&&MM_RULES.includes(s.r)?{r:s.r,t:[30,60].includes(+s.t)?+s.t:60,max:Math.max(2,Math.min(4,+s.max||2))}:null;
+const mmFit=(a,b)=>(a.r==='any'||b.r==='any'||a.r===b.r)&&(!a.t||!b.t||a.t===b.t);
+const mmFitTable=(w,s,n)=>n<s.max&&(w.r==='any'||w.r===s.r)&&(!w.t||w.t===s.t)&&(w.p===4||s.max===2);
+const mmSetup=(a,b)=>({r:a.r!=='any'?a.r:b.r!=='any'?b.r:'quick',t:a.t||b.t||60,max:Math.min(a.p,b.p)});
 function lobbySync(){
   const seen=new Map();
-  presList(lobby.ch.presenceState()).forEach(x=>{const m=x.m;if(m&&typeof m.cid==='string'&&m.v===VERSION){const o=seen.get(m.cid);if(!o||(m.want&&!o.want)||(m.code&&!o.code))seen.set(m.cid,{cid:m.cid,want:!!m.want,at:+m.at||0,code:typeof m.code==='string'&&/^[A-Z0-9]{5}$/.test(m.code)?m.code:'',n:+m.n||0});}});
-  if(!seen.has(prefs.cid))seen.set(prefs.cid,{cid:prefs.cid,want:!!lobby.want,at:lobby.at,code:lobby.code,n:0});
+  presList(lobby.ch.presenceState()).forEach(x=>{const m=x.m;if(m&&typeof m.cid==='string'&&m.v===VERSION){const o=seen.get(m.cid);if(!o||(m.want&&!o.want)||(m.code&&!o.code)){
+    const code=typeof m.code==='string'&&/^[A-Z0-9]{5}$/.test(m.code)?m.code:'';
+    seen.set(m.cid,{cid:m.cid,want:!!m.want,at:+m.at||0,w:m.want?mmCleanW(m.w)||mmCleanW({}):null,code,n:+m.n||0,s:code?mmCleanS(m.s):null});}}});
+  if(!seen.has(prefs.cid))seen.set(prefs.cid,{cid:prefs.cid,want:!!lobby.want,at:lobby.at,w:lobby.want?mmWish():null,code:lobby.code,n:0,s:null});
   lobby.list=[...seen.values()];
   lobbyMatch();
-  if(ui.modal&&ui.modal.kind==='friends')renderModal();
+  if(ui.modal&&ui.modal.kind==='match')renderModal();
 }
 function lobbyMatch(){
   if(!lobby.want||lobby.code||!lobby.joined)return;
-  const first=(a,b)=>a.at-b.at||(a.cid<b.cid?-1:a.cid>b.cid?1:0);
-  const table=lobby.list.filter(x=>x.cid!==prefs.cid&&x.code&&x.n<MAX_PLAYERS).sort(first)[0];
+  const first=(a,b)=>a.at-b.at||(a.cid<b.cid?-1:a.cid>b.cid?1:0),me=mmWish();
+  const table=lobby.list.filter(x=>x.cid!==prefs.cid&&x.code&&x.s&&mmFitTable(me,x.s,x.n)).sort(first)[0];
   if(table){
     lobby.want=0;lobbyTrack();
     if(ui.modal)closeModal();
     toast(t('lbFound'));joinGame(table.code);
     return;
   }
-  const waiting=lobby.list.filter(x=>x.want&&!x.code).sort(first);
-  if(waiting.length>=2&&waiting[0].cid===prefs.cid){
+  const seek=lobby.list.filter(x=>x.want&&!x.code&&x.w).sort(first);
+  for(const x of seek){
+    const y=seek.find(o=>o!==x&&mmFit(x.w,o.w));
+    if(!y)continue;
+    if(x.cid!==prefs.cid)return;   /* someone earlier sets the table; it shows up in the list soon */
+    const st=mmSetup(x.w,y.w);
     if(ui.modal)closeModal();
     toast(t('lbFound'));
-    hostGame(E.presetRules('quick'));
-    if(online&&online.host){lobby.code=online.code;lobbyTrack();}else{lobby.want=0;lobbyTrack();}
+    const keep=prefs.onlineTimer;prefs.onlineTimer=st.t;hostGame(E.presetRules(st.r));prefs.onlineTimer=keep;
+    if(online&&online.host&&G){G.mm={r:st.r,t:st.t,max:st.max,go:0};G.maxp=st.max;lobby.code=online.code;lobby.want=0;saveGame(true);lobbyTrack();}
+    else{lobby.want=0;lobbyTrack();}
+    return;
   }
 }
 function lobbySit(on){
@@ -2994,13 +3025,51 @@ function lobbySit(on){
   if(on){takeName();if(!lobby.ch)lobbyJoin();}
   lobbyTrack();lobbySync0();
 }
-function lobbySync0(){if(lobby.ch&&lobby.joined)lobbySync();else if(ui.modal&&ui.modal.kind==='friends')renderModal();}
-function lobbyHTML(){
-  const n=lobby.list.length||1,others=n-1;
-  if(!hasPeer())return '';
-  if(lobby.want)return `<div class="lobbyc wait"><b>${esc(t('lbSit'))}</b><span class="md">${esc(t('lbWait'))}</span><span class="md">${esc(t('lbHere',{n}))}</span><button type="button" class="sbtn ghost" data-act="lobbysit" data-v="0">${esc(t('lbCancel'))}</button></div>`;
-  return `<button type="button" class="mline lobbyc" data-act="lobbysit" data-v="1"><span class="ml1"><span class="mt">${esc(t('lbSit'))}</span><span class="dots" aria-hidden="true"></span><span class="pr">${ICON.chev}</span></span><span class="md">${esc(others?t('lbHere',{n}):t('lbNone'))}</span></button>`;
+function lobbySync0(){if(lobby.ch&&lobby.joined)lobbySync();else if(ui.modal&&ui.modal.kind==='match')renderModal();}
+const mmRulesL=r=>r==='any'?t('mmAny'):t('p_'+r);
+const mmLine=(r,p,tm)=>[mmRulesL(r),p===4?t('mmP4'):t('mmP2'),tm?tm+' s':t('mmAnyT')].join(' · ');
+function matchHTML(m){
+  if(!lobby.ch)lobbyJoin();
+  let h=head(t('mmTitle'))+`<p class="frsub">${esc(t('mmLead'))}</p>`;
+  if(!hasPeer())return h+`<p class="fine">${esc(t('onNoLib'))}</p>`;
+  const w=mmWish(),n=lobby.list.length||1,seeking=lobby.list.filter(x=>x.want&&x.cid!==prefs.cid).length;
+  const tables=lobby.list.filter(x=>x.cid!==prefs.cid&&x.code&&x.s&&x.n<x.s.max);
+  if(lobby.want){
+    const sec=Math.max(0,Math.round((Date.now()-lobby.at)/1000)),wide=w.r==='any'&&w.p===4&&!w.t;
+    h+=`<div class="lobbyc wait mmwait"><b>${esc(t('mmSearching'))}</b><span class="md">${esc(mmLine(w.r,w.p,w.t))}</span><span class="md">${esc(t('lbHere',{n}))}${seeking?' · '+esc(t('mmSeekN',{n:seeking})):''}</span>
+      <span class="md mmsec" data-at="${lobby.at}">${esc(t('mmSec',{s:sec}))}</span></div>`;
+    if(sec>=120)h+=`<p class="fine">${esc(t('mmLong'))}</p><nav class="mlines">${mline('cpu',t('playChar'),t('mmCpu'))}</nav>`;
+    h+=(wide?'':`<button type="button" class="btnInk" data-act="mmwide">${esc(t('mmWide'))}</button>`)+`<button type="button" class="btnInk" data-act="lobbysit" data-v="0">${esc(t('lbCancel'))}</button>`;
+    return h;
+  }
+  h+=`<h3>${esc(t('mmRules'))}</h3>`+seg('mmset',[['r:quick',t('p_quick')],['r:classic',t('p_classic')],['r:any',t('mmAny')]],'r:'+w.r);
+  h+=`<h3>${esc(t('mmPlayers'))}</h3>`+seg('mmset',[['p:2',t('mmP2')],['p:4',t('mmP4')]],'p:'+w.p);
+  h+=`<h3>${esc(t('tTimer'))}</h3>`+seg('mmset',[['t:30','30 s'],['t:60','60 s'],['t:0',t('mmAnyT')]],'t:'+w.t);
+  h+=`<button type="button" class="btnRed" data-act="lobbysit" data-v="1">${esc(t('mmGo'))}</button>`;
+  h+=`<p class="fine mmhere"><i class="frdot" aria-hidden="true"></i> ${esc(n>1?t('lbHere',{n}):t('lbNone'))}${seeking?' · '+esc(t('mmSeekN',{n:seeking})):''}</p>`;
+  if(tables.length)h+=`<h3>${esc(t('mmTables'))}</h3><ul class="pcrules mmtables">${tables.map(x=>`<li><span>${esc(mmRulesL(x.s.r))} · ${x.s.t} s</span><small>${esc(t('mmSeats',{n:x.n,m:x.s.max}))}</small></li>`).join('')}</ul>`;
+  return h;
 }
+function mmSet(v){
+  const [k,x]=String(v).split(':'),w=mmWish();
+  if(k==='r')w.r=x;else if(k==='p')w.p=+x===4?4:2;else if(k==='t')w.t=+x;
+  prefs.mm=w;savePrefs();renderModal();
+}
+function mmWide(){prefs.mm={r:'any',p:4,t:0};savePrefs();lobbyTrack();lobbySync0();}
+/* the matched table's clock: the host starts it; everyone sees the seconds */
+function mmClock(){
+  if(!G||G.mode!=='online'||G.status!=='waiting'||!G.mm)return;
+  if(online&&online.host){
+    const n=G.players.length,max=G.mm.max||2,now=Date.now();let go=G.mm.go||0;
+    if(n<2)go=0;else if(!go)go=now+(n>=max?3000:10000);else if(n>=max&&go-now>3000)go=now+3000;
+    if(go!==(G.mm.go||0)){G.mm.go=go;saveGame(true);render();return;}
+    if(go&&now>=go){startOnlineGame();return;}
+  }
+  const el=document.querySelector('.mmcd');
+  if(el&&G.mm.go)el.textContent=String(Math.max(0,Math.ceil((G.mm.go-Date.now())/1000)));
+}
+setInterval(mmClock,1000);
+setInterval(()=>{const el=document.querySelector('.mmsec');if(el&&lobby.want){const s=Math.round((Date.now()-lobby.at)/1000);el.textContent=t('mmSec',{s});if(s===120)renderModal();}},1000);
 setInterval(lobbyTick,3000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&lobby.want&&!lobby.code){lobby.want=0;lobbyTrack();}setTimeout(lobbyTick,50);});
 function joinGame(raw){
@@ -3241,7 +3310,7 @@ function act(el,d){
     case 'frpick':if(ui.modal){ui.modal.pick=ui.modal.pick===d.r?null:d.r;ui.modal.pickT=null;renderModal();}break;
     case 'frinv':frInvite(d);break;
     case 'invgo':{const x=(frData()&&frData().invites||[]).find(v=>String(v.id)===String(d.id));if(x)frAnswer(d.v,x);break;}
-    case 'who':{const f=d.f||'';pushBack();openModal('who',{p:{name:d.n||'',avatar:d.a||null,plus:f.includes('p'),heart:f.includes('h'),host:f.includes('s')}});break;}
+    case 'who':{const f=d.f||'';pushBack();openModal('who',{p:{name:d.n||'',avatar:d.a||null,plus:f.includes('p'),heart:f.includes('h'),host:f.includes('s'),key:d.c||''}});break;}
     case 'fbkind':case 'fbstar':case 'fbsend':case 'fbagain':fbAct(d);break;
     case 'duelsok':duelsSeen().then(()=>{if(screen==='home')renderHome();});renderHome();break;
     case 'ntdaily':case 'nthour':case 'ntduels':case 'nttest':case 'ntduelask':notifAct(d);break;
@@ -3264,6 +3333,9 @@ function act(el,d){
       renderModal();if(screen==='home')renderHome();break;
     case 'rematch':rematch();break;
     case 'host':hostGame();break;
+    case 'statsvis':setStatsVis(d.v);break;
+    case 'mmset':mmSet(d.v);break;
+    case 'mmwide':mmWide();break;
     case 'lobbysit':lobbySit(d.v==='1');break;
     case 'join':joinGame($('joinCode').value);break;
     case 'share':if(C)C.stats([['share','table',1]]);shareText(G&&G.mode==='online'?t('shareInvite',{name:myName()||t('player',{n:1}),rules:rulesBrief(G.rules).split(' · ')[0],len:lenLine(G.rules)}):t('shareText'),shareUrl());break;
@@ -3989,7 +4061,7 @@ function frRowHTML(m,f,extra){
   const tabs=(boards.ft&&boards.ft.data&&boards.ft.data.tables)||[];
   const b=(k,label,sub,id)=>`<button type="button" class="frpk" data-act="frinv" data-k="${k}" data-r="${esc(f.ref)}"${id?` data-id="${esc(id)}"`:''}><b>${esc(label)}</b><small>${esc(sub)}</small></button>`;
   const dr=stats.daily.results[dailyToday().day];
-  let g=b('game',t('frGame'),frWaiting()?t('frGameHere',{code:online.code}):t('frGameD'))+b('duel',t('frDuel'),t('frDuelD'))+b('daily',t('daily'),dr&&dr.done?t('frDailyDone',{s:fmt(dr.score)}):t('frDailyD'));
+  let g=b('game',t('frGame'),frWaiting()?t('frGameHere',{code:online.code}):t('frGameD'))+b('corr',t('corrT'),t('frCorrD'))+b('duel',t('frDuel'),t('frDuelD'))+b('daily',t('daily'),dr&&dr.done?t('frDailyDone',{s:fmt(dr.score)}):t('frDailyD'));
   if(m.pickT===f.ref)g+=tabs.map(x=>b('table',x.name,t('ftSeats',{n:x.seats}),x.id)).join('');
   else if(tabs.length===1)g+=b('table',t('ftTitle'),tabs[0].name,tabs[0].id);
   else if(tabs.length>1)g+=b('tablepick',t('ftTitle'),t('frPickTable'));
@@ -4005,6 +4077,10 @@ function frPanelHTML(m){
   if(!d)return h+`<p class="fine">${esc(boards.fr&&boards.fr.err?t('boardOff'):t('boardWait'))}</p>`;
   const iv=frOpenInvites(d);
   if(iv.length)h+=`<h3>${esc(t('frForYou'))}</h3><ul class="frlist frin">${iv.map(x=>{const [a,b]=frInvLine(x);return `<li><span class="frinT"><b>${esc(a)}</b><small>${esc(b||'')}</small></span><span class="frbtns"><button type="button" class="sbtn go" data-act="invgo" data-id="${x.id}" data-v="yes">${esc(frGoWord(x))}</button><button type="button" class="frrm" data-act="invgo" data-id="${x.id}" data-v="no" aria-label="${esc(t('frGoNo'))}">×</button></span></li>`;}).join('')}</ul>`;
+  /* v15.13: the hub holds everything with friends: correspondence games in progress come first */
+  corrLoad();
+  const cl=(boards.corr&&boards.corr.data||[]).filter(x=>x.status==='play').sort((a,b)=>(b.turn===b.me)-(a.turn===a.me));
+  if(cl.length)h+=`<h3>${esc(t('frGamesNow'))}</h3><ul class="frlist corrlist">${cl.slice(0,3).map(x=>corrRowHTML(x,m)).join('')}</ul>`+(cl.length>3?`<button type="button" class="lnk" data-act="open" data-k="corr">${esc(t('frAllCorr',{n:cl.length}))}</button>`:'');
   if(d.asks.length)h+=`<button type="button" class="frasks" data-act="open" data-k="prijatelji">${esc(t('frAsksN',{n:d.asks.length}))} · ${esc(t('frAsks'))}</button>`;
   if(d.friends.length)h+=`<ul class="frlist">${d.friends.map(f=>frRowHTML(m,f)).join('')}</ul>`;
   else h+=`<p class="fine">${esc(t('frNone'))}</p><button type="button" class="btnRed" data-act="frshare">${esc(t('frShare'))}</button>`;
@@ -4032,6 +4108,8 @@ async function frInvite(d){
     const k=online.code+':'+ref;ui.frSent=ui.frSent||{};ui.frSent[k]=1;
     frSend(ref,'game',online.code,'',rulesBrief(G.rules).split(' · ')[0]);return;
   }
+  /* v15.13: a correspondence game with this friend: the Dopisni page opens with them picked */
+  if(d.k==='corr'){closeModal();openModal('corr',{pick:[ref]});return;}
   if(d.k==='duel'){
     closeModal();startDuel(false);if(G&&G.duel){G.duel.for=[ref];saveGame(true);}
     toast(t('frDuelAfter',{name:(frData().friends.find(x=>x.ref===ref)||{}).name||t('playerAnon')}));return;
@@ -4397,7 +4475,7 @@ async function corrLoad(force){
   boards.corr={at:b?b.at:0,data:b?b.data:null,loading:true};
   try{boards.corr={at:Date.now(),data:await C.rpc('corr_list')};}
   catch(e){boards.corr={at:Date.now(),data:b?b.data:null,err:true};}
-  if(ui.modal&&ui.modal.kind==='corr')renderModal();
+  if(ui.modal&&(ui.modal.kind==='corr'||(ui.modal.kind==='frpanel'&&!frTyping())))renderModal();
 }
 async function corrNew(refs,rules){
   if(ui.corrBusy||!refs.length)return;ui.corrBusy=true;if(ui.modal&&ui.modal.kind==='corr')renderModal();
@@ -4485,7 +4563,7 @@ function rowFace(x){
 function whoBtn(x,extra){
   const av=x.me&&myPortrait()==='photo'?'photo':(x.avatar||'');
   const f=(x.plus&&PLUS_ON?'p':'')+(x.pin&&PLUS_ON?'h':'')+(x.host?'s':'');
-  return `<button type="button" class="who" data-act="who" data-n="${esc(x.name||'')}" data-a="${esc(av)}" data-f="${f}">${rowFace(x)}<span class="wn">${esc(x.name||t('playerAnon'))}</span>${extra||''}</button>`;
+  return `<button type="button" class="who" data-act="who" data-n="${esc(x.name||'')}" data-a="${esc(av)}" data-f="${f}"${x.card?` data-c="${esc(x.card)}"`:''}>${rowFace(x)}<span class="wn">${esc(x.name||t('playerAnon'))}</span>${extra||''}</button>`;
 }
 /* the player's card: the portrait as a print, the heart and Plus on it, Šef sale under it */
 function whoHTML(m){
@@ -4493,7 +4571,39 @@ function whoHTML(m){
   const marks=[p.plus&&PLUS_ON?`<li><i class="pmark xs">Plus</i><span>Yamb Café Plus</span></li>`:'',p.heart&&PLUS_ON?`<li><i class="ppin inl" aria-hidden="true"></i><span>${esc(t('whoHeart'))}</span></li>`:'',
     p.host?`<li>${plaque(true)}<span>${esc(t('whoHost'))}</span></li>`:''].join('');
   return head(p.name||t('playerAnon'))+`<div class="whocard"><span class="print big">${portraitHTML(faceOf(p.avatar),p.name||'?','full')}${pinOnPrint(p.heart)}${plusOnPrint(p.plus)}</span>${p.host?plaque():''}
-    <b class="whoname">${esc(p.name||t('playerAnon'))}</b>${marks?`<ul class="whomarks">${marks}</ul>`:''}</div>`;
+    <b class="whoname">${esc(p.name||t('playerAnon'))}</b>${marks?`<ul class="whomarks">${marks}</ul>`:''}</div>`+cardHTML(p.key);
+}
+/* v15.13 player cards: what the server lets this player see, by the owner's privacy choice and the relationship */
+function openCard(p){pushBack();openModal('who',{p:{name:p.name||'',avatar:p.avatar||null,key:p.key||''}});}
+async function loadCard(key){
+  const k='card:'+key,b=boards[k];if(b&&(b.busy||Date.now()-b.at<60000))return;
+  boards[k]={busy:true,at:Date.now(),data:b&&b.data};
+  try{boards[k]={at:Date.now(),data:await C.rpc('player_card',{p_key:key})};}catch(e){boards[k]={at:Date.now(),err:true,data:b&&b.data};}
+  if(ui.modal&&ui.modal.kind==='who'&&ui.modal.p&&ui.modal.p.key===key)renderModal();
+}
+function cardHTML(key){
+  if(!key||!C||!C.available())return '';
+  loadCard(key);
+  const b=boards['card:'+key],c=b&&b.data;
+  if(!c)return b&&b.err?'':`<p class="fine pcwait">${esc(t('boardWait'))}</p>`;
+  const n=(v)=>fmt(Number(v)||0),cell=(v,l)=>`<span><b>${v}</b><small>${esc(l)}</small></span>`;
+  const since=c.since?t('pcSince',{date:dateLabel(String(c.since).slice(0,10))}):'';
+  let h=`<div class="pcard">${since?`<p class="fine pcsince">${esc(since)}</p>`:''}`;
+  const dl=c.daily||{};
+  h+=`<h3>${esc(t('daily'))}</h3><div class="pcnums">${cell(dl.best!=null?n(dl.best):'–',t('pcBest'))}${cell(n(dl.days),t('pcDays'))}${cell(n(dl.streak),t('pcStreak'))}</div>`;
+  const nw=(c.newest||[]).filter(id=>typeof id==='string'&&/^[a-z0-9-]{1,24}$/.test(id));
+  h+=`<h3>${esc(t('pcStamps',{n:Number(c.stamps)||0}))}</h3>`+(nw.length?`<div class="pcstamps stamps">${nw.map(id=>{const ch=stampChar(id);return stampSeal(id,ch);}).join('')}</div>`:'');
+  if(c.together&&Number(c.together.games)>0){const g=c.together;
+    h+=`<h3>${esc(t('pcTogether'))}</h3><div class="pcnums">${cell(n(g.games),t('pcGames'))}${cell(n(g.mine),t('pcYouWon'))}${cell(n(g.theirs),t('pcTheyWon',{name:c.name||t('playerAnon')}))}</div>`;}
+  if(c.open){
+    h+=`<h3>${esc(t('pcGamesT'))}</h3><div class="pcnums">${cell(n(c.games),t('pcGames'))}${cell(n(c.wins),t('pcWins'))}</div>`;
+    const rs=(c.rules||[]).map(x=>{let l='';try{l=rulesLabel(rulesOfKey(x.rules));}catch(e){l=String(x.rules||'');}return `<li><span>${esc(l)}</span><small>${esc(t('pcRuleLine',{n:Number(x.games)||0,s:n(x.best)}))}</small></li>`;}).join('');
+    if(rs)h+=`<ul class="pcrules">${rs}</ul>`;
+    const rc=(c.recent||[]).map(x=>`<li><span>${esc(dateLabel(String(x.day)))}</span><b>${n(x.score)}</b></li>`).join('');
+    if(rc)h+=`<h3>${esc(t('pcRecent'))}</h3><ul class="pcrules">${rc}</ul>`;
+  }else h+=`<p class="fine pcpriv">${esc(t(c.vis==='me'?'pcPrivMe':'pcPrivFr'))}</p>`;
+  if(c.rel==='me')h+=`<button type="button" class="lnk" data-act="open" data-k="account">${esc(t('pcMine',{who:t('vis_'+(c.vis||'friends'))}))}</button>`;
+  return h+'</div>';
 }
 const plusOf=()=>{const d=acctState();return d&&d.plus?d.plus:null;};
 const PLUS_LIVE=false;   /* true once live payments are on: Plus is on sale to everyone */
@@ -4594,6 +4704,14 @@ async function plusWait(){
   }
   const m=ui.modal;if(m&&m.kind==='plus'&&m.waiting){m.waiting=false;renderModal();toast(t('plusLate'),true);}
 }
+const statsVis=()=>{const st=acctState(),v=st&&st.profile&&st.profile.stats_vis;return v==='all'||v==='me'?v:'friends';};
+async function setStatsVis(v){
+  const st=acctState(),m=ui.modal;if(!st||!m||m.busy||!['all','friends','me'].includes(v)||statsVis()===v)return;
+  m.busy=true;renderModal();
+  try{const r=await C.rpc('set_stats_vis',{p:v});st.profile=Object.assign({},st.profile||{},{stats_vis:r&&r.stats_vis||v});saveCloud();Object.keys(boards).filter(k=>k.startsWith('card:')).forEach(k=>delete boards[k]);}
+  catch(e){toast(t('acFail'),true);}
+  m.busy=false;if(ui.modal===m)renderModal();
+}
 function accountHTML(m){
   let h=head(t('profile'));
   if(!acctOn()){
@@ -4609,6 +4727,7 @@ function accountHTML(m){
     <label class="field"><span>${esc(t('acName'))}</span><input id="acName" maxlength="16" autocomplete="nickname" autocapitalize="words" value="${esc(nm)}"></label>
     <button type="button" class="btnRed" data-act="acsave"${m.busy?' disabled':''}>${esc(t('acSave'))}</button>
     <p class="fine" style="margin-top:12px">${esc(waiting?t('acSyncWait'):t('acSyncOk'))}</p>
+    <h3>${esc(t('visT'))}</h3><p class="fine">${esc(t('visD'))}</p><div class="seg vis" style="--n:3">${['all','friends','me'].map(v=>`<button type="button" data-act="statsvis" data-v="${v}" aria-pressed="${statsVis()===v}"${m.busy?' disabled':''}>${esc(t('vis_'+v))}</button>`).join('')}</div>
     ${plusOpen()?`<nav class="mlines" style="margin-top:14px">${mline('plus','Yamb Café Plus',hasPlus()?t('plusHave'):t('plusLine'))}</nav>`:''}
     <button type="button" class="btnInk" data-act="signout">${esc(t('acSignOut'))}</button>
     <button type="button" class="linkbtn" data-act="acdel">${esc(t('acDelete'))}</button>`;

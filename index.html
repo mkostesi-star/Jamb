@@ -1055,6 +1055,21 @@ button.wallwho{display:grid;justify-items:center;gap:6px;padding:0;margin:0}
 .whocard{display:grid;justify-items:center;text-align:center;gap:6px;padding:6px 0 4px}
 .whocard .print.big{--pw:190px}
 .whocard .plaque{margin-top:-10px;position:relative;z-index:1}
+/* v15.13 player card: numbers under the portrait */
+.pcard{margin:2px 0 6px}
+.pcard h3{margin:16px 0 6px}
+.pcard .pcsince{text-align:center;margin:0}
+.pcnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
+.pcnums span{display:grid;justify-items:center;padding:8px 4px;border-radius:10px;background:rgba(42,26,18,.05)}
+.pcnums b{font:700 22px var(--f-ui);font-variant-numeric:tabular-nums}
+.pcnums small{font-size:12px;opacity:.75;text-align:center}
+.pcrules{list-style:none;margin:0;padding:0}
+.pcrules li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 2px;border-bottom:1px dashed rgba(42,26,18,.16)}
+.pcrules li small{opacity:.75}
+.pcstamps.stamps{grid-template-columns:repeat(3,1fr);gap:10px 8px}
+.pcstamps .stamp{padding:8px 4px}.pcstamps .stamp .smark{width:46px;height:46px}.pcstamps .stamp b{font-size:12px}
+.pcard .pcpriv{margin-top:14px;text-align:center}
+.seg.vis{margin:6px 0 4px}
 .whoname{font:800 26px/1.1 var(--f-serif);color:var(--text);margin-top:4px}
 .whomarks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;justify-items:start}
 .whomarks li{display:flex;align-items:center;gap:10px;font:500 15px var(--f-ui);color:var(--text)}
@@ -1592,29 +1607,36 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   .v16 .trayIn>.status{top:-22px;z-index:31}
   .v16 .tray:has(.trayIn>.status) .bubbleRow.over.intray{top:22px}
 }
-/* v15.11 phones: Roll is a round button with a dice-toss sign beside the cups; the cups are a little smaller and the
-   Roll row is gone, so the felt is shorter and the score pad grows. The bell sits at the end of the hint line. */
+/* v15.11 phones: Roll is a round button with a dice-toss sign; the Roll row is gone, so the felt is shorter and the
+   score pad grows. v15.13 (Ivan's option A, the control bar): the cups stand centred on the felt and one bar runs under
+   them: the bell on the left, the hint in the middle, Baci on the right, both buttons on one centre line. When a box
+   is picked the write button takes the bar's place. */
 @media not ((min-width:1000px) and (min-aspect-ratio:4/3)){
   .v16 .trayIn.rr{padding-left:10px;padding-right:10px}
-  .v16 .trayIn.rr .dice{--df:clamp(40px,12.4vw,54px);padding-right:70px;box-sizing:border-box}
+  .v16 .trayIn.rr .dice{--df:clamp(40px,12.4vw,54px)}
   .v16 .trayIn.rr .dice.six{--df:clamp(34px,10.4vw,46px)}
   .v16 .trayIn.rr>.acts{min-height:0}
   .v16 .trayIn.rr.noacts>.acts{display:none}
-  .v16 .trayIn.rr.selw>.hint{display:none}
-  .v16 .trayIn.rr>.acts .bigbtn{min-height:44px;margin-bottom:4px}
-  .v16 .trayIn.rr>.hint{position:relative;padding:0 42px;margin-bottom:4px}
-  .v16 .trayIn.rr>.hint .hintbtn{position:absolute;left:0;top:50%;translate:0 -50%;width:38px;min-height:38px;height:38px;margin:0;box-shadow:0 3px 0 #C9B48F}
-  .v16 .trayIn.rr>.hint .hintbtn img.bell{height:24px}
-  .v16 .tray:has(.trayIn.rr) .bubbleRow.over.intray{right:84px}
-  .v16 .glass.round{position:absolute;z-index:35;right:8px;bottom:42px;flex:none;width:64px;height:64px;min-height:0;margin:0;padding:0;border-radius:50%;
+  .v16 .trayIn.rr.selw>.cbar{display:none}
+  .v16 .trayIn.rr>.acts .bigbtn{min-height:48px;margin-bottom:6px}
+  .v16 .cbar{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;column-gap:8px;min-height:64px;margin:0 0 6px}
+  .v16 .cbar .cbell,.v16 .cbar .cknob{display:grid;place-items:center;height:64px}
+  .v16 .cbar .hint{min-height:0!important;margin:0;padding:0;font-size:13.5px;line-height:1.25}
+  .v16 .cbar .hintbtn{width:46px;height:46px;min-height:46px;margin:0;box-shadow:0 3px 0 #C9B48F}
+  .v16 .cbar .hintbtn img.bell{height:27px}
+  .v16 .glass.round{position:relative;flex:none;width:60px;height:60px;min-height:0;margin:0;padding:0;border-radius:50%;
     display:grid;place-items:center;box-shadow:0 4px 0 var(--cloth-lo),inset 0 2px 0 rgba(255,255,255,.2),0 8px 14px -4px rgba(0,0,0,.45);--tossInk:var(--cloth)}
-  .v16 .glass.round svg{width:36px;height:36px;margin-top:-8px;color:#FFF7EA}
-  .v16 .glass.round .rleft{position:absolute;bottom:9px;left:0;right:0;display:flex;justify-content:center;gap:4px}
+  .v16 .glass.round svg{width:34px;height:34px;margin-top:-8px;color:#FFF7EA}
+  .v16 .glass.round .rleft{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:4px}
   .v16 .glass.round .rleft i{width:6px;height:6px;border-radius:50%;background:#FFF7EA}
   .v16 .glass.round .rleft i.used{background:transparent;box-shadow:inset 0 0 0 1.3px rgba(255,247,234,.8)}
   .v16 .glass.round:disabled{background:#1A5560;box-shadow:inset 0 0 0 1.5px rgba(246,238,220,.25);--tossInk:#1A5560}
   .v16 .glass.round:disabled svg,.v16 .glass.round:disabled .rleft{opacity:.45}
   .v16 .glass.round.pressing:not(:disabled){scale:.94}
+  /* the computer speaks from above the mat, so the bubble never covers the cups */
+  .v16 .tray:has(.trayIn.rr) .bubbleRow.over.intray{top:auto;bottom:calc(100% + 30px);right:10px}
+  .v16 .tray:has(.trayIn.rr) .bubbleRow.over.intray .bubble{top:auto;bottom:0}
+}
 }
 /* v15.11: an open box stands apart from a written score: what this roll could score is in a red-brown pencil on a
    warm wash, a written score is darker, heavier ink on bare paper */
@@ -1673,15 +1695,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1512"></script>
-<script src="ai.js?v=1512"></script>
-<script src="i18n.js?v=1512"></script>
-<script src="audio.js?v=1512"></script>
-<script src="music.js?v=1512"></script>
-<script src="fx.js?v=1512"></script>
-<script src="scan.js?v=1512"></script>
-<script src="vendor/supabase.js?v=1512" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1512"></script>
-<script src="app.js?v=1512"></script>
+<script src="engine.js?v=1513"></script>
+<script src="ai.js?v=1513"></script>
+<script src="i18n.js?v=1513"></script>
+<script src="audio.js?v=1513"></script>
+<script src="music.js?v=1513"></script>
+<script src="fx.js?v=1513"></script>
+<script src="scan.js?v=1513"></script>
+<script src="vendor/supabase.js?v=1513" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1513"></script>
+<script src="app.js?v=1513"></script>
 </body>
 </html>
