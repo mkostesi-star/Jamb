@@ -141,6 +141,16 @@ function professorMoves(seed){
   r=await S.as(ana,'select public.save_profile($1, $2) as p',['  Ana   <script>\n Banana of the long name  ','r03']);
   ok(r.rows[0].p.name==='Ana script Banan'&&r.rows[0].p.avatar==='r03','a name is trimmed, cleaned and cut to 16 letters: "'+r.rows[0].p.name+'"');
   r=await S.as(ana,'select public.save_profile($1, $2) as p',['Ana','../../etc']);ok(r.rows[0].p.avatar===null,'a strange picture name is dropped');
+  {
+    await S.as(ivo,'select public.save_profile($1, $2)',['Ivo','r01']);
+    let e=null;try{await S.as(ivo,'select public.save_profile($1, $2)',[' a NA ','r01']);}catch(x){e=x.message;}
+    ok(e&&/YC_NAME_TAKEN:a NA 2/.test(e),'a name another player has is refused, capitals and spaces aside, with a free one suggested: '+e);
+    r=await S.as(ivo,'select public.save_profile($1, $2) as p',['IVO','r02']);ok(r.rows[0].p.name==='IVO'&&r.rows[0].p.avatar==='r02','your own name can change its capitals, and the portrait');
+    await S.admin(`update public.profiles set name='' where id=$1`,[mia]);
+    r=await S.as(mia,'select public.save_profile($1, $2) as p',['Ana','r03']);ok(r.rows[0].p.name==='Ana 2','on a first sign-in a taken name becomes a free one: '+r.rows[0].p.name);
+    await S.admin(`update public.profiles set name='Ivo' where id=$1`,[mia]);
+    r=await S.as(mia,'select public.save_profile($1, $2) as p',['Ivo','r04']);ok(r.rows[0].p.name==='Ivo','a name two players already shared before stays');
+  }
   r=await S.as(null,'select public.daily_board($1::date) as b',[today]);ok(r.rows[0].b.top[0].name==='Ana','the table shows the chosen name');
   r=await S.as(ana,'select public.delete_my_account() as d');
   const left=await S.admin(`select (select count(*) from public.results where user_id=$1)+(select count(*) from public.carried where user_id=$1)+(select count(*) from public.daily_scores where user_id=$1)+(select count(*) from public.profiles where id=$1)+(select count(*) from auth.users where id=$1) as n`,[ana]);

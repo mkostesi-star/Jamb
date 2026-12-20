@@ -18,6 +18,32 @@ test('two phones play three rounds',async T=>{
   const {pages}=await L.table(T,['Ivan','Ana']);
   for(let r=1;r<=3;r++){await playUntil(pages,s=>sum(filled(s))>=2*r);const s=await agree(pages);assert(s.filled===`${r}/${r}`,'filled '+s.filled);}
 });
+test('lobby: phones that sit at a free table meet at one table, a late one joins it, and they play',async T=>{
+  const a=await T.phone('Ana'),b=await T.phone('Ivo'),c=await T.phone('Mia');
+  const sit=async pg=>{await pg.click('[data-act=open][data-k=friends]');await pg.waitForSelector('[data-act=lobbysit][data-v="1"]');await pg.click('[data-act=lobbysit][data-v="1"]');};
+  await a.waitForFunction(()=>window.__jamb.lobbyForTest().joined,null,{timeout:15000});
+  await b.waitForFunction(()=>window.__jamb.lobbyForTest().joined,null,{timeout:15000});
+  await a.waitForFunction(()=>window.__jamb.lobbyForTest().list.length>=3,null,{timeout:15000});
+  await a.click('[data-act=open][data-k=friends]');
+  await a.waitForSelector('.lobbyc',{timeout:5000}).catch(async e=>{console.log('DEBUG',await a.evaluate(()=>[window.__jamb.ui.modal&&window.__jamb.ui.modal.kind,document.getElementById('panel').innerText.slice(0,300)].join(' | ')));throw e;});
+  assert(/3 people in the caf/.test(await a.$eval('.lobbyc',e=>e.innerText)),'the lobby line counts the phones in the café');
+  await a.click('[data-act=lobbysit][data-v="1"]');await sleep(300);
+  assert(await a.$('.lobbyc.wait')!==null,'a phone alone waits, with a way to get up');
+  await sit(b);
+  await a.waitForFunction(()=>{const j=window.__jamb;return j.G&&j.G.mode==='online'&&j.online.host&&j.G.players.length===2;},null,{timeout:25000});
+  await b.waitForFunction(()=>{const j=window.__jamb;return j.G&&j.G.mode==='online'&&!j.online.host;},null,{timeout:25000});
+  const code=await a.evaluate(()=>window.__jamb.online.code);
+  assert(await b.evaluate(()=>window.__jamb.online.code)===code,'the one who sat first sets the table, the other joins it');
+  assert(await a.evaluate(()=>{const j=window.__jamb;return j.G.rules.cols.length===1;}),'a lobby table plays Quick');
+  await sit(c);
+  await a.waitForFunction(()=>window.__jamb.G.players.length===3,null,{timeout:25000});
+  assert(await c.evaluate(()=>window.__jamb.online.code)===code,'a phone that sits later joins the table being set');
+  await a.click('.bigbtn[data-act=startonline]');
+  for(const p of [a,b,c])await p.waitForFunction(()=>window.__jamb.G.status==='playing',null,{timeout:15000});
+  await a.waitForFunction(()=>!window.__jamb.lobbyForTest().code,null,{timeout:8000});
+  const pages=[a,b,c];
+  await playUntil(pages,s=>sum(filled(s))>=3);await agree(pages);
+});
 test('three phones play two rounds, with holds and a second roll',async T=>{
   const {pages}=await L.table(T,['Ivan','Ana','Marko']);
   for(let k=0;k<6;k++){
