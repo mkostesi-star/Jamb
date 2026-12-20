@@ -23,26 +23,26 @@ sr:{title:"Privatnost · Yamb Café",h1:"Privatnost",desc:"Šta Yamb Café čuva
 <ul>
 <li>oznaku tvog Google naloga, imejl adresu, ime i link do profilne slike, koje Google prosleđuje pri prijavi;</li>
 <li>ime koje izabereš za rang-listu;</li>
-<li>naslikani portret koji izabereš za profil, ako ga izabereš, i da li si se zakačio na zid stalnih gostiju;</li>
+<li>naslikani portret koji izabereš za profil, ako ga izabereš, i da li je tvoj portret na zidu stalnih gostiju;</li>
 <li>stolove prijatelja za kojima sediš, tvoj kod za svaki od njih i čiji te je kod prvi doveo za sto;</li>
-<li>tvoje prijatelje u igri, tvoj kod za prijatelje i kada si poslednji put imao otvorenu igru;</li>
-<li>tvoje završene igre: kada, koji način i pravila, rezultat i da li si pobedio;</li>
+<li>tvoje prijatelje u igri, tvoj kod za prijatelje i kada je igra poslednji put bila otvorena;</li>
+<li>tvoje završene igre: kada, koji način i pravila, rezultat i pobedu ili poraz;</li>
 <li>rekorde koje je ovaj uređaj imao pre prve prijave, da se ne izgube;</li>
 <li>za Dnevni Jamb tvoje poteze, da server proveri da li je rezultat moguć sa kockicama tog dana.</li>
 </ul>
-<p>Kada pošalješ utisak iz igre, čuvamo poruku, vrstu i zvezdice koje izabereš, verziju igre, jezik i vrstu uređaja (npr. iPhone · Safari) i tvoj nalog ako si prijavljen. Utiske čita samo vlasnik kafića; čuvaju se do godinu dana, a ako obrišeš nalog, ostaju bez tvog imena.</p>
+<p>Kada pošalješ utisak iz igre, čuvamo poruku, vrstu i zvezdice koje izabereš, verziju igre, jezik i vrstu uređaja (npr. iPhone · Safari) i tvoj nalog ako koristiš prijavu. Utiske čita samo vlasnik kafića; čuvaju se do godinu dana, a ako obrišeš nalog, ostaju bez tvog imena.</p>
 <p>Kada se u igri nešto pokvari ili dva telefona ne mogu da se povežu, igra nam šalje šta nije uspelo i gde, svoju verziju, vrstu uređaja i nasumični kod uređaja (samo da ograniči koliko prijava šalje jedan uređaj). Bez imena i bez naloga. Čuvamo ih 60 dana, da pronađemo i popravimo greške.</p>
-<p>Na rang-listi drugi igrači vide ime koje si izabrao, naslikani portret koji si izabrao (nikad tvoju fotografiju) i tvoje rezultate Dnevnog Jamba. Dodir na igrača otvara njegov portret, sa značkom šefa sale ako ju je zaslužio. Ako uključiš zid stalnih gostiju, tvoje ime i portret su zakačeni i na zid koji vidi svako ko otvori igru; kada ga isključiš, odmah se skidaju. Za stolom prijatelja samo oni koji za njim sede međusobno vide imena, portrete i rezultate Dnevnog Jamba za dan i nedelju. Kada prijatelji sednu sa tvojim kodom, ti vidiš njihova imena i koliko su nedelja zaredom igrali, kao deo svog puta do značke. Tvoja imejl adresa se nikad ne prikazuje.</p>
-<p>To koristimo za igru za koju si se prijavio. Pravni osnov je pružanje usluge koju si tražio (član 6. stav 1. tačka (b) GDPR-a).</p>
+<p>Na rang-listi drugi igrači vide ime i naslikani portret po tvom izboru (nikad tvoju fotografiju) i tvoje rezultate Dnevnog Jamba. Dodir na igrača otvara njegov portret, sa značkom šefa sale ako ju je zaslužio. Ako uključiš zid stalnih gostiju, tvoje ime i portret su zakačeni i na zid koji vidi svako ko otvori igru; kada ga isključiš, odmah se skidaju. Za stolom prijatelja samo oni koji za njim sede međusobno vide imena, portrete i rezultate Dnevnog Jamba za dan i nedelju. Kada prijatelji sednu sa tvojim kodom, ti vidiš njihova imena i koliko su nedelja zaredom igrali, kao deo svog puta do značke. Tvoja imejl adresa se nikad ne prikazuje.</p>
+<p>To koristimo za igru u koju se prijavljuješ. Pravni osnov je pružanje usluge koju tražiš (član 6. stav 1. tačka (b) GDPR-a).</p>
 
 <h2>Dueli</h2>
-<p>Ako si prijavljen kada završiš duel, čuvamo ga 30 dana: njegov nasumični kod, tvoj rezultat i pravila. Ko ga odigra sa tvog linka, prijavljen ili ne, ostavi uz njega ime koje je upisao i svoj rezultat, da ti rezultat vidiš u igri. Za prijatelja koji nije prijavljen ne čuvamo ništa drugo: samo nasumični kod igre za njegov uređaj, da se isti duel odigran dvaput računa jednom. Dueli bez prijave i dalje putuju samo u linkovima koje šalješ.</p>
+<p>Ako koristiš prijavu kada završiš duel, čuvamo ga 30 dana: njegov nasumični kod, tvoj rezultat i pravila. Ko ga odigra sa tvog linka, s prijavom ili bez nje, ostavlja uz njega upisano ime i svoj rezultat, da ti rezultat vidiš u igri. Za prijatelja koji nije prijavljen ne čuvamo ništa drugo: samo nasumični kod igre za njegov uređaj, da se isti duel odigran dvaput računa jednom. Dueli bez prijave i dalje putuju samo u linkovima koje šalješ.</p>
 
 <h2>Prijatelji</h2>
-<p>Kada si prijavljen, imaš svoj kod za prijatelje. Neko ti postaje prijatelj kada otvori tvoj link za prijatelje ili upiše tvoj kod i kaže da, ili kada oboje kažete da nakon što ste se sreli za stolom prijatelja. Tvoji prijatelji vide tvoje ime, tvoj portret i da li si sada u kafiću: dok je igra otvorena, javlja se našem serveru otprilike jednom u minuti, a čuvamo samo vreme poslednjeg javljanja. Kada te prijatelj pozove na partiju ili ti pošalje duel, svoj rezultat u današnjem Dnevnom Jambu ili mesto za svojim stolom prijatelja, čuvamo ko je šta kome poslao, kod koji je za to potreban, pravila, rezultat ili ime stola koje piše na pozivu i tvoj odgovor (jedan od nekoliko gotovih odgovora, nikad poruku koju napišeš) i brišemo to posle dva dana. Prijatelja možeš da ukloniš kad god želiš, a time nestaješ i sa njegove liste. Brisanjem naloga briše se sve to.</p>
+<p>Uz prijavu imaš svoj kod za prijatelje. Neko ti postaje prijatelj kada otvori tvoj link za prijatelje ili upiše tvoj kod i kaže da, ili kada oboje kažete da nakon što ste se sreli za stolom prijatelja. Tvoji prijatelji vide tvoje ime, tvoj portret i da li si sada u kafiću: dok je igra otvorena, javlja se našem serveru otprilike jednom u minuti, a čuvamo samo vreme poslednjeg javljanja. Kada te prijatelj pozove na partiju ili ti pošalje duel, svoj rezultat u današnjem Dnevnom Jambu ili mesto za svojim stolom prijatelja, čuvamo ko je šta kome poslao, kod koji je za to potreban, pravila, rezultat ili ime stola koje piše na pozivu i tvoj odgovor (jedan od nekoliko gotovih odgovora, nikad poruku koju napišeš) i brišemo to posle dva dana. Prijatelja možeš da ukloniš kad god želiš, a time nestaješ i sa njegove liste. Brisanjem naloga briše se sve to.</p>
 
 <h2>Obaveštenja</h2>
-<p>Obaveštenja su isključena dok ih ne uključiš, na svakom uređaju posebno. Kada ih uključiš, uz tvoj nalog čuvamo: adresu koju tvoj pregledač daje za poruke i njena dva ključa, jezik igre, tvoju vremensku zonu, sat koji si izabrao za podsetnik Dnevnog Jamba i da li želiš rezultate duela. Kada te prijatelj pozove na partiju, obaveštenje ti kaže ko te zove i u koju igru. Poruke idu preko servisa za obaveštenja tvog pregledača (Google za Chrome i Android, Apple za Safari i iPhone, Mozilla za Firefox, Microsoft za Edge), koji vidi samo adresu i zaključanu poruku koju ne može da pročita. Ako isključiš obaveštenja ili obrišeš nalog, sve to brišemo; ako ih blokiraš u podešavanjima telefona, brišemo ih kada sledeća poruka ne može da stigne.</p>
+<p>Obaveštenja su isključena dok ih ne uključiš, na svakom uređaju posebno. Kada ih uključiš, uz tvoj nalog čuvamo: adresu koju tvoj pregledač daje za poruke i njena dva ključa, jezik igre, tvoju vremensku zonu, sat po tvom izboru za podsetnik Dnevnog Jamba i da li želiš rezultate duela. Kada te prijatelj pozove na partiju, obaveštenje ti kaže ko te zove i u koju igru. Poruke idu preko servisa za obaveštenja tvog pregledača (Google za Chrome i Android, Apple za Safari i iPhone, Mozilla za Firefox, Microsoft za Edge), koji vidi samo adresu i zaključanu poruku koju ne može da pročita. Ako isključiš obaveštenja ili obrišeš nalog, sve to brišemo; ako ih blokiraš u podešavanjima telefona, brišemo ih kada sledeća poruka ne može da stigne.</p>
 
 <h2>Igre na više uređaja</h2>
 <p>Potezi igre na više uređaja idu preko našeg servera kod Supabasea u Frankfurtu, koji svaki potez predaje ostalim uređajima u toj igri. Tamo se ništa ne čuva: kada igra završi, na serveru od nje ne ostaje ništa. Uređaji u igri vide imena koja su igrači upisali i njihove portrete.</p>
@@ -50,12 +50,12 @@ sr:{title:"Privatnost · Yamb Café",h1:"Privatnost",desc:"Šta Yamb Café čuva
 <h2>Broj posetilaca</h2>
 <p>Da bismo znali koliko ljudi igra i koje delove koriste, sajt broji posete i nekoliko radnji u igri:</p>
 <ul>
-<li>koja je stranica otvorena, sa kog sajta si došao (ili da si došao preko linka za igru), jezik igre i da li igra radi instalirana;</li>
+<li>koja je stranica otvorena, sa kog sajta dolaziš (ili da dolaziš preko linka za igru), jezik igre i da li igra radi instalirana;</li>
 <li>tvoju zemlju (samo zemlju, prema internet adresi), da li je uređaj telefon, tablet ili računar i sat u danu;</li>
 <li>započete i završene igre u svakom načinu, a za igru: pravila, broj igrača, protivnike računara, trajanje i broj korišćenih saveta i reakcija;</li>
 <li>instaliranje igre, prijavu i deljenje linka.</li>
 </ul>
-<p>Za to se ne postavljaju kolačići. Da bi se svaki posetilac brojao samo jednom dnevno, brojač u našoj bazi meša tvoju internet adresu i naziv pregledača sa nasumičnim ključem koji se menja svaki dan i čuva samo dobijeni jednosmerni kod. Iz koda se tvoja adresa ne može vratiti. Sutradan se kodovi i ključ brišu, pa se posete iz različitih dana ne mogu povezati, a ostaju samo dnevni zbirovi. Brojke se nikad ne povezuju sa tvojim nalogom, ni kada si prijavljen.</p>
+<p>Za to se ne postavljaju kolačići. Da bi se svaki posetilac brojao samo jednom dnevno, brojač u našoj bazi meša tvoju internet adresu i naziv pregledača sa nasumičnim ključem koji se menja svaki dan i čuva samo dobijeni jednosmerni kod. Iz koda se tvoja adresa ne može vratiti. Sutradan se kodovi i ključ brišu, pa se posete iz različitih dana ne mogu povezati, a ostaju samo dnevni zbirovi. Brojke se nikad ne povezuju sa tvojim nalogom, ni uz prijavu.</p>
 <p>Za prijavljene igrače iz završenih igara koje njihovi nalozi već čuvaju brojimo i koliko njih igra ponovo sledeće nedelje. Gledaju se samo zbirovi.</p>
 <p>Da bismo znali da li se igrači vraćaju, igra uz svoje rezultate na tvom uređaju čuva i nedelju tvoje prve i tvoje poslednje igre i koji su prvi koraci već za tobom (prva igra, prva završena igra i slično). Prvi put kad u nedelji igraš, šalje samo jednu od tri reči: prvi put, ponovo od prošle nedelje ili ponovo posle pauze, i pre koliko nedelja je bila prva igra. Ne šalje se ništa po čemu bi se tvoj uređaj razlikovao od drugih. Kad se igra prekine pre kraja, šalje i koliko je listić bio popunjen. Kad obrišeš podatke sajta, brišu se i ovi.</p>
 <p>Pravni osnov je naš legitimni interes da znamo kako se igra koristi, kako bismo je poboljšali (član 6. stav 1. tačka (f) GDPR-a).</p>
@@ -63,7 +63,7 @@ sr:{title:"Privatnost · Yamb Café",h1:"Privatnost",desc:"Šta Yamb Café čuva
 <h2>Usluge koje sajt koristi</h2>
 <ul>
 <li><strong>Cloudflare</strong> hostuje sajt i odgovara za adresu yambcafe.com. Kao svaki veb hosting, vidi tvoju internet adresu kada otvoriš stranicu.</li>
-<li><strong>Supabase</strong> čuva naloge, rezultate i broj posetilaca na serverima u Frankfurtu, u Nemačkoj, i prenosi poteze igara na više uređaja. Igra ga pita i za dnevnu rang-listu, bio ti prijavljen ili ne, pa vidi tvoju internet adresu.</li>
+<li><strong>Supabase</strong> čuva naloge, rezultate i broj posetilaca na serverima u Frankfurtu, u Nemačkoj, i prenosi poteze igara na više uređaja. Igra ga pita i za dnevnu rang-listu, s prijavom ili bez nje, pa vidi tvoju internet adresu.</li>
 <li><strong>Google</strong> obavlja samu prijavu, prema <a href="https://policies.google.com/privacy?hl=sr" rel="noopener">Googleovim pravilima o privatnosti</a>.</li>
 </ul>
 
@@ -71,7 +71,7 @@ sr:{title:"Privatnost · Yamb Café",h1:"Privatnost",desc:"Šta Yamb Café čuva
 <p>Podaci naloga se čuvaju dok ne obrišeš nalog. Brisanjem se odmah uklanjaju profil, sačuvane igre i rezultati. Kodovi posetilaca se brišu sutradan, a dnevni zbirovi ostaju. Ono što je sačuvano na tvom uređaju ostaje dok ga ne obrišeš.</p>
 
 <h2>Tvoja prava</h2>
-<p>Možeš da zatražiš kopiju svojih podataka, njihovu ispravku ili brisanje, ili da se usprotiviš načinu na koji se koriste, pišući na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>. Nalog možeš i sam da obrišeš u igri: Podešavanja, Nalog, Obriši moj nalog. Ako misliš da se s tvojim podacima postupa pogrešno, možeš da se žališ hrvatskoj Agenciji za zaštitu ličnih podataka, <a href="https://azop.hr" rel="noopener">AZOP</a>, ili agenciji u svojoj zemlji.</p>
+<p>Možeš da zatražiš kopiju svojih podataka, njihovu ispravku ili brisanje, ili da se usprotiviš načinu na koji se koriste, pišući na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>. Nalog možeš da obrišeš i direktno u igri: Podešavanja, Nalog, Obriši moj nalog. Ako misliš da se s tvojim podacima postupa pogrešno, možeš da se žališ hrvatskoj Agenciji za zaštitu ličnih podataka, <a href="https://azop.hr" rel="noopener">AZOP</a>, ili agenciji u svojoj zemlji.</p>
 
 <h2>Deca</h2>
 <p>Prijava je za osobe od 16 godina naviše. Bez naloga može da igra svako.</p>
@@ -100,26 +100,26 @@ bs:{title:"Privatnost · Yamb Café",h1:"Privatnost",desc:"Šta Yamb Café čuva
 <ul>
 <li>oznaku tvog Google računa, e-mail adresu, ime i link na profilnu sliku, koje Google prosljeđuje pri prijavi;</li>
 <li>ime koje odabereš za rang-listu;</li>
-<li>naslikani portret koji odabereš za profil, ako ga odabereš, i da li si se zakačio na zid stalnih gostiju;</li>
+<li>naslikani portret koji odabereš za profil, ako ga odabereš, i da li je tvoj portret na zidu stalnih gostiju;</li>
 <li>stolove prijatelja za kojima sjediš, tvoj kod za svaki od njih i čiji te kod je prvi doveo za sto;</li>
-<li>tvoje prijatelje u igri, tvoj kod za prijatelje i kad si zadnji put imao otvorenu igru;</li>
-<li>tvoje završene igre: kada, koji način i pravila, rezultat i da li si pobijedio;</li>
+<li>tvoje prijatelje u igri, tvoj kod za prijatelje i kad je igra zadnji put bila otvorena;</li>
+<li>tvoje završene igre: kada, koji način i pravila, rezultat i pobjedu ili poraz;</li>
 <li>rekorde koje je ovaj uređaj imao prije prve prijave, da se ne izgube;</li>
 <li>za Dnevni Jamb tvoje poteze, da server provjeri da li je rezultat moguć s kockicama tog dana.</li>
 </ul>
-<p>Kad pošalješ utisak iz igre, čuvamo poruku, vrstu i zvjezdice koje odabereš, verziju igre, jezik i vrstu uređaja (npr. iPhone · Safari) te tvoj račun ako si prijavljen. Utiske čita samo vlasnik kafića; čuvaju se do godinu dana, a ako izbrišeš račun, ostaju bez tvog imena.</p>
+<p>Kad pošalješ utisak iz igre, čuvamo poruku, vrstu i zvjezdice koje odabereš, verziju igre, jezik i vrstu uređaja (npr. iPhone · Safari) te tvoj račun ako koristiš prijavu. Utiske čita samo vlasnik kafića; čuvaju se do godinu dana, a ako izbrišeš račun, ostaju bez tvog imena.</p>
 <p>Kad se u igri nešto pokvari ili se dva telefona ne mogu povezati, igra nam šalje šta nije uspjelo i gdje, svoju verziju, vrstu uređaja i nasumični kod uređaja (samo da ograniči koliko prijava šalje jedan uređaj). Bez imena i bez računa. Čuvamo ih 60 dana, da pronađemo i popravimo greške.</p>
-<p>Na rang-listi drugi igrači vide ime koje si odabrao, naslikani portret koji si izabrao (nikad tvoju fotografiju) i tvoje rezultate Dnevnog Jamba. Dodir na igrača otvara njegov portret, sa značkom šefa sale ako ju je zaslužio. Ako uključiš zid stalnih gostiju, tvoje ime i portret su zakačeni i na zid koji vidi svako ko otvori igru; kad ga isključiš, odmah se skidaju. Za stolom prijatelja samo oni koji za njim sjede međusobno vide imena, portrete i rezultate Dnevnog Jamba za dan i sedmicu. Kad prijatelji sjednu s tvojim kodom, ti vidiš njihova imena i koliko su sedmica zaredom igrali, kao dio svog puta do značke. Tvoja e-mail adresa se nikad ne prikazuje.</p>
-<p>To koristimo za igru za koju si se prijavio. Pravni osnov je pružanje usluge koju si zatražio (član 6. stav 1. tačka (b) GDPR-a).</p>
+<p>Na rang-listi drugi igrači vide ime i naslikani portret po tvom izboru (nikad tvoju fotografiju) i tvoje rezultate Dnevnog Jamba. Dodir na igrača otvara njegov portret, sa značkom šefa sale ako ju je zaslužio. Ako uključiš zid stalnih gostiju, tvoje ime i portret su zakačeni i na zid koji vidi svako ko otvori igru; kad ga isključiš, odmah se skidaju. Za stolom prijatelja samo oni koji za njim sjede međusobno vide imena, portrete i rezultate Dnevnog Jamba za dan i sedmicu. Kad prijatelji sjednu s tvojim kodom, ti vidiš njihova imena i koliko su sedmica zaredom igrali, kao dio svog puta do značke. Tvoja e-mail adresa se nikad ne prikazuje.</p>
+<p>To koristimo za igru u koju se prijavljuješ. Pravni osnov je pružanje usluge koju tražiš (član 6. stav 1. tačka (b) GDPR-a).</p>
 
 <h2>Dueli</h2>
-<p>Ako si prijavljen kad završiš duel, čuvamo ga 30 dana: njegov nasumični kod, tvoj rezultat i pravila. Ko ga odigra s tvog linka, prijavljen ili ne, ostavi uz njega ime koje je upisao i svoj rezultat, da ti rezultat vidiš u igri. Za prijatelja koji nije prijavljen ne čuvamo ništa drugo: samo nasumični kod igre za njegov uređaj, da se isti duel odigran dvaput računa jednom. Dueli bez prijave i dalje putuju samo u linkovima koje šalješ.</p>
+<p>Ako koristiš prijavu kad završiš duel, čuvamo ga 30 dana: njegov nasumični kod, tvoj rezultat i pravila. Ko ga odigra s tvog linka, s prijavom ili bez nje, ostavlja uz njega upisano ime i svoj rezultat, da ti rezultat vidiš u igri. Za prijatelja koji nije prijavljen ne čuvamo ništa drugo: samo nasumični kod igre za njegov uređaj, da se isti duel odigran dvaput računa jednom. Dueli bez prijave i dalje putuju samo u linkovima koje šalješ.</p>
 
 <h2>Prijatelji</h2>
-<p>Kad si prijavljen, imaš svoj kod za prijatelje. Neko ti postaje prijatelj kad otvori tvoj link za prijatelje ili upiše tvoj kod i kaže da, ili kad oboje kažete da nakon što ste se sreli za stolom prijatelja. Tvoji prijatelji vide tvoje ime, tvoj portret i da li si sada u kafiću: dok je igra otvorena, javlja se našem serveru otprilike jednom u minuti, a čuvamo samo vrijeme zadnjeg javljanja. Kad te prijatelj pozove na partiju ili ti pošalje duel, svoj rezultat u današnjem Dnevnom Jambu ili mjesto za svojim stolom prijatelja, čuvamo ko je šta kome poslao, kod koji za to treba, pravila, rezultat ili ime stola koje piše na pozivu i tvoj odgovor (jedan od nekoliko gotovih odgovora, nikad poruku koju napišeš) i brišemo to nakon dva dana. Prijatelja možeš ukloniti kad god želiš, a time nestaješ i s njegove liste. Brisanjem računa briše se sve to.</p>
+<p>Uz prijavu imaš svoj kod za prijatelje. Neko ti postaje prijatelj kad otvori tvoj link za prijatelje ili upiše tvoj kod i kaže da, ili kad oboje kažete da nakon što ste se sreli za stolom prijatelja. Tvoji prijatelji vide tvoje ime, tvoj portret i da li si sada u kafiću: dok je igra otvorena, javlja se našem serveru otprilike jednom u minuti, a čuvamo samo vrijeme zadnjeg javljanja. Kad te prijatelj pozove na partiju ili ti pošalje duel, svoj rezultat u današnjem Dnevnom Jambu ili mjesto za svojim stolom prijatelja, čuvamo ko je šta kome poslao, kod koji za to treba, pravila, rezultat ili ime stola koje piše na pozivu i tvoj odgovor (jedan od nekoliko gotovih odgovora, nikad poruku koju napišeš) i brišemo to nakon dva dana. Prijatelja možeš ukloniti kad god želiš, a time nestaješ i s njegove liste. Brisanjem računa briše se sve to.</p>
 
 <h2>Obavještenja</h2>
-<p>Obavještenja su isključena dok ih ne uključiš, na svakom uređaju posebno. Kad ih uključiš, uz tvoj račun čuvamo: adresu koju tvoj preglednik daje za poruke i njena dva ključa, jezik igre, tvoju vremensku zonu, sat koji si odabrao za podsjetnik Dnevnog Jamba i da li želiš rezultate duela. Kad te prijatelj pozove na partiju, obavještenje ti kaže ko te zove i u koju igru. Poruke idu preko servisa za obavještenja tvog preglednika (Google za Chrome i Android, Apple za Safari i iPhone, Mozilla za Firefox, Microsoft za Edge), koji vidi samo adresu i zaključanu poruku koju ne može pročitati. Ako isključiš obavještenja ili izbrišeš račun, sve to brišemo; ako ih blokiraš u postavkama telefona, brišemo ih kad sljedeća poruka ne može stići.</p>
+<p>Obavještenja su isključena dok ih ne uključiš, na svakom uređaju posebno. Kad ih uključiš, uz tvoj račun čuvamo: adresu koju tvoj preglednik daje za poruke i njena dva ključa, jezik igre, tvoju vremensku zonu, sat po tvom izboru za podsjetnik Dnevnog Jamba i da li želiš rezultate duela. Kad te prijatelj pozove na partiju, obavještenje ti kaže ko te zove i u koju igru. Poruke idu preko servisa za obavještenja tvog preglednika (Google za Chrome i Android, Apple za Safari i iPhone, Mozilla za Firefox, Microsoft za Edge), koji vidi samo adresu i zaključanu poruku koju ne može pročitati. Ako isključiš obavještenja ili izbrišeš račun, sve to brišemo; ako ih blokiraš u postavkama telefona, brišemo ih kad sljedeća poruka ne može stići.</p>
 
 <h2>Igre na više uređaja</h2>
 <p>Potezi igre na više uređaja idu preko našeg servera kod Supabasea u Frankfurtu, koji svaki potez predaje ostalim uređajima u toj igri. Tamo se ništa ne sprema: kad igra završi, na serveru od nje ne ostaje ništa. Uređaji u igri vide imena koja su igrači upisali i njihove portrete.</p>
@@ -127,12 +127,12 @@ bs:{title:"Privatnost · Yamb Café",h1:"Privatnost",desc:"Šta Yamb Café čuva
 <h2>Broj posjetilaca</h2>
 <p>Da znamo koliko ljudi igra i koje dijelove koriste, stranica broji posjete i nekoliko radnji u igri:</p>
 <ul>
-<li>koja je stranica otvorena, s koje stranice si došao (ili da si došao preko linka na igru), jezik igre i da li igra radi instalirana;</li>
+<li>koja je stranica otvorena, s koje stranice dolaziš (ili da dolaziš preko linka na igru), jezik igre i da li igra radi instalirana;</li>
 <li>tvoju državu (samo državu, prema internet adresi), da li je uređaj telefon, tablet ili računar te sat u danu;</li>
 <li>započete i završene igre u svakom načinu, a za igru: pravila, broj igrača, protivnike računara, trajanje te broj korištenih savjeta i reakcija;</li>
 <li>instaliranje igre, prijavu i dijeljenje linka.</li>
 </ul>
-<p>Za to se ne postavljaju kolačići. Da se svaki posjetilac broji samo jednom dnevno, brojač u našoj bazi miješa tvoju internet adresu i naziv preglednika sa slučajnim ključem koji se mijenja svaki dan i čuva samo dobijeni jednosmjerni kod. Iz koda se tvoja adresa ne može vratiti. Sutradan se kodovi i ključ brišu, pa se posjete iz različitih dana ne mogu povezati, a ostaju samo dnevni zbirovi. Brojke se nikad ne povezuju s tvojim računom, ni kad si prijavljen.</p>
+<p>Za to se ne postavljaju kolačići. Da se svaki posjetilac broji samo jednom dnevno, brojač u našoj bazi miješa tvoju internet adresu i naziv preglednika sa slučajnim ključem koji se mijenja svaki dan i čuva samo dobijeni jednosmjerni kod. Iz koda se tvoja adresa ne može vratiti. Sutradan se kodovi i ključ brišu, pa se posjete iz različitih dana ne mogu povezati, a ostaju samo dnevni zbirovi. Brojke se nikad ne povezuju s tvojim računom, ni uz prijavu.</p>
 <p>Za prijavljene igrače iz završenih igara koje njihovi računi već čuvaju brojimo i koliko ih igra ponovo sljedeće sedmice. Gledaju se samo zbirovi.</p>
 <p>Da bismo znali vraćaju li se igrači, igra uz svoje rezultate na tvom uređaju čuva i sedmicu tvoje prve i tvoje zadnje igre i koji su prvi koraci već za tobom (prva igra, prva završena igra i slično). Prvi put kad u sedmici igraš, šalje samo jednu od tri riječi: prvi put, ponovo od prošle sedmice ili ponovo nakon pauze, i prije koliko sedmica je bila prva igra. Ne šalje se ništa po čemu bi se tvoj uređaj razlikovao od drugih. Kad se igra prekine prije kraja, šalje i koliko je listić bio popunjen. Kad izbrišeš podatke stranice, brišu se i ovi.</p>
 <p>Pravni osnov je naš legitimni interes da znamo kako se igra koristi, kako bismo je poboljšali (član 6. stav 1. tačka (f) GDPR-a).</p>
@@ -140,7 +140,7 @@ bs:{title:"Privatnost · Yamb Café",h1:"Privatnost",desc:"Šta Yamb Café čuva
 <h2>Usluge koje stranica koristi</h2>
 <ul>
 <li><strong>Cloudflare</strong> hostuje stranicu i odgovara za adresu yambcafe.com. Kao svaki web hosting, vidi tvoju internet adresu kad otvoriš stranicu.</li>
-<li><strong>Supabase</strong> čuva račune, rezultate i broj posjetilaca na serverima u Frankfurtu, u Njemačkoj, i prenosi poteze igara na više uređaja. Igra ga pita i za dnevnu rang-listu, bio ti prijavljen ili ne, pa vidi tvoju internet adresu.</li>
+<li><strong>Supabase</strong> čuva račune, rezultate i broj posjetilaca na serverima u Frankfurtu, u Njemačkoj, i prenosi poteze igara na više uređaja. Igra ga pita i za dnevnu rang-listu, s prijavom ili bez nje, pa vidi tvoju internet adresu.</li>
 <li><strong>Google</strong> obavlja samu prijavu, prema <a href="https://policies.google.com/privacy?hl=bs" rel="noopener">Googleovim pravilima o privatnosti</a>.</li>
 </ul>
 
@@ -148,7 +148,7 @@ bs:{title:"Privatnost · Yamb Café",h1:"Privatnost",desc:"Šta Yamb Café čuva
 <p>Podaci računa čuvaju se dok ne izbrišeš račun. Brisanjem se odmah uklanjaju profil, spremljene igre i rezultati. Kodovi posjetilaca brišu se sutradan, a dnevni zbirovi ostaju. Ono što je spremljeno na tvom uređaju ostaje dok ga ne izbrišeš.</p>
 
 <h2>Tvoja prava</h2>
-<p>Možeš zatražiti kopiju svojih podataka, njihovu ispravku ili brisanje, ili se usprotiviti načinu na koji se koriste, pišući na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>. Račun možeš i sam izbrisati u igri: Postavke, Račun, Izbriši moj račun. Ako misliš da se s tvojim podacima postupa pogrešno, možeš se žaliti hrvatskoj Agenciji za zaštitu osobnih podataka, <a href="https://azop.hr" rel="noopener">AZOP</a>, ili agenciji u svojoj zemlji.</p>
+<p>Možeš zatražiti kopiju svojih podataka, njihovu ispravku ili brisanje, ili se usprotiviti načinu na koji se koriste, pišući na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>. Račun možeš izbrisati i izravno u igri: Postavke, Račun, Izbriši moj račun. Ako misliš da se s tvojim podacima postupa pogrešno, možeš se žaliti hrvatskoj Agenciji za zaštitu osobnih podataka, <a href="https://azop.hr" rel="noopener">AZOP</a>, ili agenciji u svojoj zemlji.</p>
 
 <h2>Djeca</h2>
 <p>Prijava je za osobe od 16 godina naviše. Bez računa može igrati svako.</p>
@@ -177,26 +177,26 @@ sl:{title:"Zasebnost · Yamb Café",h1:"Zasebnost",desc:"Kaj Yamb Café hrani o 
 <ul>
 <li>oznako tvojega Google računa, e-poštni naslov, ime in povezavo do profilne slike, ki jih Google posreduje ob prijavi;</li>
 <li>ime, ki ga izbereš za lestvico;</li>
-<li>naslikani portret, ki ga izbereš za profil, če ga izbereš, in ali si se pripel na steno stalnih gostov;</li>
+<li>naslikani portret, ki ga izbereš za profil, če ga izbereš, in ali je tvoj portret na steni stalnih gostov;</li>
 <li>mize prijateljev, za katerimi sediš, tvojo kodo za vsako od njih in čigava koda te je prva pripeljala za mizo;</li>
-<li>tvoje prijatelje v igri, tvojo kodo za prijatelje in kdaj si nazadnje imel odprto igro;</li>
-<li>tvoje končane igre: kdaj, kateri način in pravila, rezultat in ali si zmagal;</li>
+<li>tvoje prijatelje v igri, tvojo kodo za prijatelje in kdaj je bila igra nazadnje odprta;</li>
+<li>tvoje končane igre: kdaj, kateri način in pravila, rezultat ter zmago ali poraz;</li>
 <li>rekorde, ki jih je ta naprava imela pred prvo prijavo, da se ne izgubijo;</li>
 <li>za Dnevni Jamb tvoje poteze, da strežnik preveri, ali je rezultat mogoč s kockami tistega dne.</li>
 </ul>
-<p>Ko iz igre pošlješ mnenje, hranimo sporočilo, vrsto in zvezdice, ki jih izbereš, različico igre, jezik in vrsto naprave (npr. iPhone · Safari) ter tvoj račun, če si prijavljen. Mnenja bere samo lastnik kavarne; hranimo jih do enega leta, in če izbrišeš račun, ostanejo brez tvojega imena.</p>
+<p>Ko iz igre pošlješ mnenje, hranimo sporočilo, vrsto in zvezdice, ki jih izbereš, različico igre, jezik in vrsto naprave (npr. iPhone · Safari) ter tvoj račun, če uporabljaš prijavo. Mnenja bere samo lastnik kavarne; hranimo jih do enega leta, in če izbrišeš račun, ostanejo brez tvojega imena.</p>
 <p>Ko se v igri kaj pokvari ali se dva telefona ne moreta povezati, nam igra pošlje, kaj ni uspelo in kje, svojo različico, vrsto naprave in naključno kodo naprave (samo zato, da omeji, koliko prijav pošlje ena naprava). Brez imena in brez računa. Hranimo jih 60 dni, da najdemo in odpravimo napake.</p>
-<p>Na lestvici drugi igralci vidijo ime, ki si ga izbral, naslikani portret, ki si ga izbral (nikoli tvoje fotografije), in tvoje rezultate Dnevnega Jamba. Dotik igralca odpre njegov portret, z značko vodje strežbe, če si jo je prislužil. Če vklopiš steno stalnih gostov, sta tvoje ime in portret pripeta tudi na steno, ki jo vidi vsak, ki odpre igro; ko jo izklopiš, se takoj snameta. Za mizo prijateljev samo tisti, ki sedijo za njo, med seboj vidijo imena, portrete in rezultate Dnevnega Jamba za dan in teden. Ko prijatelji sedejo s tvojo kodo, ti vidiš njihova imena in koliko tednov zapored so igrali, kot del svoje poti do značke. Tvoj e-poštni naslov se nikoli ne prikaže.</p>
-<p>To uporabljamo za igro, za katero si se prijavil. Pravna podlaga je izvajanje storitve, ki si jo zahteval (točka (b) prvega odstavka 6. člena GDPR).</p>
+<p>Na lestvici drugi igralci vidijo ime in naslikani portret po tvoji izbiri (nikoli tvoje fotografije), in tvoje rezultate Dnevnega Jamba. Dotik igralca odpre njegov portret, z značko vodje strežbe, če si jo je prislužil. Če vklopiš steno stalnih gostov, sta tvoje ime in portret pripeta tudi na steno, ki jo vidi vsak, ki odpre igro; ko jo izklopiš, se takoj snameta. Za mizo prijateljev samo tisti, ki sedijo za njo, med seboj vidijo imena, portrete in rezultate Dnevnega Jamba za dan in teden. Ko prijatelji sedejo s tvojo kodo, ti vidiš njihova imena in koliko tednov zapored so igrali, kot del svoje poti do značke. Tvoj e-poštni naslov se nikoli ne prikaže.</p>
+<p>To uporabljamo za igro, v katero se prijaviš. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (točka (b) prvega odstavka 6. člena GDPR).</p>
 
 <h2>Dvoboji</h2>
-<p>Če si prijavljen, ko končaš dvoboj, ga hranimo 30 dni: njegovo naključno kodo, tvoj rezultat in pravila. Kdor ga odigra s tvoje povezave, prijavljen ali ne, ob njem pusti ime, ki ga je vpisal, in svoj rezultat, da ti rezultat vidiš v igri. O prijatelju, ki ni prijavljen, ne hranimo ničesar drugega: samo naključno kodo igre za njegovo napravo, da se isti dvoboj, odigran dvakrat, šteje enkrat. Dvoboji brez prijave še vedno potujejo samo v povezavah, ki jih pošlješ.</p>
+<p>Če uporabljaš prijavo, ko končaš dvoboj, ga hranimo 30 dni: njegovo naključno kodo, tvoj rezultat in pravila. Kdor ga odigra s tvoje povezave, s prijavo ali brez nje, ob njem pusti vpisano ime in svoj rezultat, da ti rezultat vidiš v igri. O prijatelju, ki ni prijavljen, ne hranimo ničesar drugega: samo naključno kodo igre za njegovo napravo, da se isti dvoboj, odigran dvakrat, šteje enkrat. Dvoboji brez prijave še vedno potujejo samo v povezavah, ki jih pošlješ.</p>
 
 <h2>Prijatelji</h2>
-<p>Ko si prijavljen, imaš svojo kodo za prijatelje. Nekdo ti postane prijatelj, ko odpre tvojo povezavo za prijatelje ali vpiše tvojo kodo in reče da, ali ko oba rečeta da, potem ko sta se srečala za mizo prijateljev. Tvoji prijatelji vidijo tvoje ime, tvoj portret in ali si zdaj v kavarni: dokler je igra odprta, se našemu strežniku javi približno enkrat na minuto, hranimo pa samo čas zadnjega javljanja. Ko te prijatelj povabi na partijo ali ti pošlje dvoboj, svoj rezultat v današnjem Dnevnem Jambu ali mesto za svojo mizo prijateljev, hranimo, kdo je kaj komu poslal, kodo, ki je za to potrebna, pravila, rezultat ali ime mize, ki piše na povabilu, in tvoj odgovor (enega od nekaj pripravljenih odgovorov, nikoli sporočila, ki ga napišeš), in to izbrišemo po dveh dneh. Prijatelja lahko odstraniš kadar koli, s tem pa izgineš tudi z njegovega seznama. Z izbrisom računa se izbriše vse to.</p>
+<p>S prijavo imaš svojo kodo za prijatelje. Nekdo ti postane prijatelj, ko odpre tvojo povezavo za prijatelje ali vpiše tvojo kodo in reče da, ali ko oba rečeta da, potem ko sta se srečala za mizo prijateljev. Tvoji prijatelji vidijo tvoje ime, tvoj portret in ali si zdaj v kavarni: dokler je igra odprta, se našemu strežniku javi približno enkrat na minuto, hranimo pa samo čas zadnjega javljanja. Ko te prijatelj povabi na partijo ali ti pošlje dvoboj, svoj rezultat v današnjem Dnevnem Jambu ali mesto za svojo mizo prijateljev, hranimo, kdo je kaj komu poslal, kodo, ki je za to potrebna, pravila, rezultat ali ime mize, ki piše na povabilu, in tvoj odgovor (enega od nekaj pripravljenih odgovorov, nikoli sporočila, ki ga napišeš), in to izbrišemo po dveh dneh. Prijatelja lahko odstraniš kadar koli, s tem pa izgineš tudi z njegovega seznama. Z izbrisom računa se izbriše vse to.</p>
 
 <h2>Obvestila</h2>
-<p>Obvestila so izklopljena, dokler jih ne vklopiš, na vsaki napravi posebej. Ko jih vklopiš, ob tvojem računu hranimo: naslov, ki ga tvoj brskalnik da za sporočila, in njegova dva ključa, jezik igre, tvoj časovni pas, uro, ki si jo izbral za opomnik Dnevnega Jamba, in ali želiš rezultate dvobojev. Ko te prijatelj povabi na partijo, ti obvestilo pove, kdo te kliče in v katero igro. Sporočila gredo prek storitve za obvestila tvojega brskalnika (Google za Chrome in Android, Apple za Safari in iPhone, Mozilla za Firefox, Microsoft za Edge), ki vidi samo naslov in zaklenjeno sporočilo, ki ga ne more prebrati. Če obvestila izklopiš ali izbrišeš račun, vse to izbrišemo; če jih blokiraš v nastavitvah telefona, jih izbrišemo, ko naslednje sporočilo ne more priti.</p>
+<p>Obvestila so izklopljena, dokler jih ne vklopiš, na vsaki napravi posebej. Ko jih vklopiš, ob tvojem računu hranimo: naslov, ki ga tvoj brskalnik da za sporočila, in njegova dva ključa, jezik igre, tvoj časovni pas, uro po tvoji izbiri za opomnik Dnevnega Jamba, in ali želiš rezultate dvobojev. Ko te prijatelj povabi na partijo, ti obvestilo pove, kdo te kliče in v katero igro. Sporočila gredo prek storitve za obvestila tvojega brskalnika (Google za Chrome in Android, Apple za Safari in iPhone, Mozilla za Firefox, Microsoft za Edge), ki vidi samo naslov in zaklenjeno sporočilo, ki ga ne more prebrati. Če obvestila izklopiš ali izbrišeš račun, vse to izbrišemo; če jih blokiraš v nastavitvah telefona, jih izbrišemo, ko naslednje sporočilo ne more priti.</p>
 
 <h2>Igre na več napravah</h2>
 <p>Poteze igre na več napravah gredo prek našega strežnika pri Supabasu v Frankfurtu, ki vsako potezo preda ostalim napravam v tej igri. Tam se nič ne shrani: ko se igra konča, na strežniku od nje ne ostane nič. Naprave v igri vidijo imena, ki so jih igralci vpisali, in njihove portrete.</p>
@@ -204,12 +204,12 @@ sl:{title:"Zasebnost · Yamb Café",h1:"Zasebnost",desc:"Kaj Yamb Café hrani o 
 <h2>Število obiskovalcev</h2>
 <p>Da vemo, koliko ljudi igra in katere dele uporabljajo, spletna stran šteje obiske in nekaj dejanj v igri:</p>
 <ul>
-<li>katera stran je odprta, s katere strani si prišel (ali da si prišel prek povezave do igre), jezik igre in ali igra teče nameščena;</li>
+<li>katera stran je odprta, s katere strani prihajaš (ali da prihajaš prek povezave do igre), jezik igre in ali igra teče nameščena;</li>
 <li>tvojo državo (samo državo, glede na internetni naslov), ali je naprava telefon, tablica ali računalnik, in uro v dnevu;</li>
 <li>začete in končane igre v vsakem načinu, za igro pa: pravila, število igralcev, računalniške nasprotnike, trajanje in število uporabljenih namigov in odzivov;</li>
 <li>namestitev igre, prijavo in deljenje povezave.</li>
 </ul>
-<p>Za to se ne nastavljajo piškotki. Da se vsak obiskovalec šteje samo enkrat na dan, števec v naši bazi pomeša tvoj internetni naslov in ime brskalnika z naključnim ključem, ki se menja vsak dan, in hrani samo dobljeno enosmerno kodo. Iz kode se tvojega naslova ne da dobiti nazaj. Naslednji dan se kode in ključ izbrišejo, zato se obiskov iz različnih dni ne da povezati, ostanejo pa samo dnevni seštevki. Številke se nikoli ne povežejo s tvojim računom, tudi ko si prijavljen.</p>
+<p>Za to se ne nastavljajo piškotki. Da se vsak obiskovalec šteje samo enkrat na dan, števec v naši bazi pomeša tvoj internetni naslov in ime brskalnika z naključnim ključem, ki se menja vsak dan, in hrani samo dobljeno enosmerno kodo. Iz kode se tvojega naslova ne da dobiti nazaj. Naslednji dan se kode in ključ izbrišejo, zato se obiskov iz različnih dni ne da povezati, ostanejo pa samo dnevni seštevki. Številke se nikoli ne povežejo s tvojim računom, tudi s prijavo.</p>
 <p>Za prijavljene igralce iz končanih iger, ki jih njihovi računi že hranijo, štejemo tudi, koliko jih igra znova naslednji teden. Gledamo samo seštevke.</p>
 <p>Da vemo, ali se igralci vračajo, igra ob svojih rezultatih na tvoji napravi hrani tudi teden tvoje prve in tvoje zadnje igre ter katere prve korake imaš že za sabo (prva igra, prva končana igra in podobno). Ko v tednu prvič igraš, pošlje samo eno od treh besed: prvič, spet od prejšnjega tedna ali spet po premoru, in pred koliko tedni je bila prva igra. Ne pošlje se nič, po čemer bi se tvoja naprava razlikovala od drugih. Ko se igra prekine pred koncem, pošlje tudi, koliko je bil list izpolnjen. Ko izbrišeš podatke strani, se izbrišejo tudi ti.</p>
 <p>Pravna podlaga je naš zakoniti interes, da vemo, kako se igra uporablja, da jo lahko izboljšamo (točka (f) prvega odstavka 6. člena GDPR).</p>
@@ -217,7 +217,7 @@ sl:{title:"Zasebnost · Yamb Café",h1:"Zasebnost",desc:"Kaj Yamb Café hrani o 
 <h2>Storitve, ki jih stran uporablja</h2>
 <ul>
 <li><strong>Cloudflare</strong> gosti spletno stran in odgovarja za naslov yambcafe.com. Kot vsak spletni gostitelj vidi tvoj internetni naslov, ko odpreš stran.</li>
-<li><strong>Supabase</strong> hrani račune, rezultate in število obiskovalcev na strežnikih v Frankfurtu v Nemčiji ter prenaša poteze iger na več napravah. Igra ga vpraša tudi za dnevno lestvico, ne glede na to, ali si prijavljen, zato vidi tvoj internetni naslov.</li>
+<li><strong>Supabase</strong> hrani račune, rezultate in število obiskovalcev na strežnikih v Frankfurtu v Nemčiji ter prenaša poteze iger na več napravah. Igra ga vpraša tudi za dnevno lestvico, s prijavo ali brez nje, zato vidi tvoj internetni naslov.</li>
 <li><strong>Google</strong> opravi samo prijavo, po <a href="https://policies.google.com/privacy?hl=sl" rel="noopener">Googlovem pravilniku o zasebnosti</a>.</li>
 </ul>
 
@@ -225,7 +225,7 @@ sl:{title:"Zasebnost · Yamb Café",h1:"Zasebnost",desc:"Kaj Yamb Café hrani o 
 <p>Podatke računa hranimo, dokler računa ne izbrišeš. Z izbrisom se takoj odstranijo profil, shranjene igre in rezultati. Kode obiskovalcev se izbrišejo naslednji dan, dnevni seštevki ostanejo. Kar je shranjeno na tvoji napravi, ostane tam, dokler tega ne izbrišeš.</p>
 
 <h2>Tvoje pravice</h2>
-<p>Zahtevaš lahko kopijo svojih podatkov, njihov popravek ali izbris ali ugovarjaš načinu njihove uporabe, tako da pišeš na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>. Račun lahko izbrišeš tudi sam v igri: Nastavitve, Račun, Izbriši moj račun. Če meniš, da se s tvojimi podatki ravna napačno, se lahko pritožiš hrvaški agenciji za varstvo osebnih podatkov, <a href="https://azop.hr" rel="noopener">AZOP</a>, ali agenciji v svoji državi (v Sloveniji je to Informacijski pooblaščenec).</p>
+<p>Zahtevaš lahko kopijo svojih podatkov, njihov popravek ali izbris ali ugovarjaš načinu njihove uporabe, tako da pišeš na <a href="mailto:hello@yambcafe.com">hello@yambcafe.com</a>. Račun lahko izbrišeš tudi neposredno v igri: Nastavitve, Račun, Izbriši moj račun. Če meniš, da se s tvojimi podatki ravna napačno, se lahko pritožiš hrvaški agenciji za varstvo osebnih podatkov, <a href="https://azop.hr" rel="noopener">AZOP</a>, ali agenciji v svoji državi (v Sloveniji je to Informacijski pooblaščenec).</p>
 
 <h2>Otroci</h2>
 <p>Prijava je za osebe, stare 16 let ali več. Brez računa lahko igra vsak.</p>

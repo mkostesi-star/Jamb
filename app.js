@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.13';
+const VERSION='v15.14';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1107,6 +1107,7 @@ function miniFace(v){return `<img class="mini" src="${FACES[v]}" alt="" aria-hid
 /* painted café objects for the home buttons (rebrand step 4): a cap on a hook = profile, a menu stand = language, a coffee grinder = settings */
 const PICON={cap:'<span class="pico"><img src="art/ic-cap.webp" alt=""></span>',grinder:'<span class="pico"><img src="art/ic-grinder.webp" alt=""></span>'};
 const ICON={
+  pen:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 6.6l3.4 3.4" stroke="currentColor" stroke-width="2"/></svg>',
   /* v15.11: the round Roll button on phones: two cups' dice tumbling out, with motion lines */
   toss:'<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 15h7M2 21h6.5M4 27h5" opacity=".75"/></g><g transform="rotate(-16 26 24)"><rect x="15.5" y="13.5" width="19" height="19" rx="4.2" fill="currentColor"/><g fill="var(--tossInk,#B5523B)"><circle cx="20.3" cy="18.3" r="1.9"/><circle cx="25" cy="23" r="1.9"/><circle cx="29.7" cy="27.7" r="1.9"/></g></g><g transform="rotate(22 17 9)"><rect x="11.2" y="3.2" width="11.6" height="11.6" rx="2.8" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="9" r="1.6" fill="currentColor"/></g></svg>',
   spark:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.5 4.6 2.4 6.6 7 7.1v.8c-4.6.5-6.5 2.5-7 7.1h-.8c-.5-4.6-2.4-6.6-7-7.1v-.8c4.6-.5 6.5-2.5 7-7.1z"/><path d="M19 15.5c.2 1.8 1 2.6 2.8 2.8v.4c-1.8.2-2.6 1-2.8 2.8h-.4c-.2-1.8-1-2.6-2.8-2.8v-.4c1.8-.2 2.6-1 2.8-2.8z"/></svg>',
@@ -1835,7 +1836,7 @@ function renderTray(){
   const idle=label=>`<button type="button" class="glass" disabled><b>${esc(label)}</b></button>`;
   const tipOn=ui.tip&&(ui.tip.type==='hold'||ui.tip.type==='announce');
   /* v15.11 phones: Roll is a round button beside the cups and the bell sits at the end of the hint line, so the mat loses the Roll row */
-  const rr=LOOK16&&!sideLayout()&&g.mode!=='table'&&g.mode!=='puzzle';let knob='',bell='';
+  const rr=LOOK16&&!sideLayout()&&g.mode!=='table'&&g.mode!=='puzzle';let knob='',bell='',rail='';
   if(g.mode==='table'&&!g.over){
     const can=me&&!ui.rolling;
     dice=trayRows([],tn.dice.map((v,i)=>v?dieHTML(v,i,{table:true,can,ghost:ui.pick===i||(tipOn&&ui.tip.held[i])}):dieHTML(0,i,{unset:true,picked:ui.pick===i})));
@@ -1847,7 +1848,7 @@ function renderTray(){
     const kept=i=>dt.held[i]&&!showIdle&&!rolling(i),one=(v,i)=>dieHTML(v,i,{held:kept(i),idle:showIdle,can,tumble:rolling(i),ghost:tipOn&&ui.tip.held&&ui.tip.held[i]&&!ui.rolling});
     dice=trayRows(dt.dice.map((v,i)=>kept(i)?one(v,i):''),dt.dice.map((v,i)=>kept(i)?'':one(v,i)));
   }
-  if(g.mode==='online'&&!onlineReady()){st=`<span class="st">${esc(statusText())}</span>`;hint='&nbsp;';if(rr)knob=`<button type="button" class="glass round" disabled aria-label="${esc(t('roll'))}">${ICON.toss}</button>`;else acts=idle(t('roll'));}
+  if(g.mode==='online'&&!onlineReady()){st=`<span class="st">${esc(statusText())}</span>`;hint='&nbsp;';if(rr)rail=`<button type="button" class="glass round" disabled aria-label="${esc(t('roll'))}">${ICON.toss}</button><span class="rgap"></span>`;else acts=idle(t('roll'));}
   else if(g.mode==='puzzle'&&g.pzDone){
     st=`<span class="st"><b class="who">${esc(t('pzTitle'))}</b></span>`;
     hint=esc(g.pzDone.loss?t('pzDoneOff',{n:fmt1(g.pzDone.loss)}):t('pzDoneBest'));
@@ -1895,7 +1896,14 @@ function renderTray(){
     else if(!E.hasLater(g.rules,cur().sheet))hint=esc(t('hMust'));
     else hint=newPlayer()?esc(tn.held.some(Boolean)?t(tk('hKept')):t(tk('hHold'))):'&nbsp;';/* instructions only in the first two games */
     const hintBtn=hintsAllowed()&&!sel?`<button type="button" class="hintbtn" data-act="hint" aria-label="${esc(t('hint'))}" title="${esc(t('hint'))}"><img class="bell" src="art/page/bell.webp" alt="" draggable="false"></button>`:'';
-    if(sel&&!ui.rolling){
+    if(sel&&!ui.rolling&&rr){
+      /* v15.14 phones: the same two places on the right rail: Write where Baci was, × where the bell was */
+      const s=E.score(g.rules,sel.r,tn.dice,tn.roll),lab=rowName(sel.r),sym=E.COLS[sel.c].sym;
+      const wr=`<button type="button" class="bigbtn ${selCall?'cream':s?'go':'red'} rbtn rnum" data-act="write" aria-label="${esc(s?t('write',{s,row:lab,col:sym}):t('scratch',{row:lab,col:sym}))}"><b>${s}</b>${ICON.pen}</button>`;
+      rail=(selCall?`<button type="button" class="bigbtn go rbtn rcall" data-act="announce" aria-label="${esc(t('announce',{row:lab}))}"><b>N</b></button>`:'')+wr+
+        `<button type="button" class="bigbtn ghost rbtn x" data-act="cancel" aria-label="${esc(t('cancel'))}">×</button>`;
+      hint=esc(selCall?t('announce',{row:lab})+' · '+t('writeNow',{s}):s?t('write',{s,row:lab,col:sym}):t('scratch',{row:lab,col:sym}));
+    }else if(sel&&!ui.rolling){
       const s=E.score(g.rules,sel.r,tn.dice,tn.roll),lab=rowName(sel.r),sym=E.COLS[sel.c].sym;
       if(selCall)acts=`<button type="button" class="bigbtn go" data-act="announce">${esc(t('announce',{row:lab}))}</button><button type="button" class="bigbtn cream" data-act="write">${esc(t('writeNow',{s}))}</button>`;
       else acts=`<button type="button" class="bigbtn ${s?'go':'red'}" data-act="write">${esc(s?t('write',{s,row:lab,col:sym}):t('scratch',{row:lab,col:sym}))}</button>`;
@@ -1912,7 +1920,7 @@ function renderTray(){
       if(rr){
         const left=[0,1,2].map(k=>`<i${k<tn.roll?' class="used"':''}></i>`).join('');
         knob=`<button type="button" class="glass round" data-act="roll"${dis?' disabled':''} aria-label="${esc(tn.roll?t('rollAgain'):t('roll'))}">${ICON.toss}<span class="rleft" aria-hidden="true">${left}</span></button>`;
-        bell=hintBtn;acts='';
+        rail=knob+(hintBtn||'<span class="rgap"></span>');acts='';
       }else acts=`<button type="button" class="glass" data-act="roll"${dis?' disabled':''}><b>${esc(tn.roll?t('rollAgain'):t('roll'))} <span aria-hidden="true">${pips}</span></b>${newPlayer()&&COARSE?`<small>${esc(prefs.shake&&A.motion.supported()?t('shakeHint'):t('holdHint'))}</small>`:''}</button>${hintBtn}`;
     }
   }
@@ -1936,7 +1944,7 @@ function renderTray(){
   /* phones (13 Dec): the computer speaks from the top of the tray, so the bubble no longer covers the column names */
   const side=sideLayout()?(hasBots()?`<div class="bubbleRow fixed side" id="bubbleRow">${bubbleHTML()}</div>`:''):`<div class="bubbleRow over intray" id="bubbleRow">${bubbleTop()}</div>`;
   const before=trayPlaces();
-  $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}${rr?' rr':''}${rr&&!acts?' noacts':''}${rr&&ui.sel&&!ui.rolling&&acts?' selw':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}${rr?`<div class="cbar"><span class="cbell">${bell}</span><p class="hint" aria-live="polite">${hint}</p><span class="cknob">${knob}</span></div>`:`<p class="hint" aria-live="polite">${hint}</p>`}<div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
+  $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}${rr?' rr':''}${rr&&!acts?' noacts':''}${rail?' hasrail':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}${rail?`<div class="rrail${rail.split('rbtn').length>3?' r3':''}">${rail}</div>`:''}<p class="hint" aria-live="polite">${hint}</p><div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
   landKeep();cupSync();
   if(!side.includes('fixed side')&&$('bubbleRow')&&$('bubbleRow').firstChild){fitBubble();placeBubble();}
   stabTray();
