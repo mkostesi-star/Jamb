@@ -102,6 +102,11 @@ function professorMoves(seed){
   ok(err&&/YC_MOVES/.test(err),'refused through the front door too: a broken move list');
   r=await S.as(ana,'select public.week_board($1::date) as b',[today]);
   const wk=r.rows[0].b;ok(wk.count===3&&wk.me&&wk.me.rank===1&&wk.me.days>=1&&wk.top[0].me===true,'the week\'s table adds up each player\'s days');
+  r=await S.as(ana,'select public.alltime_board() as b');
+  const at=r.rows[0].b,anaBest=Math.max(pA.total,professorMoves('daily:'+yest).total);
+  ok(at.count===3&&at.top.length===3&&at.top.filter(x=>x.me).length===1&&at.top.find(x=>x.me).score===anaBest&&at.me&&at.me.score===anaBest&&at.top.find(x=>x.me).day,'the all-time table shows each player once, with their best Daily and its day ('+anaBest+')');
+  r=await S.as(null,'select public.alltime_board() as b');
+  ok(r.rows[0].b.me===null&&r.rows[0].b.top.length===3&&!('user_id' in r.rows[0].b.top[0]),'a visitor sees the all-time table too');
 
   // ---- 5. records: old device totals once, finished games once, bad rows left out
   const carried={played:7,wins:3,best:812,records:{'cpu|e30':{mode:'cpu',games:7,wins:3,sum:4900,best:{s:812,name:'Ana',day:'2026-11-01'}}}};

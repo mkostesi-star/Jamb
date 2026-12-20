@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.10.2';
+const VERSION='v15.11';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -744,7 +744,7 @@ function finishDaily(){
   stats.daily.results[d.day]={done:true,score,n:d.n,grid:qualityGrid(G.rules,G.players[0].sheet),prof:null,moves:again&&again.total===score?moves:null,at:Date.now(),seed:G.seed};
   const keys=Object.keys(stats.daily.results).sort();while(keys.length>60)delete stats.daily.results[keys.shift()];
   saveStats();clearSlot('daily');
-  delete boards['d'+d.day];delete boards['w'+d.day];sendDailies().then(acctUI);
+  delete boards['d'+d.day];delete boards['w'+d.day];delete boards['a'+d.day];sendDailies().then(acctUI);
   profPlay(G.seed,G.rules,s=>{const r=stats.daily.results[d.day];if(r){r.prof=s;if(r.score>s)giveStamp('dailyprof',G&&G.daily&&G.daily.day===d.day?G:null);saveStats();}if(ui.modal&&(ui.modal.kind==='result'||ui.modal.kind==='daily'))renderModal();if(screen==='home')renderHome();});
 }
 function profPlay(seed,rules,cb){
@@ -3144,7 +3144,7 @@ function act(el,d){
     case 'acceptduel':{takeName();acceptDuel(ui.modal.o);break;}
     case 'shareduel':if(C)C.stats([['share','duel',1]]);shareText(G.duel.from?t('duelShareBack',{a:E.total(G.rules,G.players[0].sheet),b:G.duel.from.s}):t('duelShareText',{s:E.total(G.rules,G.players[0].sheet)}),duelLink());break;
     case 'sharedaily':if(C)C.stats([['share','daily',1]]);shareDaily(d.day);break;
-    case 'boardtab':ui.boardTab=d.v==='w'?'w':'d';renderModal();break;
+    case 'boardtab':ui.boardTab=['a','w','d'].includes(d.v)?d.v:'a';renderModal();break;
     case 'signin':case 'signout':case 'acsave':case 'acdel':case 'acdelno':case 'acdelyes':accountAct(d.act);break;
     case 'plusamt':case 'plusbuy':case 'plusWall':case 'plusShow':plusAct(d);break;
     case 'wallpin':wallPin();break;
@@ -3466,7 +3466,7 @@ async function sendDailies(){
         /* the new seed goes with the new form, so the server knows these moves were played on the secret dice */
         const b=await C.rpc('submit_daily',{p_day:day,p_moves:r.seed&&r.seed!=='daily:'+day?{v:2,moves:r.moves}:r.moves});
         if(cloud.uid!==me)return;
-        r.sent=me;saveStats();boards['d'+day]={at:Date.now(),data:b,err:false};delete boards['w'+day];ftForget();frAfterDaily(day);
+        r.sent=me;saveStats();boards['d'+day]={at:Date.now(),data:b,err:false};delete boards['w'+day];delete boards['a'+day];ftForget();frAfterDaily(day);
         /* a game just finished that takes the day's top place from someone else: the till rings */
         const top=b&&b.top||[];
         if(day===E.localDay()&&Date.now()-(r.at||0)<120000&&b.me&&b.me.rank===1&&top.length>1&&r.score>top[1].score)A.cash();
@@ -3480,7 +3480,7 @@ async function loadBoard(kind,day,force){
   if(b&&b.loading)return;
   if(b&&!force&&Date.now()-b.at<(b.err?20000:90000))return;
   boards[k]={at:b?b.at:0,data:b?b.data:null,err:false,loading:true};
-  try{const data=await C.rpc(kind==='w'?'week_board':'daily_board',{p_day:day});boards[k]={at:Date.now(),data,err:false};}
+  try{const data=kind==='a'?await C.rpc('alltime_board',{}):await C.rpc(kind==='w'?'week_board':'daily_board',{p_day:day});boards[k]={at:Date.now(),data,err:false};}
   catch(e){boards[k]={at:Date.now(),data:b?b.data:null,err:true};}
   if(ui.modal&&(ui.modal.kind==='daily'||ui.modal.kind==='result'))renderModal();
   else if(screen==='home'&&!ui.modal)renderHome();
@@ -3489,8 +3489,11 @@ const GLOGO='<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
 const gbtn=()=>`<button type="button" class="gbtn" data-act="signin"${C&&C.available()?'':' disabled'}>${GLOGO}<span>${esc(t('acGoogle'))}</span></button>`;
 /* the day's and the week's high scores, shown with the Daily's receipt */
 function boardHTML(day){
-  const tab=ui.boardTab==='w'?'w':'d',r=stats.daily.results[day];
-  let h=`<h3>${esc(t('board'))}</h3>`+seg('boardtab',[['d',t('boardToday')],['w',t('boardWeek')]],tab);
+  /* v15.11: all time first (each player's best single Daily, with its day), so a small café's table never looks empty */
+  /* until the database has the all-time table (schema not pasted yet), today's table opens instead */
+  const aErr=boards['a'+day]&&boards['a'+day].err&&!boards['a'+day].data;
+  const tab=['d','w'].includes(ui.boardTab)?ui.boardTab:(aErr&&ui.boardTab!=='a'?'d':'a'),r=stats.daily.results[day];
+  let h=`<h3>${esc(t('board'))}</h3>`+seg('boardtab',[['a',t('boardAll')],['d',t('boardToday')],['w',t('boardWeek')]],tab);
   if(!C||!C.available())return h+`<p class="fine bnote">${esc(t('boardOff'))}</p>`;
   loadBoard(tab,day);
   const b=boards[tab+day],d=b&&b.data;
@@ -3498,7 +3501,7 @@ function boardHTML(day){
   else if(!d.top||!d.top.length)h+=`<p class="fine bnote">${esc(t('boardNone'))}</p>`;
   else{
     const rows=d.top.slice(0,10),mine=d.top.find(x=>x.me);if(mine&&!rows.includes(mine))rows.push(mine);
-    h+=`<table class="scores board">${rows.map(x=>`<tr${x.me?' class="me"':''}><td class="rk">${x.rank}.</td><td>${whoBtn(x)}${tab==='w'?` <small>${esc(t('boardDays',{n:x.days}))}</small>`:''}</td><td class="n">${fmt(x.score)}</td></tr>`).join('')}</table>
+    h+=`<table class="scores board">${rows.map(x=>`<tr${x.me?' class="me"':''}><td class="rk">${x.rank}.</td><td>${whoBtn(x)}${tab==='w'?` <small>${esc(t('boardDays',{n:x.days}))}</small>`:tab==='a'&&x.day?` <small>${esc(dateLabel(x.day))}</small>`:''}</td><td class="n">${fmt(x.score)}</td></tr>`).join('')}</table>
       <p class="fine bnote">${esc(t('boardCount',{n:d.count}))}${d.me&&!rows.some(x=>x.me)?' · '+esc(t('boardPlace',{r:d.me.rank,n:d.count})):''}</p>`;
   }
   if(!acctOn())h+=`<p class="fine bnote">${esc(t('boardSignIn'))}</p>`+gbtn();

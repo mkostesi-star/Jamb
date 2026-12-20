@@ -26,10 +26,10 @@ lx,ly,lz=-0.5,-0.6,0.62;ll=math.sqrt(lx*lx+ly*ly+lz*lz);lx/=ll;ly/=ll;lz/=ll
 dif=np.clip(nx*lx+ny*ly+nz*lz,0,1)
 hx,hy,hz=lx,ly,lz+1;hl=math.sqrt(hx*hx+hy*hy+hz*hz)
 spec=np.clip((nx*hx+ny*hy+nz*hz)/hl,0,1)**40
-base=np.array([168,28,26],np.float32)
+base=np.array([176,34,30],np.float32)
 col=base[None,None,:]*(0.42+0.75*dif[...,None])+255*0.55*spec[...,None]*np.array([1,.85,.8])
 # the pressed centre is a touch darker and flatter
-col*=np.where(r<Ri,0.93,1.0)[...,None]
+col*=np.where(r<Ri,1.10,1.0)[...,None]
 col=np.clip(col,0,255)
 al=np.array(Image.fromarray((blob*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0)))
 im=Image.fromarray(np.dstack([col.astype(np.uint8),al]),'RGBA').resize((192,192),Image.LANCZOS)
