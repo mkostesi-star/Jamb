@@ -364,12 +364,42 @@ create or replace function yamb.plus_on() returns boolean
 language sql immutable set search_path = '' as $$ select false $$;
 revoke all on function yamb.plus_on() from public, anon, authenticated;
 
+-- v15.11: a name belongs to one signed-in player. Two names are the same when they match ignoring capitals and spaces.
+-- A name already kept stays (players who had the same name before keep it); a new one that is taken is refused with
+-- a free one to suggest (YC_NAME_TAKEN:Ivan 2), and on a first sign-in the free one is taken straight away.
+create or replace function yamb.name_key(p text) returns text
+language sql immutable set search_path = '' as $$ select lower(regexp_replace(coalesce(p, ''), '\s+', '', 'g')) $$;
+create or replace function yamb.name_taken(p_name text, p_user uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select yamb.name_key(p_name) <> '' and exists (select 1 from public.profiles p where p.id <> p_user and yamb.name_key(p.name) = yamb.name_key(p_name))
+$$;
+create or replace function yamb.free_name(p_name text, p_user uuid) returns text
+language plpgsql stable set search_path = '' as $$
+declare n integer := 2; c text;
+begin
+  if not yamb.name_taken(p_name, p_user) then return p_name; end if;
+  loop
+    c := btrim(left(p_name, 16 - char_length(' ' || n))) || ' ' || n;
+    if not yamb.name_taken(c, p_user) then return c; end if;
+    n := n + 1;
+    if n > 9999 then return left(p_name, 11) || ' ' || floor(random() * 9000 + 1000)::int; end if;
+  end loop;
+end $$;
+create index if not exists profiles_name_key on public.profiles (yamb.name_key(name));
+revoke all on function yamb.name_key(text), yamb.name_taken(text, uuid), yamb.free_name(text, uuid) from public, anon, authenticated;
+
 create or replace function public.save_profile(p_name text, p_avatar text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); nm text := yamb.clean_name(p_name);
         av text := case when p_avatar ~ '^[a-z0-9_-]{1,24}$' then p_avatar else null end;
+        cur text;
 begin
   if me is null then raise exception 'YC_SIGNIN'; end if;
+  select p.name into cur from public.profiles p where p.id = me;
+  if yamb.name_key(nm) <> yamb.name_key(cur) and yamb.name_taken(nm, me) then
+    if coalesce(cur, '') = '' then nm := yamb.free_name(nm, me);
+    else raise exception 'YC_NAME_TAKEN:%', yamb.free_name(nm, me); end if;
+  end if;
   if av ~ '^p[0-9]+$' and yamb.plus_on() and not yamb.has_plus(me) then av := null; end if;
   insert into public.profiles (id, name, avatar) values (me, nm, av)
   on conflict (id) do update set name = excluded.name, avatar = excluded.avatar, updated_at = now();

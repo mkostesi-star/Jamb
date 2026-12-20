@@ -4605,7 +4605,11 @@ async function accountAct(act){
       if(d)d.profile=p;if(cloud.me)cloud.me.name=p&&p.name||nm;saveCloud();
       Object.keys(boards).forEach(k=>delete boards[k]);
       m.acName=null;toast(t('acSaved'));
-    }catch(e){toast(t('acFail'),true);}
+    }catch(e){
+      /* v15.11: the name belongs to another player; the database suggests a free one, put in the box to keep or change */
+      const tk=/YC_NAME_TAKEN:([^\n"]{1,16})/.exec(String(e&&e.message||e));
+      if(tk){m.acName=tk[1].trim();const ib=$('acName');if(ib)ib.value=m.acName;toast(t('acTaken',{name:m.acName}),true);}else toast(t('acFail'),true);
+    }
     m.busy=false;acctUI();return;
   }
   if(act==='acdelyes'){
