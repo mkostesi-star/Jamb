@@ -223,7 +223,7 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'applica
     await a.waitForFunction(()=>{const j=window.__jamb;return j.stats.duels[j.G.duel.id]&&j.stats.duels[j.G.duel.id].kept;},null,{timeout:15000});
     const dk=await sql('select id, score from yamb.duels');ok(dk.length===1,'Ana\'s finished duel is kept in the database');
     await waitKind(a,'result');await a.waitForSelector('[data-act=ntduelask]',{timeout:8000});
-    ok(/rezultat stiže ovamo/.test(await panel(a)),'her bill says the result will come back by itself');
+    ok(/rezultat stiže ovdje/.test(await panel(a)),'her bill says the result will come back by itself');
     await shot(a,'f21_duel_sent');
     const link=await a.evaluate(()=>window.__jamb.duelLinkForTest());
     ok(/[?&]duel=[A-Za-z0-9]{12}\.[A-Za-z0-9_-]+\.\d+\.c\.[A-Za-z0-9_-]+$/.test(link)&&link.length<90,'the duel link is short, without one long block of letters ('+link+')');
