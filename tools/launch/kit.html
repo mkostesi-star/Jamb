@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- Launch kit pictures: ?p=<piece>&l=hr|en&w=&h= (sizes and pieces are listed in kit.js). Made with: node tools/launch/kit.js -->
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Fraunces';src:url(../../fonts/fraunces-latin.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:'Fraunces';src:url(../../fonts/fraunces-latin-ext.woff2) format('woff2');font-weight:100 900;unicode-range:U+0100-02FF}
+@font-face{font-family:'Instrument Sans';src:url(../../fonts/instrument-sans-latin.woff2) format('woff2');font-weight:400 700;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:'Instrument Sans';src:url(../../fonts/instrument-sans-latin-ext.woff2) format('woff2');font-weight:400 700;unicode-range:U+0100-02FF}
+@font-face{font-family:'Caveat';src:url(../../fonts/caveat-latin.woff2) format('woff2');font-weight:400 700;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:'Caveat';src:url(../../fonts/caveat-latin-ext.woff2) format('woff2');font-weight:400 700;unicode-range:U+0100-02FF}
+:root{--teal:#1F4E52;--felt:#0B3E48;--plaster:#F4EFE6;--paper:#FFFCF6;--terra:#C25A3C;--sage:#8FA58F;--ink:#173A4A;--esp:#2A1A12;--cream:#F6EEDC;--red:#C8322B}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow:hidden}
+#c{position:relative;overflow:hidden;font-family:'Instrument Sans',sans-serif;color:var(--esp);background:var(--plaster)}
+#c>*,.abs{position:absolute}
+h1,.fr{font-family:'Fraunces',serif;font-weight:800;letter-spacing:-.018em;line-height:.94;font-variation-settings:'opsz' 144}
+.hand{font-family:'Caveat',cursive;font-weight:700}
+.grain::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.5;background:url(../../art/pad.webp) center/140% 140%}
+.sig{display:flex;align-items:center;gap:14px;font:700 34px/1 'Fraunces';letter-spacing:0}
+.sig img{height:58px}
+.sig b{font:600 28px/1 'Instrument Sans';opacity:.85}
+.notice{filter:drop-shadow(0 22px 26px rgba(30,20,10,.38))}
+.notice .pp{position:absolute;inset:0;background:url(../../art/page/print.webp) center/100% 100%}
+.cup{filter:drop-shadow(0 .035em .02em rgba(0,0,0,.4))}
+.sign{width:1000px;height:200px;left:0;top:0;transform-origin:0 0;display:flex;align-items:center;justify-content:center;white-space:nowrap;font:800 146px/1 'Fraunces';letter-spacing:.012em;color:#F4E7C6;padding-bottom:6px;
+ text-shadow:0 .012em 0 #E2C574,0 .024em 0 #C9A24B,0 .036em 0 #B38A36,0 .048em 0 #97742C,0 .1em .12em rgba(10,20,22,.55)}
+</style></head><body><div id="c"></div><script>
+const q=new URLSearchParams(location.search),P=q.get('p'),L=q.get('l')||'hr',W=+q.get('w')||1080,H=+q.get('h')||1350,c=document.getElementById('c');
+c.style.width=W+'px';c.style.height=H+'px';
+const T=(hr,en)=>L==='hr'?hr:en,A='../../art/',cup=(n,x,y,w,r=0,cl='')=>`<img class="cup ${cl}" src="cups/${n}.webp" style="left:${x}px;top:${y}px;width:${w}px;rotate:${r}deg;font-size:${w}px">`;
+const sig=(st,col)=>`<div class="sig" style="color:${col};${st}"><img src="cups/1.webp"><span>Yamb Café</span></div>`;
+const add=h=>c.insertAdjacentHTML('beforeend',h);
+/* the shopfront with its name on the board; (x,y,w) = where the 768x1376 (or 1376x768) picture sits */
+function shop(v,x,y,w,wide){
+  const pw=wide?1376:768,ph=wide?768:1376,k=w/pw,Q=wide?[[0.08648,0.16732],[0.37718,0.11849],[0.37791,0.22786],[0.08721,0.26367]]:[[0.07422,0.19978],[0.82695,0.15480],[0.82865,0.24782],[0.07422,0.28060]];
+  const [x0,y0,x1,y1,x2,y2,x3,y3]=Q.flat().map((v,i)=>v*(i%2?ph:pw)*k);
+  const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3,den=dx1*dy2-dx2*dy1;
+  const g=(dx3*dy2-dx2*dy3)/den,h=(dx1*dy3-dx3*dy1)/den,a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
+  const cu=wide?[.3630,.3405,.0463]:[.7878,.3445,.12],cw=cu[2]*pw*k;
+  add(`<div style="left:${x}px;top:${y}px;width:${w}px;height:${ph*k}px"><img class="abs" src="${A}shop/${wide?'wide-1376':'phone-768'}${v}.webp" style="width:100%;height:100%;inset:0">
+   <span class="sign abs" style="transform:matrix3d(${a/1000},${d/1000},0,${g/1000},${b/200},${e/200},0,${h/200},0,0,1,0,${x0},${y0},0,1)">Yamb Café</span>
+   <img class="abs" src="cups/1.webp" style="left:${cu[0]*pw*k-cw*.383}px;top:${cu[1]*ph*k-cw*.44}px;width:${cw}px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))"></div>`);
+}
+const notice=(x,y,w,h,r,inner)=>add(`<div class="notice" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;rotate:${r}deg"><div class="pp"></div>${inner}</div>`);
+const ROLLS={
+ 1:{d:[5,5,4,3,2],a:T('Čuvam petice','Keep the fives'),b:T('Idem na kentu','Go for the straight')},
+ 2:{d:[4,4,4,6,6],a:T('Upisujem ful','Full house now'),b:T('Lovim jamb','Chase the Yamb')},
+ 3:{d:[6,6,3,3,1],a:T('Čuvam oba para','Keep both pairs'),b:T('Čuvam samo šestice','Keep just the sixes')}};
+const CH={
+ mira:{n:T('Teta Mira','Aunt Rosie'),q:T('Pet istih ili ništa, dušo.','Five of a kind or nothing, darling.'),b:T('Kapućino s puno pjene i sreća u džepu.','A frothy cappuccino and luck in her pocket.'),bg:'#C25A3C',fg:'#FBF0DC'},
+ nono:{n:T('Djed Ivo','Grandpa Gus'),q:T('Odozgo prema dolje, kako smo uvijek igrali.','Top to bottom, like we always did.'),b:T('Stol do prozora, crna kava i kemijska iza uha.','Window table, black coffee, a pen behind his ear.'),bg:'#8FA58F',fg:'#1C2E28'},
+ ema:{n:T('Mala Ema','Little Emma'),q:T('Je li Ful bolji od Kente?','Is a full house better than a straight?'),b:T('Dolazi poslije škole na kakao, kocke nosi u pernici.','Drops in after school for cocoa, dice in her pencil case.'),bg:'#E3B95B',fg:'#33220F'},
+ joza:{n:T('Kum Ante','Uncle Frank'),q:T('Najavi glasno, pa ostvari.','Call it loud, then make it happen.'),b:T('Za šankom, s gemištom, najglasniji u kafiću.','At the bar with a spritzer, the loudest in the café.'),bg:'#1F4E52',fg:'#F6EEDC'},
+ profesor:{n:T('Profesor','Professor'),q:T('Očekivana vrijednost kaže: zadrži petice.','Expected value says keep the fives.'),b:T('Kutni stol, čaj bez šećera, bilježnica puna izračuna.','Corner table, tea without sugar, a notebook full of sums.'),bg:'#E6E3DD',fg:'#2A1A12'}};
+const F={
+ /* 1 the opening: a paper notice on the shopfront */
+ teaser(){const tall=H>1500;tall?shop('-wineve',0,-15,1080):shop('-wineve',0,-150,1080);
+  notice(tall?130:150,tall?1090:800,tall?820:780,tall?500:470,-2.2,`<div class="abs" style="left:11%;right:9%;top:19%;text-align:center"><h1 style="font-size:${T(86,96)}px;line-height:1.04;color:var(--ink)">${T('Otvaramo<br>u ponedjeljak.','We open<br>on Monday.')}</h1><p style="font:600 34px/1.3 'Instrument Sans';margin-top:26px;color:var(--terra)">${T('11. siječnja','11 January')} · yambcafe.com</p></div>`);},
+ open(){const tall=H>1500;tall?shop('-win',0,-15,1080):shop('-win',0,-150,1080);
+  notice(tall?130:150,tall?1080:790,tall?820:780,tall?520:490,-2.2,`<div class="abs" style="left:9%;right:8%;top:18%;text-align:center"><h1 style="font-size:${tall?118:112}px;color:var(--ink)">${T('Kafić je<br>otvoren.','The café<br>is open.')}</h1><p style="font:600 34px/1.32 'Instrument Sans';margin-top:24px;color:var(--esp)">${T('Jamb, besplatno i bez instalacije.','Yamb, free, no install.')}<br><b style="color:var(--terra)">yambcafe.com</b></p></div>`);},
+ /* 2 dice of the day: a roll on the felt, two ways to go on the pad */
+ roll(){const r=ROLLS[q.get('n')||1],up=H-1350,s=.92;c.style.background='var(--felt)';
+  add(`<div style="inset:0;background:url(${A}mat.webp) 50% 46%/${H>1500?380:240}% auto"></div><div style="inset:0;background:radial-gradient(90% 60% at 50% 30%,transparent,rgba(3,22,27,.45))"></div>`);
+  add(`<h1 style="left:70px;top:${78+up*.35}px;font-size:138px;color:var(--cream)">${T('Što bi<br>s ovim?','What would<br>you keep?')}</h1>`);
+  const y=400+up*.5,X=[52,378,704,215,541],Y=[0,-14,6,262,256];r.d.forEach((n,i)=>add(cup(n,X[i],y+Y[i],322,[-4,2,5,3,-3][i])));
+  add(`<div class="notice" style="left:-30px;right:-30px;bottom:-60px;height:${430+up*.3}px;rotate:-1deg"><div class="abs" style="inset:0;background:url(${A}pad.webp) 50% 0/100% auto"></div>
+   <div class="abs hand" style="left:120px;right:100px;top:96px;color:var(--ink);font-size:84px;line-height:1.12"><div style="display:flex;align-items:center;gap:30px"><i style="font-style:normal;display:grid;place-items:center;width:84px;height:84px;border:6px solid var(--terra);border-radius:50% 46% 52% 48%;color:var(--terra);font-size:66px;line-height:1">A</i>${r.a}</div>
+   <div style="display:flex;align-items:center;gap:30px;margin-top:16px"><i style="font-style:normal;display:grid;place-items:center;width:84px;height:84px;border:6px solid var(--terra);border-radius:48% 52% 46% 50%;color:var(--terra);font-size:66px;line-height:1">B</i>${r.b}</div></div></div>`);
+  add(`<div style="right:56px;bottom:${150+up*.34}px;text-align:right;color:var(--ink)"><div class="sig"><img src="cups/1.webp"><span>Yamb Café</span></div><div style="font:600 26px/1 'Instrument Sans';margin-top:12px">yambcafe.com</div></div>`);},
+ /* 3 the regulars */
+ reg(){const k=q.get('n'),r=CH[k];c.style.background=r.bg;
+  const len=r.q.length,fs=len<28?150:len<36?128:104;
+  add(`<div style="inset:0" class="grain"></div>`);
+  add(`<h1 style="left:70px;right:60px;top:78px;font-size:${fs}px;color:${r.fg};line-height:.97">${r.q}</h1>`);
+  add(`<div class="notice" style="right:46px;bottom:-26px;width:600px;height:770px;rotate:2.2deg"><div class="abs" style="inset:0;background:var(--paper);padding:26px 26px 100px"><div style="width:100%;height:100%;overflow:hidden;background:#EFE0C2"><img src="${A}source/portrait-${k}.jpg" style="width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block;filter:contrast(1.04) saturate(1.05)"></div></div></div>`);
+  add(`<div style="left:70px;bottom:206px;width:308px;color:${r.fg}"><div class="fr" style="font-size:54px;letter-spacing:-.01em;line-height:1">${r.n}</div><p style="font:500 30px/1.36 'Instrument Sans';margin-top:16px;opacity:.94">${r.b}</p></div>`);
+  add(`<div style="left:70px;bottom:66px;color:${r.fg}">${`<div class="sig"><img src="cups/1.webp"><span>Yamb Café</span></div>`}</div>`);},
+ /* 4 two messages for adverts and posts */
+ same(){c.style.background='var(--terra)';add('<div style="inset:0" class="grain"></div>');const up=H-1080;
+  add(cup(5,392,470+up*.55,760,-7));
+  add(`<h1 style="left:66px;top:66px;font-size:${T(126,118)}px;color:#FFF3DE">${T('Iste kocke<br>za sve.<br>Svaki dan.','Same dice<br>for everyone.<br>Every day.')}</h1>`);
+  add(`<div style="left:70px;bottom:150px;color:#FFF3DE;width:380px"><div class="hand" style="font-size:${T(70,66)}px;line-height:.95;rotate:-3deg;transform-origin:0 100%">${T('Koliko ti<br>imaš danas?','What did you<br>get today?')}</div></div>`);
+  add(`<div style="left:70px;bottom:62px;font:700 32px/1 'Instrument Sans';color:#FFF3DE">yambcafe.com</div>`);},
+ real(){add(`<div style="inset:0;background:url(${A}marble.webp) center/cover"></div>`);const up=H-1080;
+  const rows=L==='hr'?['1','2','3','4','5','6','Σ','Max','Min','Kenta','Triling','Ful','Poker','Jamb']:['1','2','3','4','5','6','Σ','Max','Min','Straight','3 of a kind','Full house','4 of a kind','Yamb'];
+  const v=[[3,'',4,2],[6,8,'',6],[9,'',12,''],[12,16,'','16'],['',15,20,15],['',24,18,24],['','','',''],['',27,26,''],['',7,'',9],['',66,56,''],['',28,'',34],['',58,'','x'],['',64,60,''],['',80,'','']];
+  const heads=['↓','↑','↕','N'];
+  let t=`<div style="display:grid;grid-template-columns:250px repeat(4,138px);font:700 34px/1 'Fraunces';color:var(--esp)">`+`<span></span>`+heads.map(h=>`<span style="font:700 40px/70px 'Instrument Sans';text-align:center;border-left:2px solid #B9B4A6;height:70px">${h}</span>`).join('');
+  rows.forEach((r,i)=>{const top=`border-top:${i===6||i===7||i===9?4:2}px solid ${i===6||i===7||i===9?'#8A8F8E':'#C9C4B6'};height:66px;line-height:64px`;t+=`<span style="${top};padding-left:16px">${i<6?`<img src="${A}dice/${r}.webp" style="height:46px;vertical-align:middle">`:r}</span>`+[0,1,2,3].map(k=>{let x=v[i][k];return `<span class="hand" style="${top};border-left:2px solid #B9B4A6;text-align:center;font-size:58px;color:${['#173A4A','#173A4A','#173A4A','#173A4A'][k]}">${x==='x'?'<s style="text-decoration-thickness:4px">0</s>':x}</span>`;}).join('');});t+='</div>';
+  add(`<div class="notice" style="left:476px;top:${150+up*.6}px;width:900px;height:1220px;rotate:7deg"><div class="abs" style="inset:0;background:url(${A}pad.webp) 0 0/100% 100%"></div><div class="abs" style="left:46px;top:104px">${t}</div></div>`);
+  add(`<div style="inset:0;background:linear-gradient(100deg,rgba(244,239,230,.96) 20%,rgba(244,239,230,.6) 36%,transparent 48%)"></div>`);
+  add(`<h1 style="left:66px;top:72px;font-size:${T(150,116)}px;color:var(--ink)">Jamb,<br>${T('onaj<br>pravi.','the real<br>one.')}</h1>`.replace('Jamb',T('Jamb','Yamb')));
+  add(`<p style="left:70px;top:548px;width:330px;font:600 36px/1.34 'Instrument Sans';color:var(--esp)">${T('Četiri stupca,<br>najava i olovka.<br>Baš kao<br>za stolom.','Four columns,<br>called shots<br>and a pencil.')}</p>`);
+  add(cup(6,40,770+up,330,-5));
+  add(`<div style="right:60px;bottom:52px;font:700 32px/1 'Instrument Sans';color:#FFF;background:var(--terra);padding:20px 28px;border-radius:40px">yambcafe.com</div>`);},
+ /* 5 paper: poster for a bar, coaster; cover and avatar for profiles */
+ poster(){c.style.background='var(--teal)';add('<div style="inset:0" class="grain"></div>');
+  add(cup(1,-250,900,1120,-6));
+  add(`<h1 style="left:110px;top:215px;font-size:${T(222,204)}px;color:var(--cream)">${T('Sjedi.<br>Igramo<br>Jamb.','Sit down.<br>We play<br>Yamb.')}</h1>`);
+  add(`<div class="notice" style="right:90px;bottom:110px;width:520px;height:700px;rotate:2deg"><div class="abs" style="inset:0;background:var(--paper);padding:46px"><img src="qr-poster.svg" style="width:428px;height:428px;display:block"><p style="font:700 38px/1.2 'Instrument Sans';text-align:center;margin-top:30px;color:var(--ink)">${T('Skeniraj i igraj','Scan and play')}<br>yambcafe.com<br><span style="font-weight:500;font-size:28px;color:var(--esp)">${T('Besplatno, bez oglasa i instalacije','Free, no adverts, no install')}</span></p></div></div>`);
+  add(sig('left:112px;top:78px;zoom:1.35','var(--cream)'));},
+ coaster(){c.style.background='#fff';add(`<div class="grain" style="inset:0;border-radius:50%;overflow:hidden;background:var(--teal)"></div><div style="inset:44px;border:5px solid #C9A24B;border-radius:50%"></div>`);
+  add(`<svg viewBox="0 0 1080 1080" style="inset:0"><defs><path id="u" d="M540 540m-418 0a418 418 0 1 1 836 0"/><path id="d" d="M540 540m-462 0a462 462 0 0 0 924 0"/></defs><text font-family="Fraunces" font-weight="800" font-size="92" fill="#F6EEDC" text-anchor="middle"><textPath href="#u" startOffset="50%">${T('Tko gubi, plaća kavu.','Loser buys the coffee.')}</textPath></text><text font-family="Instrument Sans" font-weight="700" font-size="42" fill="#F6EEDC" text-anchor="middle" letter-spacing="3"><textPath href="#d" startOffset="50%">Yamb Café · yambcafe.com</textPath></text></svg>`);
+  add(`<div style="left:355px;top:330px;width:370px;height:370px;background:var(--paper);padding:26px;border-radius:14px"><img src="qr-coaster.svg" style="width:318px;height:318px"></div>`);
+  add(cup(1,430,720,215,-3));},
+ cover(){shop('-win',0,-60,1640,true);add(`<h1 style="left:800px;top:250px;font-size:84px;color:var(--ink)">${T('Sjedi.<br>Igramo Jamb.','Sit down.<br>We play Yamb.')}</h1>`);},
+ avatar(){c.style.background='var(--teal)';add(cup(1,150,185,560));}
+};
+F[P]();
+document.fonts.ready.then(async()=>{await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));document.body.dataset.ready='1';});
+</script></body></html>

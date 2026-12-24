@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- The launch video, drawn one picture at a time by video.js: window.draw(t) puts the page at second t. -->
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Fraunces';src:url(../../fonts/fraunces-latin.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'Fraunces';src:url(../../fonts/fraunces-latin-ext.woff2) format('woff2');font-weight:100 900;unicode-range:U+0100-02FF}
+@font-face{font-family:'Instrument Sans';src:url(../../fonts/instrument-sans-latin.woff2) format('woff2');font-weight:400 700;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'Instrument Sans';src:url(../../fonts/instrument-sans-latin-ext.woff2) format('woff2');font-weight:400 700;unicode-range:U+0100-02FF}
+*{box-sizing:border-box;margin:0;padding:0}html,body{overflow:hidden;background:#1F4E52}
+#v{position:relative;width:1080px;height:1920px;overflow:hidden;background:#1F4E52;font-family:'Instrument Sans'}
+#v *{position:absolute}
+.fr{font-family:'Fraunces';font-weight:800;letter-spacing:-.018em;line-height:1;font-variation-settings:'opsz' 144;color:#F6EEDC}
+#s1{inset:0}#shop{inset:0;transform-origin:62% 62%}#shop>img{left:-26px;top:-20px;width:1132px}
+.sign{width:1000px;height:200px;left:0;top:0;transform-origin:0 0;display:flex;align-items:center;justify-content:center;white-space:nowrap;font:800 146px/1 'Fraunces';letter-spacing:.012em;color:#F4E7C6;padding-bottom:6px;
+ text-shadow:0 .012em 0 #E2C574,0 .024em 0 #C9A24B,0 .036em 0 #B38A36,0 .048em 0 #97742C,0 .1em .12em rgba(10,20,22,.55)}
+#note{left:110px;top:1080px;width:860px;height:430px;filter:drop-shadow(0 22px 26px rgba(30,20,10,.38))}
+#note i{inset:0;background:url(../../art/page/print.webp) center/100% 100%}
+#note h1{left:0;right:0;top:118px;text-align:center;color:#173A4A;font-size:104px;line-height:1.02}
+#s2{inset:0;background:#1F4E52}
+#ph{left:60px;width:960px;height:1864px;border-radius:56px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.35),0 0 0 12px #14292B}
+#ph img{inset:0;width:100%;height:100%}
+#tap{width:120px;height:120px;border-radius:50%;background:rgba(255,252,246,.55);border:5px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#band{left:0;top:0;width:1080px;height:430px;background:linear-gradient(#1F4E52 86%,rgba(31,78,82,0))}
+#cap{left:60px;right:60px;top:170px;height:200px;display:flex;align-items:center;justify-content:center;text-align:center}
+#cap span{position:static;text-wrap:balance}
+#s3{inset:0;background:#C25A3C}
+#s3 h1{left:80px;right:80px;top:290px;font-size:132px}
+#cup{left:150px;top:640px;width:780px}
+#url{left:0;right:0;top:1390px;text-align:center;font:700 74px/1 'Instrument Sans';color:#FFFCF6}
+#sub{left:0;right:0;top:1492px;text-align:center;font:500 40px/1.2 'Instrument Sans';color:#F6EEDC}
+</style></head><body><div id="v">
+<div id="s1"><div id="shop"><img src="../../art/shop/phone-768-wineve.webp"><span class="sign fr0">Yamb Café</span><img id="hang" src="cups/1.webp" style="left:auto;top:auto"></div><canvas id="snow" width="1080" height="1920"></canvas><div id="note"><i></i><h1 class="fr" id="n1"></h1></div></div>
+<div id="s2"><div id="ph"><img id="f"><div id="tap"></div></div><div id="band"></div><div id="cap" class="fr"><span></span></div></div>
+<div id="s3"><h1 class="fr" id="e1"></h1><img id="cup" src="cups/5.webp"><div id="url">yambcafe.com</div><div id="sub"></div></div>
+</div><script>
+const q=new URLSearchParams(location.search),L=q.get('l')||'hr',$=i=>document.getElementById(i),T=(a,b)=>L==='hr'?a:b;
+const F0=10,T2=2.6,T3=T2+(376-F0)/30,END=T3+3.4;window.END=END;window.CUES={T2,T3,F0};
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>1-Math.pow(1-cl(x),3),back=x=>{x=cl(x);const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2);},io=x=>{x=cl(x);return x*x*(3-2*x);};
+$('n1').innerHTML=T('Kafić je<br>otvoren.','The café<br>is open.');
+$('e1').innerHTML=T('Koliko ćeš<br>ti skupiti?','What will<br>you score?');
+$('sub').textContent=T('Besplatno, bez oglasa i bez instalacije','Free, no ads, nothing to install');
+/* name on the shop board, same corners as the game */
+{const k=1132/768,ox=-26,oy=-20,Q=[[0.07422,0.19978],[0.82695,0.15480],[0.82865,0.24782],[0.07422,0.28060]].flat().map((v,i)=>i%2?v*1376*k+oy:v*768*k+ox),[x0,y0,x1,y1,x2,y2,x3,y3]=Q;
+ const a1=x1-x2,a2=x3-x2,a3=x0-x1+x2-x3,b1=y1-y2,b2=y3-y2,b3=y0-y1+y2-y3,D=a1*b2-a2*b1,g=(a3*b2-a2*b3)/D,h=(a1*b3-a3*b1)/D,a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
+ document.querySelector('.sign').style.transform=`matrix3d(${a/1000},${d/1000},0,${g/1000},${b/200},${e/200},0,${h/200},0,0,1,0,${x0},${y0},0,1)`;
+ const w=.12*768*k;Object.assign($('hang').style,{left:.7878*768*k+ox+'px',top:.3445*1376*k+oy+'px',width:w+'px',transform:'translate(-50%,-50%)'});}
+const caps=[[0,T('Svaki dan iste kocke za sve.','The same dice for everyone, every day.'),92],[95,T('Tri bacanja.','Three rolls.'),124],[146,T('Šestice ostaju.','The sixes stay.'),120],[216,T('Fali još jedna.','One more to go.'),120],[277,T('Jamb!','Yamb!'),190]];
+let ev=[];const imgs={};
+const flakes=Array.from({length:90},(_,i)=>{const r=n=>{const x=Math.sin(i*127.1+n*311.7)*43758.5453;return x-Math.floor(x);};return{x:r(1)*1080,y:r(2)*1960,s:2+r(3)*5,v:70+r(4)*120,p:r(5)*6};});
+window.ready=async()=>{ev=await(await fetch(`film-${L}/events.json`)).json();await document.fonts.ready;await Promise.all(['800 100px Fraunces','700 70px "Instrument Sans"','500 40px "Instrument Sans"'].map(f=>document.fonts.load(f,'Kafić')));window.EV=ev;await Promise.all([...document.images].map(i=>i.src?i.decode().catch(()=>{}):0));};
+window.draw=async t=>{
+  $('s1').style.display=t<T2+.35?'':'none';$('s2').style.display=t>=T2&&t<T3+.35?'':'none';$('s3').style.display=t>=T3?'':'none';
+  if(t<T2+.35){$('shop').style.transform=`scale(${1+.07*t/T2})`;
+    const x=$('snow').getContext('2d');x.clearRect(0,0,1080,1920);x.fillStyle='rgba(255,255,255,.8)';for(const f of flakes){x.beginPath();x.arc(f.x+Math.sin(t*1.2+f.p)*18,(f.y+f.v*t)%1960-20,f.s,0,7);x.fill();}
+    const k=back((t-.35)/.5);$('note').style.transform=`translateY(${(1-k)*900}px) rotate(${-2+(1-k)*6}deg)`;}
+  if(t>=T2&&t<T3+.35){
+    const n=Math.min(376,F0+Math.round((t-T2)*30)),im=$('f');im.src=`film-${L}/${String(n).padStart(4,'0')}.jpg`;await im.decode();
+    $('s2').style.transform=`translateY(${(1-ease((t-T2)/.35))*1920}px)`;
+    $('ph').style.top=400-560*io((n-72)/24)+'px';
+    let c=caps[0];for(const x of caps)if(n>=x[0])c=x;const s=$('cap').firstElementChild,g=c[0]?(n-c[0])/8:1;s.textContent=c[1];s.style.fontSize=c[2]+'px';s.style.lineHeight=1.02;$('cap').style.opacity=cl(g*1.5);$('cap').style.transform=`scale(${.82+.18*back(g)})`;$('cap').style.color=c===caps[4]?'#FFD27A':'';
+    const e=ev.find(e=>n>=e.n-6&&n<e.n+7),p=$('tap');p.style.display=e?'':'none';if(e){const z=960/412,d=(n-e.n);p.style.left=e.x*z-60+'px';p.style.top=e.y*z-60+'px';p.style.opacity=d<0?1+d/7:1-d/7;p.style.transform=`scale(${d<0?1-.06*(d+6):.7+.08*d})`;}
+  }
+  if(t>=T3){const u=t-T3;$('s3').style.transform=`translateY(${(1-ease(u/.35))*1920}px)`;const k=back((u-.25)/.5);$('cup').style.transform=`translateY(${(1-k)*700}px) rotate(${(1-k)*-25-4}deg)`;
+    $('e1').style.opacity=cl((u-.2)*5);for(const[i,d]of[['url',.75],['sub',.95]]){$(i).style.opacity=cl((u-d)*5);$(i).style.transform=`translateY(${(1-ease((u-d)*4))*30}px)`;}}
+};
+</script></body></html>

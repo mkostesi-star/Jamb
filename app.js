@@ -2973,7 +2973,7 @@ function lobbyJoin(){
   ch.subscribe(st=>{
     if(lobby.ch!==ch)return;
     if(st==='SUBSCRIBED'){lobby.joined=true;lobbyTrack();lobbySync();}
-    else{lobby.joined=false;if(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT'){try{sb.removeChannel(ch);}catch(e){}if(lobby.ch===ch)lobby.ch=null;}}
+    else{lobby.joined=false;if(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT'){lobby.ch=null;try{sb.removeChannel(ch);}catch(e){}}}   /* let go first: removeChannel reports CLOSED straight back here */
   });
 }
 function lobbyLeave(){const ch=lobby.ch;lobby.ch=null;lobby.joined=false;lobby.list=[];if(ch){try{relayClient().removeChannel(ch);}catch(e){}}}
