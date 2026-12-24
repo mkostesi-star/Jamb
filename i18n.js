@@ -1774,6 +1774,21 @@ de:{'ch.nono.yourZero':['Gut Ding will Weile haben. Geduld gewinnt beim Yamb.'],
   hHoldP:'Tippe Würfel an, um sie zu halten, oder eine Bleistiftzahl zum Eintragen.',hKeptP:'Tippe einen behaltenen Würfel an, um ihn zurückzulegen. Tippe eine Bleistiftzahl zum Eintragen.',
   g2yellowP:'Die Bleistiftzahlen zeigen, was dieser Wurf bringt. Tippe eine an, um sie einzutragen.',tPickP:'Wähle den Wurf, dann eine Bleistiftzahl.',corrNone:'Noch keine Spiele. Starte unten eines.'}};
 for(const l in COPY1515)if(D[l])Object.assign(D[l],COPY1515[l]);
+/* v15.16: Ivan's calls on the copy (24 Dec): the duel line and the home text are his own wording again */
+const COPY1516={
+en:{modeDuelD:'One on one, same dice for both. Finish a game and challenge a friend.',
+  homeAbout:'Yamb (Jamb), the classic dice game placed in a stylish café setting. Completely free and open to everyone. Play online, with friends or against the computer. Break records, collect stamps and solve puzzles. Relax, enjoy, and make yourself our regular. Cheers!'},
+hr:{modeDuelD:'Jedan na jedan, iste kocke za oboje. Završi igru i uputi izazov.',
+  homeAbout:'Jamb, klasična igra s kockama, smještena u ambijent otmjenog kafića. Potpuno besplatna i dostupna svima. Igraj online, s prijateljima ili protiv računala. Ruši rekorde, skupljaj pečate i rješavaj zagonetke. Opusti se, uživaj i postani naš stalni gost. Živjeli!'},
+sr:{modeDuelD:'Jedan na jedan, iste kockice za oboje. Završi igru i uputi izazov.',
+  homeAbout:'Jamb, klasična igra sa kockicama, smeštena u ambijent otmenog kafića. Potpuno besplatna i dostupna svima. Igraj online, sa prijateljima ili protiv računara. Ruši rekorde, skupljaj pečate i rešavaj zagonetke. Opusti se, uživaj i postani naš stalni gost. Živeli!'},
+bs:{modeDuelD:'Jedan na jedan, iste kockice za oboje. Završi igru i uputi izazov.',
+  homeAbout:'Jamb, klasična igra s kockicama, smještena u ambijent otmjenog kafića. Potpuno besplatna i dostupna svima. Igraj online, s prijateljima ili protiv računara. Ruši rekorde, skupljaj pečate i rješavaj zagonetke. Opusti se, uživaj i postani naš stalni gost. Živjeli!'},
+sl:{modeDuelD:'Ena na ena, iste kocke za oba. Končaj igro in pošlji izziv.',
+  homeAbout:'Jamb, klasična igra s kockami, v ambientu elegantne kavarne. Popolnoma brezplačna in odprta za vse. Igraj na spletu, s prijatelji ali proti računalniku. Podiraj rekorde, zbiraj žige in rešuj uganke. Sprosti se, uživaj in postani naš stalni gost. Na zdravje!'},
+de:{modeDuelD:'Eins gegen eins, gleiche Würfel für beide. Beende ein Spiel und fordere jemanden heraus.',
+  homeAbout:'Yamb (Jamb), das klassische Würfelspiel in einem stilvollen Café. Komplett kostenlos und offen für alle. Spiel online, mit Freunden oder gegen den Computer. Brich Rekorde, sammle Stempel und löse Rätsel. Entspann dich, genieß es und fühl dich bei uns wie zu Hause. Prost!'}};
+for(const l in COPY1516)if(D[l])Object.assign(D[l],COPY1516[l]);
 /* the install steps: the last line says the game plays offline against the computer */
 {const INST={en:'Yamb Café then opens from its own icon, full screen, and plays offline against the computer.',hr:'Yamb Café se odsad otvara sa svoje ikone, preko cijelog zaslona, i radi bez interneta protiv računala.',
   sr:'Yamb Café se odsad otvara sa svoje ikonice, preko celog ekrana, i radi bez interneta protiv računara.',bs:'Yamb Café se odsad otvara sa svoje ikone, preko cijelog zaslona, i radi bez interneta protiv računara.',
