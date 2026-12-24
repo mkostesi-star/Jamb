@@ -8,7 +8,7 @@ for(const l of ['hr','en']){
   for(const n of [1,2,3])j(`2-kocke-dana/roll-${n}-post-${l}`,'roll',l,1080,1350,{n});
   j(`2-kocke-dana/roll-1-story-${l}`,'roll',l,1080,1920,{n:1});
   for(const [n,f] of [['mira','teta-mira'],['nono','djed-ivo'],['ema','mala-ema'],['joza','kum-ante'],['profesor','profesor']])j(`3-stalni-gosti/${f}-${l}`,'reg',l,1080,1350,{n});
-  j(`4-oglasi/same-dice-${l}`,'same',l,1080,1080);j(`4-oglasi/real-jamb-${l}`,'real',l,1080,1080);
+  j(`4-objave/same-dice-${l}`,'same',l,1080,1080);j(`4-objave/real-jamb-${l}`,'real',l,1080,1080);
   j(`5-tisak/poster-A3-${l}`,'poster',l,1191,1684,{pdf:['297mm','420mm']});j(`5-tisak/coaster-${l}`,'coaster',l,1080,1080,{pdf:['94mm','94mm']});
   j(`6-profili/facebook-cover-${l}`,'cover',l,1640,664);
 }

@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.16.1';
+const VERSION='v15.17';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -766,7 +766,7 @@ const baseUrl=()=>location.origin+location.pathname;
 function dailyShareText(day){
   const r=stats.daily.results[day];if(!r)return '';
   const sq=r.grid.map(q=>q===2?'🟨':q===1?'🟦':'⬜').join('');
-  return `${t('daily')} · ${dateLabel(day)} · ${r.score}\n${sq}${r.prof!=null?'\n'+t('profScore',{s:r.prof}):''}\n${baseUrl()}`;
+  return `${t('daily')} · ${dateLabel(day)} · ${r.score}\n${sq}${r.prof!=null?'\n'+t('profScore',{s:r.prof}):''}${day===E.localDay()?'\n'+t('dailyAsk'):''}\n${baseUrl()}?daily=1`;
 }
 /* (loadPic: by address; loadImg further down reads a photo file. Both were once called loadImg, so the share picture lost its scene.) */
 /* the Daily result as a picture: the front of the café (the name on its board, the cup on its hanging sign), the slip
@@ -1157,16 +1157,20 @@ function dateLabel(day){
    with the Professor (he shows each move) and the puzzle of the week. All kept with the player's own stats on the phone. ---------- */
 /* v14.4: the stamp card in six groups, one for each section of Records. Stamps from before v14.4 keep their ids. */
 const STAMP_GROUPS=[
-  ['games',['first','g10','regular','g100','g250','night','morning']],
+  ['games',['opening','first','g10','regular','g100','g250','night','morning']],
   ['sheet',['jamb','jamb1','jamb2','bonus','bonusall','clean','k1000']],
   ['cpu',['b-ema','b-nono','b-mira','b-joza','prof','prof5']],
   ['friends',['friends','duelwin','online','table','corr','corr5']],
   ['daily',['daily','streak7','daily20','streak30','dailyprof']],
   ['stories',['student','puzzle','puzzle4','campaign','campclean']]];
 const STAMPS=STAMP_GROUPS.flatMap(g=>g[1]);
+/* v15.17: the opening week's stamp. It is on the card during that week, and afterwards only for those who earned it. */
+const OPEN_WEEK=['2027-01-11','2027-01-17'];
+const inOpenWeek=()=>{const d=E.localDay();return d>=OPEN_WEEK[0]&&d<=OPEN_WEEK[1];};
+const stampsShown=ids=>(ids||STAMPS).filter(id=>id!=='opening'||inOpenWeek()||stampOf(id));
 /* v15.9: each stamp is a carved rubber-stamp picture (art/stamp/<id>.webp, an ink mask printed in the stamp's colour);
    the four "beat" stamps show the face of the one beaten. STAMP_MARK stays as a text fallback. */
-const STAMP_MARK={first:'1',g10:'10',regular:'50',g100:'100',g250:'250',night:'☾',morning:'☕',
+const STAMP_MARK={opening:'❀',first:'1',g10:'10',regular:'50',g100:'100',g250:'250',night:'☾',morning:'☕',
   jamb:'J',jamb1:'J¹',jamb2:'JJ',bonus:'+30',bonusall:'+30⁴',clean:'0̸',k1000:'1000',
   prof:'Pr',prof5:'Pr⁵',friends:'2+',duelwin:'⚔',online:'⇄',table:'⚂',corr:'✉',corr5:'✉⁵',
   daily:'D',streak7:'7',daily20:'20',streak30:'30',dailyprof:'D>Pr',
@@ -1217,6 +1221,7 @@ backfillStamps();
 function stampsAfter(g,me){
   if(me<0||g.mode==='puzzle')return;
   const rules=g.rules,sh=g.players[me].sheet,my=E.total(rules,sh),x=(g.stats||[])[me]||{};
+  if(inOpenWeek())giveStamp('opening',g);
   giveStamp('first',g);
   const n=stats.played||0;
   if(n>=10)giveStamp('g10',g);if(n>=50)giveStamp('regular',g);if(n>=100)giveStamp('g100',g);if(n>=250)giveStamp('g250',g);
@@ -1618,7 +1623,7 @@ function renderHome(){
         ${mline('friends',t('friends'),corrMineN()?t('corrYourN',{n:corrMineN()}):t('friendsD'),bestOf(['pp','online','duel','table','corr']),'',corrMineN()?'corrdue':'')}
         <h2 class="sec next">${esc(t('menuSides'))}</h2>
         <div class="sides">
-        ${mline('records',t('records'),stampCount()?t('menuRecordsD')+' · '+t('stCount',{n:stampCount(),m:STAMPS.length}):t('menuRecordsD'),bestOf(null))}
+        ${mline('records',t('records'),stampCount()?t('menuRecordsD')+' · '+t('stCount',{n:stampCount(),m:stampsShown().length}):t('menuRecordsD'),bestOf(null))}
         ${mline('howto',t('howTo'),t('menuHowD'),0)}
         ${mline('dojam',t('fbTitle'),t('fbLine'),0)}
         ${plusOpen()?mline('plus','Yamb Café Plus',hasPlus()?t('plusHave'):t('plusLine'),0,'','plusline'):''}
@@ -2489,10 +2494,10 @@ function recordsHTML(){
   const me=acctName()||myName()||t('youName'),games=recs.reduce((a,r)=>a+(r.games||0),0),best=recs.reduce((m,r)=>r.best&&r.best.s>m?r.best.s:m,0);
   const num=(v,k)=>`<span><b>${esc(String(v))}</b><small>${esc(k)}</small></span>`;
   let h=head(t('records'))+`<div class="cork rec2"><div class="rhead"><button type="button" class="print" data-act="open" data-k="account" aria-label="${esc(t('profile'))}">${portraitHTML(myPortrait(),me,'full')}${pinOnPrint(myPin())}</button>
-    <div class="pinlabel"><b>${esc(me)}</b><div class="rnums">${num(games,t('recGames'))}${num(best?fmt(best):'–',t('recBestT'))}${num(stampCount()+'/'+STAMPS.length,t('stmTitle'))}</div></div></div>`;
+    <div class="pinlabel"><b>${esc(me)}</b><div class="rnums">${num(games,t('recGames'))}${num(best?fmt(best):'–',t('recBestT'))}${num(stampCount()+'/'+stampsShown().length,t('stmTitle'))}</div></div></div>`;
   const empty=`<p class="fine rnone">${esc(t('recEmpty'))}</p>`;
   /* stamps, in the six groups */
-  h+=recSec('st',t('stmTitle'),t('recStampsSum',{n:stampCount(),m:STAMPS.length}),STAMP_GROUPS.map(([g,ids])=>
+  h+=recSec('st',t('stmTitle'),t('recStampsSum',{n:stampCount(),m:stampsShown().length}),STAMP_GROUPS.map(([g,all])=>[g,stampsShown(all)]).map(([g,ids])=>
     `<h4 class="stg">${esc(g==='daily'?t('daily'):t('stg.'+g))} <small>${stampCount(ids)}/${ids.length}</small></h4><div class="stamps card">${ids.map(stampHTML).join('')}</div>`).join(''));
   /* against the computer */
   const byBest=m=>recs.filter(r=>r.mode===m).sort((a,b)=>(b.best?b.best.s:0)-(a.best?a.best.s:0));
@@ -2946,7 +2951,8 @@ function hostGame(rules){
   openGame(g);saveOnline();startHost();
 }
 /* ---------- v15.12 the lobby: play with whoever is in the café ----------
-   Every phone on the home screen (and anyone waiting for a table) sits in one presence channel per version, so phones
+   Every phone with the Igraj online page open (and anyone waiting for a table) sits in one presence channel per version.
+   Before v15.17 the home screen joined too, which would have used up the server's 200 lines on a busy day. Phones
    that can't play together never meet. "Sit at a free table" marks the phone as waiting. Every phone works out the
    same match: a table already being set (a host showing its code) is joined first; otherwise, once two phones wait,
    the one that sat down first sets a Quick table and shows its code, and the others join it. The host starts the game
@@ -2955,7 +2961,7 @@ const LOBBY_TOPIC='yamb-lobby-'+VERSION.replace(/[^a-z0-9]/gi,'').toLowerCase();
 const lobby={ch:null,joined:false,want:0,at:0,code:'',list:[],key:''};
 function lobbyNeeded(){
   if(lobby.want||lobby.code)return true;
-  return screen==='home'&&document.visibilityState==='visible';
+  return !!(ui.modal&&ui.modal.kind==='match')&&document.visibilityState==='visible';
 }
 function lobbyTick(){
   if(lobby.code&&!(G&&G.mode==='online'&&online&&online.host&&G.code===lobby.code&&G.status==='waiting'&&G.players.length<(G.maxp||MAX_PLAYERS))){lobby.code='';lobby.want=0;lobbyTrack();}
@@ -4838,7 +4844,7 @@ if(C){
 /* where this visit came from, for the visitor numbers: a game link, a ref= tag on a shared link, another site, or none */
 function visitSource(q,gameCode,duel,rules){
   if(q.get&&q.get('d'))return 'push';
-  if(gameCode)return 'link:table';if(duel)return 'link:duel';if(rules)return 'link:rules';
+  if(gameCode)return 'link:table';if(duel)return 'link:duel';if(rules)return 'link:rules';if(q.get&&q.get('daily'))return 'link:daily';
   if(q.get&&q.get('stol'))return 'link:stol';if(q.get&&q.get('pr'))return 'link:friend';if(q.get&&q.get('inv'))return 'push';if(q.get&&q.get('dar'))return 'link:dar';
   /* the rules pages tag their link with #ref= (v12.9), so search engines only ever see the plain home page; older links use ?ref= */
   const hr=/^#ref=/.test(location.hash)?location.hash.slice(5):'';
@@ -4865,6 +4871,7 @@ function start(){
   if(gameCode&&sess&&sess.code===gameCode){resumeOnline(sess);return;}
   if(duel){const o=readDuel(duel);showScreen('home');if(o&&o.i&&o.r!=null)openModal('duelIn',{o});else toast(t('badLink'),true);return;}
   if(rules){const r=readRules(rules);showScreen('home');if(r)openModal('rulesIn',{rules:r});return;}
+  if(q.get&&q.get('daily')){showScreen('home');openModal('daily',{day:dailyToday().day});return;}   /* v15.17: from a shared Daily result */
   const dQ=q.get&&q.get('d');   /* opened from a notification */
   if(dQ==='duels'){showScreen('home');openModal('dvoboji');return;}
   if(dQ==='corr'){const id=String(q.get('c')||'').replace(/[^a-z0-9]/g,'').slice(0,10);showScreen('home');if(id)corrOpen(id);else openModal('corr');return;}

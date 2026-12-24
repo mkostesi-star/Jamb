@@ -103,7 +103,7 @@ const MODES=[['cpu','The computer'],['story','Stories'],['puzzle','Puzzle of the
 const modeName=m=>(MODES.find(x=>x[0]===m)||[0,m])[1];
 const WITH_OTHERS=['pp','online','duel','table','corr'];
 function srcName(s){
-  const L={direct:'Typed in or a bookmark',push:'A notification','link:table':'Game link (several devices)','link:duel':'Duel link','link:rules':'House rules link',
+  const L={direct:'Typed in or a bookmark',push:'A notification','link:table':'Game link (several devices)','link:duel':'Duel link','link:rules':'House rules link','link:daily':'Shared Daily result',
            'link:stol':'Friends\' table link','link:friend':'Friend invite link','link:dar':'Tester gift link',other:'Other'};
   if(L[s])return L[s];
   if(/^ref:rules/.test(s))return 'The rules page'+(s.length>9?' ('+s.slice(10)+')':'');

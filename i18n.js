@@ -1796,6 +1796,15 @@ for(const l in COPY1516)if(D[l])Object.assign(D[l],COPY1516[l]);
  for(const l in INST)if(D[l])['instIOS','instAndroid'].forEach(k=>{D[l][k]=D[l][k].replace(/<p class="fine">[^<]*<\/p>/,'<p class="fine">'+INST[l]+'</p>');});}
 /* English and German say Yamb everywhere, also in the texts added after v8 ("Yamb (Jamb)" keeps its bracket) */
 ['en','de'].forEach(l=>{for(const k in D[l]){const v=D[l][k],y=s=>typeof s==='string'?s.replace(/(?<!\()\bJamb/g,'Yamb').replace(/\bJAMB/g,'YAMB'):s;D[l][k]=Array.isArray(v)?v.map(y):y(v);}});
+/* v15.17: a shared Daily result asks back; the opening week's stamp */
+const COPY1517={
+en:{dailyAsk:'What did you get?','st.opening':'Opening week','st.opening.how':'Finish a game between 11 and 17 January'},
+hr:{dailyAsk:'Koliko ti imaš?','st.opening':'Na otvorenju','st.opening.how':'Završi partiju od 11. do 17. siječnja'},
+sr:{dailyAsk:'Koliko ti imaš?','st.opening':'Na otvaranju','st.opening.how':'Završi partiju od 11. do 17. januara'},
+bs:{dailyAsk:'Koliko ti imaš?','st.opening':'Na otvorenju','st.opening.how':'Završi partiju od 11. do 17. januara'},
+sl:{dailyAsk:'Koliko imaš ti?','st.opening':'Na otvoritvi','st.opening.how':'Končaj igro od 11. do 17. januarja'},
+de:{dailyAsk:'Wie viel hast du?','st.opening':'Zur Eröffnung','st.opening.how':'Beende ein Spiel vom 11. bis 17. Januar'}};
+for(const l in COPY1517)if(D[l])Object.assign(D[l],COPY1517[l]);
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},
