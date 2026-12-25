@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.17';
+const VERSION='v15.18';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -1164,10 +1164,11 @@ const STAMP_GROUPS=[
   ['daily',['daily','streak7','daily20','streak30','dailyprof']],
   ['stories',['student','puzzle','puzzle4','campaign','campclean']]];
 const STAMPS=STAMP_GROUPS.flatMap(g=>g[1]);
-/* v15.17: the opening week's stamp. It is on the card during that week, and afterwards only for those who earned it. */
-const OPEN_WEEK=['2027-01-11','2027-01-17'];
-const inOpenWeek=()=>{const d=E.localDay();return d>=OPEN_WEEK[0]&&d<=OPEN_WEEK[1];};
-const stampsShown=ids=>(ids||STAMPS).filter(id=>id!=='opening'||inOpenWeek()||stampOf(id));
+/* the "here from the start" stamp, for a game finished in January 2027. It is on the card during that month, and
+   afterwards only for those who earned it. */
+const OPENING=['2027-01-01','2027-01-31'];
+const inOpening=()=>{const d=E.localDay();return d>=OPENING[0]&&d<=OPENING[1];};
+const stampsShown=ids=>(ids||STAMPS).filter(id=>id!=='opening'||inOpening()||stampOf(id));
 /* v15.9: each stamp is a carved rubber-stamp picture (art/stamp/<id>.webp, an ink mask printed in the stamp's colour);
    the four "beat" stamps show the face of the one beaten. STAMP_MARK stays as a text fallback. */
 const STAMP_MARK={opening:'❀',first:'1',g10:'10',regular:'50',g100:'100',g250:'250',night:'☾',morning:'☕',
@@ -1221,7 +1222,7 @@ backfillStamps();
 function stampsAfter(g,me){
   if(me<0||g.mode==='puzzle')return;
   const rules=g.rules,sh=g.players[me].sheet,my=E.total(rules,sh),x=(g.stats||[])[me]||{};
-  if(inOpenWeek())giveStamp('opening',g);
+  if(inOpening())giveStamp('opening',g);
   giveStamp('first',g);
   const n=stats.played||0;
   if(n>=10)giveStamp('g10',g);if(n>=50)giveStamp('regular',g);if(n>=100)giveStamp('g100',g);if(n>=250)giveStamp('g250',g);
@@ -4212,7 +4213,7 @@ async function fbAct(d){
   m.busy=false;if(ui.modal===m)renderModal();
 }
 /* the testers' four weeks, from the public start */
-const TEST_START='2026-11-30',TEST_END='2027-01-10',TEST_WEEKS=3;   /* testers keep their access until 10 Jan (launch moved to 11 Jan on 14 Dec); three guide weeks, Monday to Sunday (shortened from four on 13 Dec); testers' Plus starts on 14 Dec (the gift code's own date) */
+const TEST_START='2026-11-30',TEST_END='2027-01-10',TEST_WEEKS=3;   /* testers keep their access until 10 Jan (the launch itself counts from 1 Jan); three guide weeks, Monday to Sunday (shortened from four on 13 Dec); testers' Plus starts on 14 Dec (the gift code's own date) */
 /* a tester: given Plus by a gift link (it may start later, in the third week), or, before the sale, anyone with Plus */
 const testerOn=()=>{const p=plusOf();return !!(p&&(p.gift||(p.plus&&!PLUS_LIVE)))&&E.localDay()<=TEST_END;};
 const testEndLabel=()=>{const d=new Date(TEST_END+'T12:00:00');return prefs.lang==='en'?d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]:d.getDate()+'. '+(d.getMonth()+1)+'.';};

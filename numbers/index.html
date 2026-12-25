@@ -54,7 +54,7 @@ a{color:var(--red)}
 <body>
 <main class="card">
 <h1>Numbers</h1>
-<p class="sub">Yamb Café visitor and game counts. Totals only: the counter never knows who anyone is. The count for the April review starts at the launch on 4 Jan 2027.</p>
+<p class="sub">Yamb Café visitor and game counts. Totals only: the counter never knows who anyone is. The count for the April review starts on 1 Jan 2027.</p>
 <div class="range" id="range"></div>
 <div id="out"><p class="msg">Loading…</p></div>
 </main>
@@ -70,7 +70,7 @@ const fmt=n=>n==null||isNaN(n)?'–':(Math.round(n*10)/10).toLocaleString('en-GB
 const pct=n=>n==null||isNaN(n)?'–':Math.round(n*100)+'%';
 /* The count for the April review starts on launch day. Everything before it (from 17 Nov) is the test phase: mostly
    Ivan and the testers. It is kept, but shown only under "Test phase", in a box that says so. */
-const LAUNCH='2027-01-11',TEST_FROM='2026-11-17',COMEBACK_FROM='2026-12-13';
+const LAUNCH='2027-01-01',TEST_FROM='2026-11-17',COMEBACK_FROM='2026-12-13';
 const addDays=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return day(d);};
 const todayS=()=>day(new Date());
 const launched=()=>todayS()>=LAUNCH;
