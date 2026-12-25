@@ -1804,11 +1804,12 @@ function trayGlide(before){
       {duration:dy<0||k>1.02?340:300,easing:'cubic-bezier(.3,1.25,.5,1)'});
   });
 }
+/* o.adv: the Professor or a hint says to keep this cup. It gets a gold rim and its number on a gold tag (v15.19). */
 function dieHTML(v,i,o){
   const r=((i*37+v*11)%9)-4;
   if(o.unset)return `<button type="button" class="die unset${o.picked?' ghost':''}" data-act="tdie" data-i="${i}" aria-label="${esc(t('setDie',{n:i+1}))}">?</button>`;
   const cupping=!!(ui.cup&&ui.cup.idx.includes(i)),spinning=!o.idle&&(o.tumble||cupping);
-  return `<span class="dslot${o.held?' kept':''}${!o.held&&ui.dropDie===i?' unkept':''}"><button type="button" class="die${o.held?' held':''}${o.held&&ui.popDie===i?' popin':''}${!o.held&&ui.dropDie===i?' popout':''}${o.idle?' idle':''}${o.tumble?' tumble':''}${o.ghost?' ghost':''}${cupping?' incup':''}" style="--r:${r}deg" data-act="${o.table?'tdie':'hold'}" data-i="${i}" aria-pressed="${!!o.held}" aria-label="${esc(o.idle?t('dieIdle'):t('die',{v})+(o.held?', '+t('kept'):''))}"${o.can?'':' disabled'}>${spinning?spinHTML(i):pipsHTML(o.idle?0:v)}</button></span>`;
+  return `<span class="dslot${o.held?' kept':''}${!o.held&&ui.dropDie===i?' unkept':''}${o.adv?' adv':''}"><button type="button" class="die${o.held?' held':''}${o.held&&ui.popDie===i?' popin':''}${!o.held&&ui.dropDie===i?' popout':''}${o.idle?' idle':''}${o.tumble?' tumble':''}${o.ghost?' ghost':''}${cupping?' incup':''}" style="--r:${r}deg" data-act="${o.table?'tdie':'hold'}" data-i="${i}" aria-pressed="${!!o.held}" aria-label="${esc(o.idle?t('dieIdle'):t('die',{v})+(o.held?', '+t('kept'):''))}"${o.can?'':' disabled'}>${spinning?spinHTML(i):pipsHTML(o.idle?0:v)}</button>${o.adv?`<i class="advn" aria-hidden="true">${v}</i>`:''}</span>`;
 }
 /* first-game guide: short tips in the first game against the computer, each shown once */
 function guideTip(){
@@ -1845,13 +1846,13 @@ function renderTray(){
   const rr=LOOK16&&!sideLayout()&&g.mode!=='table'&&g.mode!=='puzzle';let knob='',bell='',rail='';
   if(g.mode==='table'&&!g.over){
     const can=me&&!ui.rolling;
-    dice=trayRows([],tn.dice.map((v,i)=>v?dieHTML(v,i,{table:true,can,ghost:ui.pick===i||(tipOn&&ui.tip.held[i])}):dieHTML(0,i,{unset:true,picked:ui.pick===i})));
+    dice=trayRows([],tn.dice.map((v,i)=>v?dieHTML(v,i,{table:true,can,ghost:ui.pick===i,adv:tipOn&&ui.tip.held&&ui.tip.held[i]}):dieHTML(0,i,{unset:true,picked:ui.pick===i})));
   }else{
     const dt=ui.holdTurn&&ui.holdTurn.dice.length===tn.dice.length?ui.holdTurn:tn;   /* a newer roll is waiting its turn to be shown */
     const showIdle=dt.roll===0&&!ui.rolling;
     const can=me&&!g.over&&!ui.rolling&&tn.roll>=1;
     const rolling=i=>ui.rolling&&ui.rollIdx&&ui.rollIdx.includes(i);
-    const kept=i=>dt.held[i]&&!showIdle&&!rolling(i),one=(v,i)=>dieHTML(v,i,{held:kept(i),idle:showIdle,can,tumble:rolling(i),ghost:tipOn&&ui.tip.held&&ui.tip.held[i]&&!ui.rolling});
+    const kept=i=>dt.held[i]&&!showIdle&&!rolling(i),one=(v,i)=>dieHTML(v,i,{held:kept(i),idle:showIdle,can,tumble:rolling(i),adv:tipOn&&ui.tip.held&&ui.tip.held[i]&&!ui.rolling});
     dice=trayRows(dt.dice.map((v,i)=>kept(i)?one(v,i):''),dt.dice.map((v,i)=>kept(i)?'':one(v,i)));
   }
   if(g.mode==='online'&&!onlineReady()){st=`<span class="st">${esc(statusText())}</span>`;hint='&nbsp;';if(rr)rail=`<button type="button" class="glass round" disabled aria-label="${esc(t('roll'))}">${ICON.toss}</button><span class="rgap"></span>`;else acts=idle(t('roll'));}
