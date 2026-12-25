@@ -10,9 +10,8 @@ for(const l of ['hr','en']){
   for(const [n,f] of [['mira','teta-mira'],['nono','djed-ivo'],['ema','mala-ema'],['joza','kum-ante'],['profesor','profesor']])j(`3-stalni-gosti/${f}-${l}`,'reg',l,1080,1350,{n});
   j(`4-objave/same-dice-${l}`,'same',l,1080,1080);j(`4-objave/real-jamb-${l}`,'real',l,1080,1080);
   j(`5-tisak/poster-A3-${l}`,'poster',l,1191,1684,{pdf:['297mm','420mm']});j(`5-tisak/coaster-${l}`,'coaster',l,1080,1080,{pdf:['94mm','94mm']});
-  j(`6-profili/facebook-cover-${l}`,'cover',l,1640,664);
 }
-j('6-profili/avatar','avatar','hr',1024,1024);
+j('6-profili/facebook-naslovna-v3','cover','hr',1640,855);j('6-profili/profilna-v3','avatar','hr',1024,1024);
 (async()=>{const b=await chromium.launch();const pg=await b.newPage();
 for(const x of J){if(only&&!x.f.includes(only))continue;
   await pg.setViewportSize({width:x.w,height:x.h});

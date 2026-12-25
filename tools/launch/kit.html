@@ -102,11 +102,15 @@ const F={
   add(`<svg viewBox="0 0 1080 1080" style="inset:0"><defs><path id="u" d="M540 540m-418 0a418 418 0 1 1 836 0"/><path id="d" d="M540 540m-462 0a462 462 0 0 0 924 0"/></defs><text font-family="Fraunces" font-weight="800" font-size="92" fill="#F6EEDC" text-anchor="middle"><textPath href="#u" startOffset="50%">${T('Tko gubi, plaća kavu.','Loser buys the coffee.')}</textPath></text><text font-family="Instrument Sans" font-weight="700" font-size="42" fill="#F6EEDC" text-anchor="middle" letter-spacing="3"><textPath href="#d" startOffset="50%">Yamb Café · yambcafe.com</textPath></text></svg>`);
   add(`<div style="left:355px;top:330px;width:370px;height:370px;background:var(--paper);padding:26px;border-radius:14px"><img src="qr-coaster.svg" style="width:318px;height:318px"></div>`);
   add(cup(1,430,720,215,-3));},
- /* Facebook lays the round profile picture over the bottom centre (or left), trims top and bottom on a computer and both sides
-    on a phone: the sign and the words stay inside x 230 to 1410, y 60 to 290. The strip of wall on the left is mirrored. */
- cover(){const dx=90;add(`<div class="abs" style="left:0;top:0;width:${dx}px;height:100%;overflow:hidden"><img src="${A}shop/wide-1376-win.webp" class="abs" style="left:${dx-1640}px;top:-60px;width:1640px;height:auto;scale:-1 1"></div>`);
-  shop('-win',dx,-60,1640,true);add(`<h1 style="left:838px;top:112px;font-size:76px;color:var(--ink)">${T('Sjedi.<br>Igramo Jamb.','Sit down.<br>We play Yamb.')}</h1>`);},
- avatar(){c.style.background='var(--teal)';add(cup(1,222,256,580));}
+ /* Facebook: a computer shows the middle 608 px of the height with the round profile picture over x 646 to 998 from y 410 down;
+    a phone shows the full height and trims the sides. So: the shopfront starts at the left edge, the circle lands on bare wall, no words.
+    The wall above the picture is its own top 30 px, folded upwards. The same picture serves every language. */
+ cover(){const k=1640/1276,w=1376*k,x=-100*k,top=67*k,b=30*k;
+  for(let i=1;i*b<top+b;i++)add(`<div class="abs" style="left:0;top:${top-i*b}px;width:100%;height:${b+1}px;overflow:hidden"><img src="${A}shop/wide-1376-win.webp" class="abs" style="left:${x}px;${i%2?`top:${b-768*k}px;scale:1 -1`:'top:0'};width:${w}px;height:${768*k}px"></div>`);
+  shop('-win',x,top,w,true);
+  /* the house number would be cut by the circle: covered with the wall next to it */
+  const P=(v,o)=>v*k+o,sz=84*k;add(`<div class="abs" style="left:${P(546,x)}px;top:${P(344,top)}px;width:${sz}px;height:${sz}px;overflow:hidden;-webkit-mask:radial-gradient(closest-side,#000 88%,transparent)"><img src="${A}shop/wide-1376-win.webp" class="abs" style="left:${-640*k}px;top:${-344*k}px;width:${w}px;height:${768*k}px"></div>`);},
+ avatar(){c.style.background='var(--teal)';add(cup(1,286,256,580));/* centred by the cup's body, not by body and handle */}
 };
 F[P]();
 document.fonts.ready.then(async()=>{await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));document.body.dataset.ready='1';});
