@@ -1805,6 +1805,15 @@ bs:{dailyAsk:'Koliko ti imaš?','st.opening':'Tu od početka','st.opening.how':'
 sl:{dailyAsk:'Koliko imaš ti?','st.opening':'Tu od začetka','st.opening.how':'Končaj igro januarja 2027'},
 de:{dailyAsk:'Wie viel hast du?','st.opening':'Von Anfang an dabei','st.opening.how':'Beende ein Spiel im Januar 2027'}};
 for(const l in COPY1517)if(D[l])Object.assign(D[l],COPY1517[l]);
+/* v15.19: a computer player's turn is told step by step in the line under the cups (gender neutral, present tense) */
+const BOT1519={
+en:{botRolls:'{name} rolls: {n} of 3',botRolled:'{name}: roll {n} of 3',botKeeps:'{name} keeps {dice}',botWrites:'{name} writes {s}: {row}'},
+hr:{botRolls:'{name} baca: {n} od 3',botRolled:'{name}: bacanje {n} od 3',botKeeps:'{name} zadržava {dice}',botWrites:'{name} upisuje {s}: {row}'},
+sr:{botRolls:'{name} baca: {n} od 3',botRolled:'{name}: bacanje {n} od 3',botKeeps:'{name} zadržava {dice}',botWrites:'{name} upisuje {s}: {row}'},
+bs:{botRolls:'{name} baca: {n} od 3',botRolled:'{name}: bacanje {n} od 3',botKeeps:'{name} zadržava {dice}',botWrites:'{name} upisuje {s}: {row}'},
+sl:{botRolls:'{name} meče: {n} od 3',botRolled:'{name}: met {n} od 3',botKeeps:'{name} zadrži {dice}',botWrites:'{name} vpiše {s}: {row}'},
+de:{botRolls:'{name} würfelt: {n} von 3',botRolled:'{name}: Wurf {n} von 3',botKeeps:'{name} hält {dice}',botWrites:'{name} schreibt {s}: {row}'}};
+for(const l in BOT1519)if(D[l])Object.assign(D[l],BOT1519[l]);
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},

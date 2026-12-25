@@ -1831,6 +1831,16 @@ function tipHTML(){
   const k=guideTip();if(!k)return '';
   return `<div class="tipcard" role="note"><p>${esc(guideText(k))}</p><button type="button" class="sbtn" data-act="tipok" data-k="${k}">${esc(t('gotIt'))}</button></div>`;
 }
+/* what a computer player is doing right now, so its turn can be followed: rolls, keeps these, writes there */
+function botLine(tn,c){
+  const nm=name(c),bp=ui.botPick;
+  if(ui.rolling)return t('botRolls',{name:nm,n:tn.roll});
+  if(!tn.roll)return t('thinking',{name:nm});
+  if(bp)return t('botWrites',{name:nm,s:E.score(G.rules,bp.r,tn.dice,tn.roll),row:rowName(bp.r)});
+  if(tn.announced&&tn.roll===1)return t('calls',{name:nm,row:rowName(tn.announced)});
+  const kept=tn.dice.filter((v,i)=>tn.held[i]).sort((x,y)=>x-y).join(' ');
+  return kept?t('botKeeps',{name:nm,dice:kept}):t('botRolled',{name:nm,n:tn.roll});
+}
 function renderTray(){
   const g=G,tn=g.turn,c=g.current,me=mayAct();
   document.documentElement.style.setProperty('--pcl',PCOL_LITE[c%6]);
@@ -1885,7 +1895,7 @@ function renderTray(){
     else if(!g.mm){hint=esc(t('lobbyGuest',{name:name(0)}));acts=idle(t('waitStart'));}
   }else if(othersTurn()){
     st=who+(annPill||undo);
-    hint=ui.rolling?'&nbsp;':esc(isBot(c)?(tn.announced&&tn.roll===1?t('calls',{name:name(c),row:rowName(tn.announced)}):t('thinking',{name:name(c)})):t('hWaitTurn',{name:name(c)}));
+    hint=isBot(c)?esc(botLine(tn,c)):ui.rolling?'&nbsp;':esc(t('hWaitTurn',{name:name(c)}));
     acts=idle(t('waitTurn',{name:name(c)}));
     if(awayNow()&&!ui.rolling){hint=esc(t('awayHint',{name:name(c)}));acts=`<button type="button" class="bigbtn cream" data-act="skipaway">${esc(t('awaySkip'))}</button>`;}
   }else{
