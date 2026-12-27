@@ -18,6 +18,9 @@ all phones show exactly the same game. The stand-in also counts messages, since 
 `ai-bench.js` lets each computer player play whole games alone. The dice are seeded and every turn has its own dice,
 so two versions of `ai.js` meet the same luck and can be compared game by game (`--ai path/to/other/ai.js`).
 
+`bots.js` plays against the computer: Undo until your next roll (the computer gets the same throws again), the line that
+says what it wrote, your own sheet kept on screen, fast computer players and the bonus threshold.
+
 `sql.js` runs `server/schema.sql` (the script pasted into Supabase) on a local Postgres and checks it: the Daily replay
 in the database gives the same score as the game's own rules engine, the tables are closed, the functions behave.
 

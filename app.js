@@ -4,7 +4,7 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.19';
+const VERSION='v15.20';
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -130,7 +130,9 @@ const turnNo=i=>E.filled(G.rules,G.players[i].sheet);
 const allFull=()=>G.players.every(p=>E.full(G.rules,p.sheet));
 function followView(){return G.mode==='online'?(ui.view==null?G.current:ui.view):G.view;}
 /* a look at someone's sheet (a tapped seat) stays until "Follow the game" or your own turn starts; otherwise the sheet follows the play */
-function getView(){return ui.peek!=null&&G.players[ui.peek]?ui.peek:followView();}
+function getView(){return ui.peek!=null&&G.players[ui.peek]?ui.peek:ownView()?mySeat():followView();}
+/* v15.20 setting: your own sheet stays up while the others play (a tapped seat still shows theirs) */
+function ownView(){return !!prefs.ownSheet&&(G.mode==='cpu'||G.mode==='online'||G.mode==='corr')&&mySeat()>=0;}
 function peekEnds(){if(G&&(G.mode==='pp'||G.current===mySeat()))ui.peek=null;}
 function setView(p){if(G.mode==='online')ui.view=p;else G.view=p;}
 const soloHuman=g=>g.players.filter(p=>p.kind!=='cpu').length===1;
@@ -142,7 +144,11 @@ function untouched(){
   if(G.mode==='table')return G.turn.roll===1&&!G.turn.announced&&G.turn.dice.every(v=>v===0);
   return G.turn.roll===0;
 }
+/* v15.20: against the computer your last write can be taken back until your own next roll, also while the computer
+   plays; its turn is then taken back with yours, and it gets the same throws again (G.redo), so undo never buys new luck. */
+const longUndo=()=>!!(G&&G.mode==='cpu'&&G.undo&&!isBot(G.undo.current));
 function mayUndo(){
+  if(longUndo())return !G.over&&!G.paused&&(isBot(G.current)||untouched());
   if(!G||!G.undo||!untouched())return false;
   if(G.mode==='daily'||G.mode==='duel'||G.mode==='corr')return false;
   if(G.mode==='online')return onlineReady()&&G.undo.current===mySeat()&&(!isBot(G.current)||online.host);
@@ -328,11 +334,24 @@ setInterval(()=>{
 
 /* ---------- turn actions ---------- */
 function doRoll(){if(canRoll())rollCore();}
+/* a computer's throws are noted while its turn can still be taken back, and played again after an undo */
+function sameThrows(p,before,next){
+  const q=G.redo&&G.redo[p],u=longUndo()?G.undo:null;
+  next.dice.forEach((v,i)=>{
+    if(before.roll>0&&before.held[i])return;
+    if(q&&q.length)next.dice[i]=q.shift();
+    if(u){u.thrown=u.thrown||{};(u.thrown[p]=u.thrown[p]||[]).push(next.dice[i]);}
+  });
+}
 function rollCore(after){
   const g=G,p=G.current,before=clone(G.turn);
-  const next=E.rollDice(G.turn,G.seed||null,turnNo(p));
+  const next=E.rollDice(G.turn,G.seed||null,turnNo(p)),botGo=G.mode==='cpu'&&isBot(p);
+  if(botGo&&!G.seed)sameThrows(p,before,next);
   if(shouldLog())logEvent({k:'roll',turn:before,out:next.dice.slice()});
-  G.undo=null;ui.sel=null;ui.tip=null;ui.tipText='';setView(p);if(G.mode==='pp'||p===mySeat())ui.peek=null;
+  if(!(botGo&&longUndo()))G.undo=null;
+  if(!isBot(p)&&before.roll===0)G.redo=null;   /* a new turn of your own: nothing to repeat any more */
+  if(!isBot(p))ui.wrote=null;
+  ui.sel=null;ui.tip=null;ui.tipText='';setView(p);if(G.mode==='pp'||p===mySeat())ui.peek=null;
   const held=before.roll===0?before.held.map(()=>false):before.held.slice();
   const idx=held.map((h,i)=>h?-1:i).filter(i=>i>=0);
   countRoll(p,next.dice,idx);
@@ -459,6 +478,18 @@ function writeFx(p,r,s){
   if(w)FX.floatText(w,s>0?'+'+fmt(s):'0',s>0?'':'zero',s>0?(LOOK16?PCOL:PCOL_LITE)[p%6]:'');
   if(r==='jamb'&&s>0){FX.confetti(false);FX.pulse($('game'),'fxshake',450);}
 }
+/* what the others wrote since your last turn: it stays in the line under the cups until you roll (v15.20) */
+function noteWrote(p,c,r,s){
+  const me=mySeat();
+  if(me<0||p===me||!(G.mode==='cpu'||G.mode==='online')){ui.wrote=null;return;}
+  const w=ui.wrote&&ui.wrote.id===G.id?ui.wrote:{id:G.id,l:[]};
+  w.l=w.l.filter(x=>x.p!==p).concat({p,c,r,s}).slice(-2);ui.wrote=w;
+}
+function wroteLine(){
+  const w=ui.wrote;if(!w||w.id!==G.id)return '';
+  return w.l.filter(x=>G.players[x.p]&&G.players[x.p].sheet[x.c]&&G.players[x.p].sheet[x.c][x.r]===x.s)
+    .map(x=>t('wrote',{name:name(x.p),s:x.s,row:rowName(x.r)+(G.rules.cols.length>1?' '+E.COLS[x.c].sym:'')})).join(' · ');
+}
 function writeCore(c,r){
   if(G.mode==='puzzle'){puzzleAnswer(c,r);return;}
   if(!legal(c,r))return;
@@ -469,9 +500,10 @@ function writeCore(c,r){
   if(shouldLog())logEvent({k:'write',turn:before,c,r});
   const hadBonus=E.colTotals(G.rules,sheet[c]).bonus>0;
   const statsBefore=clone(G.stats||[]);countWrite(p,c,r,s,G.turn);
-  G.undo={players:clone(G.players),current:G.current,turn:clone(G.turn),over:G.over,view:G.view,logLen,stats:statsBefore};
+  if(!(isBot(p)&&longUndo()))G.undo={players:clone(G.players),current:G.current,turn:clone(G.turn),over:G.over,view:G.view,logLen,stats:statsBefore};
   sheet[c][r]=s;
   ui.sel=null;ui.botPick=null;ui.tip=null;ui.tipText='';ui.just={p,c,r};ui.pick=-1;
+  noteWrote(p,c,r,s);
   if(s===0)A.zero();else if(r==='jamb')A.jamb();else A.write();
   if(!hadBonus&&E.colTotals(G.rules,sheet[c]).bonus>0)setTimeout(()=>{A.bonus();FX.burstAt(document.querySelector(`.chip[data-p="${p}"]`));},320);
   if(G.guided&&!isBot(p))guidedFeedback(gj,before.dice,before.roll);else react(p,r,s);
@@ -500,7 +532,10 @@ function sheetSoon(){
 function doUndo(){
   if(!mayUndo())return;
   cancelBot();
+  /* the computer may be in the middle of a throw: stop it */
+  clearInterval(ui.rollT);clearTimeout(ui.cupT);if(ui.cup)cupStop();ui.rolling=false;ui.rollIdx=null;ui.wrote=null;
   const u=G.undo,now=G.players;
+  if(G.mode==='cpu'){const a=u.thrown||{},b=G.redo||{},redo={};G.players.forEach((p,i)=>{const l=(a[i]||[]).concat(b[i]||[]);if(l.length)redo[i]=l;});G.redo=redo;}
   u.players.forEach((p,i)=>{if(now[i]){p.cid=now[i].cid;p.name=now[i].name;}});
   G.players=u.players;G.current=u.current;G.turn=u.turn;G.over=u.over;G.view=u.view;if(u.stats)G.stats=u.stats;
   if(Array.isArray(G.log))G.log.length=Math.min(G.log.length,u.logLen||0);
@@ -558,7 +593,7 @@ function react(p,r,s){
 const bot={tk:0,timer:0,live:false};
 function cancelBot(){bot.tk++;clearTimeout(bot.timer);bot.live=false;ui.botPick=null;}
 function botTurn(){return screen==='game'&&G&&!G.over&&!G.paused&&(G.mode==='cpu'||G.mode==='pp'||(G.mode==='online'&&!!online&&online.host&&onlineReady()&&G.status==='playing'))&&isBot(G.current);}
-function botLater(ms,fn){const tk=bot.tk;clearTimeout(bot.timer);bot.live=true;bot.timer=setTimeout(()=>{if(tk!==bot.tk)return;bot.live=false;if(botTurn())fn();},ms);}
+function botLater(ms,fn){if(prefs.botFast&&G&&G.mode==='cpu')ms*=0.35;/* v15.20 setting: fast computer players */const tk=bot.tk;clearTimeout(bot.timer);bot.live=true;bot.timer=setTimeout(()=>{if(tk!==bot.tk)return;bot.live=false;if(botTurn())fn();},ms);}
 setInterval(()=>{if(!bot.live&&!ui.rolling&&botTurn())maybeBot();},1500);
 function maybeBot(){if(botTurn()&&!ui.rolling)botLater(G.turn.roll===0?1400:900,botStep);}
 function botStep(){
@@ -1729,8 +1764,8 @@ function seatFace(i){
 }
 function peekBarHTML(){
   if(!G||ui.peek==null||!G.players[ui.peek])return '';
-  const mine=ui.peek===mySeat()&&G.mode!=='pp';
-  return `<div class="peekbar" role="status"><span>${esc(mine?t('peekMine'):t('peekLook',{name:name(ui.peek)}))}</span><button type="button" class="sbtn" data-act="peekoff">${esc(t('peekBack'))}</button></div>`;
+  const mine=ui.peek===mySeat()&&G.mode!=='pp';if(mine&&ownView())return '';
+  return `<div class="peekbar" role="status"><span>${esc(mine?t('peekMine'):t('peekLook',{name:name(ui.peek)}))}</span><button type="button" class="sbtn" data-act="peekoff">${esc(t(ownView()?'peekOwn':'peekBack'))}</button></div>`;
 }
 /* the waiting room: the rules and the timer for everyone to see; the host can change them until the start */
 function lobbyCardHTML(g){
@@ -1819,7 +1854,7 @@ function guideTip(){
   let filled=0;for(const c in sh)for(const r in sh[c])if(sh[c][r]!=null)filled++;
   if(tn.roll>=1&&!seen.g1keep)return 'g1keep';
   if(tn.roll>=1&&!seen.g2yellow)return 'g2yellow';
-  if(filled>=1&&!seen.g3cols)return 'g3cols';
+  if(filled>=1&&tn.roll>=1&&!seen.g3cols)return 'g3cols';   /* after the roll: before it, the line there says what the computer wrote */
   if(filled>=1&&g.rules.cols.includes('ann')&&tn.roll===1&&!tn.announced&&!seen.g4call)return 'g4call';
   if(filled>=2&&tn.roll>=1&&!seen.g5maxmin)return 'g5maxmin';
   return null;
@@ -1904,6 +1939,7 @@ function renderTray(){
     if(ui.tipText&&!sel)hint=`<span class="tipT">${esc(ui.tipText)}</span>`;
     else if(g.mode==='table')hint=esc(!diceSet()?t('tEnter'):sel?(selCall?t('hCall'):t('hSel')):t(tk('tPick')));
     else if(ui.rolling)hint='&nbsp;';
+    else if(tn.roll===0&&wroteLine())hint=esc(wroteLine());
     else if(tn.roll===0)hint=esc(g.mode==='pp'||g.mode==='table'?t('hStartPass'):t('hStart'));
     else if(selCall)hint=esc(t('hCall'));
     else if(sel)hint=esc(t('hSel'));
@@ -1941,7 +1977,7 @@ function renderTray(){
       }else acts=`<button type="button" class="glass" data-act="roll"${dis?' disabled':''}><b>${esc(tn.roll?t('rollAgain'):t('roll'))} <span aria-hidden="true">${pips}</span></b>${newPlayer()&&COARSE?`<small>${esc(prefs.shake&&A.motion.supported()?t('shakeHint'):t('holdHint'))}</small>`:''}</button>${hintBtn}`;
     }
   }
-  if(guideTip())hint='&nbsp;';/* the tip card says it; the tray line stays quiet */
+  if(guideTip()&&!(tn.roll===0&&wroteLine()))hint='&nbsp;';/* the tip card says it; the tray line stays quiet */
   if(ui.msg)hint=`<span class="err">${esc(ui.msg)}</span>`;
   if(clockOn&&g.paused){
     const r=g.paused.ready||[],seats=humanSeats(g),me2=mySeat();
@@ -2207,7 +2243,7 @@ function renderModal(){
         `<div class="toggle"><span>${esc(t('language'))}</span><button type="button" class="sbtn ink" data-act="open" data-k="lang">${esc(I.name(prefs.lang))}</button></div>`+
         `<div class="toggle"><span>${esc(t('ntTitle'))}<small>${esc(prefs.notif?t('ntOnShort'):t('ntOffShort'))}</small></span><button type="button" class="sbtn ink" data-act="open" data-k="obavijesti">${esc(t('change'))}</button></div>`+
         `<h3>${esc(t('sSoundG'))}</h3>`+sw('sound',t('sSound'))+sw('music',t('sMusic'),t('sMusicD'))+sw('ambience',t('sAmb'),t('sAmbD'))+
-        `<h3>${esc(t('sPlayG'))}</h3>`+sw('haptics',t('sHap'))+sw('shake',t('sShake'),t('sShakeD'))+sw('hints',t('sHints'),t('sHintsD'))+sw('emotes',t('sEmotes'),t('sEmotesD'))+
+        `<h3>${esc(t('sPlayG'))}</h3>`+sw('haptics',t('sHap'))+sw('shake',t('sShake'),t('sShakeD'))+sw('hints',t('sHints'),t('sHintsD'))+sw('botFast',t('sBotFast'))+sw('ownSheet',t('sOwn'),t('sOwnD'))+sw('emotes',t('sEmotes'),t('sEmotesD'))+
         (isStandalone()?'':`<button type="button" class="btnInk" data-act="install">${esc(t('installT'))}</button>`)+
         `<button type="button" class="btnInk" data-act="open" data-k="howto">${esc(t('howTo'))}</button><button type="button" class="btnInk" data-act="open" data-k="dojam">${esc(t('fbTitle'))}</button><p class="fine" style="margin-top:14px">Yamb Café ${VERSION}<br>${siteLinks()}</p>`;
       break;
@@ -2275,7 +2311,7 @@ function rulesModalHTML(){
     <h3>${esc(rowName('kenta'))}</h3>${seg('rkenta',[['roll',t('kRoll')],['flat',t('kFlat')]],d.kenta)}
     <div class="steps" style="margin-top:6px">${d.kenta==='roll'?step('k1',t('tRoll1'),2)+step('k2',t('tRoll2'),2)+step('k3',t('tRoll3'),2):step('ks','1–5',5)+step('kb','2–6',5)}</div>
     <h3>${esc(t('combos'))}</h3><div class="steps">${step('tri',rowName('triling')+' +',5)+step('ful',rowName('ful')+' +',5)+step('poker',rowName('poker')+' +',5)+step('jamb',rowName('jamb')+' +',5)}</div>
-    <h3>${esc(t('bonusTitle'))}</h3><div class="steps">${step('bonusAt',t('bonusAt'),5)+step('bonus',t('bonusAmt'),5)}</div>
+    <h3>${esc(t('bonusTitle'))}</h3><div class="steps">${step('bonusAt',t('bonusAt'),1)+step('bonus',t('bonusAmt'),5)}</div>
     <h3>${esc(t('midTitle'))}</h3>${seg('rmid',[['ones',t('midOnes')],['plain','Max − Min']],d.mid)}
     <div class="savebar${changed?' on':''}"><button type="button" class="btnRed" data-act="saverules"${changed?'':' disabled'}>${esc(t('useRules'))}</button></div>
     <button type="button" class="btnInk" data-act="sharerules">${esc(t('shareRules'))}</button>
@@ -2913,7 +2949,7 @@ function applyRemote(x){
       if(ui.rolling){if(!ui.holdTurn)ui.holdTurn=old.turn;}else setTimeout(rollChain,0);
     }else if(fresh||G.current!==old.current||G.turn.roll===0){ui.rollNext=null;ui.holdTurn=null;}   /* that turn is over: nothing left to show of it */
     if(!fresh)for(let p=0;p<G.players.length;p++)for(const c of G.rules.cols)for(const r of ROWS){
-      if(old.players[p]&&old.players[p].sheet[c]&&old.players[p].sheet[c][r]===null&&G.players[p].sheet[c][r]!==null){ui.just={p,c,r};A.write();setTimeout(()=>{ui.just=null;},700);if(online.host)react(p,r,G.players[p].sheet[c][r]);}
+      if(old.players[p]&&old.players[p].sheet[c]&&old.players[p].sheet[c][r]===null&&G.players[p].sheet[c][r]!==null){ui.just={p,c,r};noteWrote(p,c,r,G.players[p].sheet[c][r]);A.write();setTimeout(()=>{ui.just=null;},700);if(online.host)react(p,r,G.players[p].sheet[c][r]);}
     }
     if(G.over&&!old.over)finishGame();
     if(G.ref&&G.ref.cid!==prefs.cid&&(!old.ref||old.ref.cid!==G.ref.cid)){const i=G.players.findIndex(p=>p.cid===G.ref.cid);if(i>=0)toast(t('refBy',{name:name(i)}));}

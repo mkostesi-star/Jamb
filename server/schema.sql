@@ -1086,13 +1086,31 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- v15.20: what the owner has dealt with on the Numbers page. A message ('f:' and its id) or an error ('e:' and a hash of its
+-- text) marked done moves to the archive there; nothing is deleted. An error that comes again after that is open again.
+create table if not exists yamb.numbers_done (key text primary key check (char_length(key) <= 60), at timestamptz not null default now());
+revoke all on yamb.numbers_done from public, anon, authenticated;
+
+create or replace function public.numbers_done(p_key text, p_on boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null or not exists (select 1 from yamb.admins x where x.user_id = me) then raise exception 'YC_ADMIN'; end if;
+  if p_key is null or p_key !~ '^(f:[0-9]{1,18}|e:[0-9a-f]{32})$' then raise exception 'YC_BAD'; end if;
+  if p_on then insert into yamb.numbers_done (key) values (p_key) on conflict (key) do update set at = now();
+  else delete from yamb.numbers_done where key = p_key; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.numbers_done(text, boolean) from public, anon, authenticated;
+grant execute on function public.numbers_done(text, boolean) to authenticated;
+
 create or replace function public.feedback_list(p_limit integer) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null or not exists (select 1 from yamb.admins x where x.user_id = me) then raise exception 'YC_ADMIN'; end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('at', f.at, 'kind', f.kind, 'stars', f.stars, 'body', f.body, 'version', f.version,
+    select jsonb_agg(jsonb_build_object('key', 'f:' || f.id, 'done', exists (select 1 from yamb.numbers_done d where d.key = 'f:' || f.id), 'at', f.at, 'kind', f.kind, 'stars', f.stars, 'body', f.body, 'version', f.version,
              'lang', f.lang, 'device', f.device, 'screen', f.screen, 'signed', f.user_id is not null,
              'name', coalesce(nullif(p.name, ''), ''),
              'tester', f.user_id is not null and exists (select 1 from yamb.plus_gifts g where g.user_id = f.user_id)) order by f.at desc)
@@ -1961,7 +1979,7 @@ declare me uuid := auth.uid();
 begin
   if me is null or not exists (select 1 from yamb.admins x where x.user_id = me) then raise exception 'YC_ADMIN'; end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('last', g.last, 'first', g.first, 'n', g.n, 'phones', g.phones, 'kind', g.kind, 'msg', g.msg, 'src', g.src, 'ver', g.ver, 'dev', g.dev) order by g.last desc)
+    select jsonb_agg(jsonb_build_object('key', 'e:' || md5(g.kind || ' ' || g.msg), 'done', exists (select 1 from yamb.numbers_done d where d.key = 'e:' || md5(g.kind || ' ' || g.msg) and d.at >= g.last), 'last', g.last, 'first', g.first, 'n', g.n, 'phones', g.phones, 'kind', g.kind, 'msg', g.msg, 'src', g.src, 'ver', g.ver, 'dev', g.dev) order by g.last desc)
     from (select max(e.at) as last, min(e.at) as first, count(*) as n, count(distinct e.device) as phones, e.kind, e.msg,
                  (array_agg(e.src order by e.at desc))[1] as src, (array_agg(e.ver order by e.at desc))[1] as ver, (array_agg(e.dev order by e.at desc))[1] as dev
           from yamb.errors e where e.at > now() - interval '60 days' group by e.kind, e.msg
@@ -1971,6 +1989,15 @@ end $$;
 revoke all on function public.log_error(jsonb), public.errors_list(integer) from public, anon, authenticated;
 grant execute on function public.log_error(jsonb) to anon, authenticated;
 grant execute on function public.errors_list(integer) to authenticated;
+
+-- v15.20, once (only while nothing is marked yet): the messages and errors from before 7 Dec 2026 were dealt with in the test phase
+do $$
+begin
+  if not exists (select 1 from yamb.numbers_done) then
+    insert into yamb.numbers_done (key) select 'f:' || f.id from yamb.feedback f where f.at < '2026-12-07';
+    insert into yamb.numbers_done (key) select 'e:' || md5(e.kind || ' ' || e.msg) from yamb.errors e group by e.kind, e.msg having max(e.at) < '2026-12-07';
+  end if;
+end $$;
 
 -- to give a tester Plus (their account id is on the Numbers page or in Authentication → Users):
 --   insert into yamb.plus_gifts (user_id, why) values ('<account id>', 'tester') on conflict do nothing;

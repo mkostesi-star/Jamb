@@ -1814,6 +1814,15 @@ bs:{botRolls:'{name} baca: {n} od 3',botRolled:'{name}: bacanje {n} od 3',botKee
 sl:{botRolls:'{name} meče: {n} od 3',botRolled:'{name}: met {n} od 3',botKeeps:'{name} zadrži {dice}',botWrites:'{name} vpiše {s}: {row}'},
 de:{botRolls:'{name} würfelt: {n} von 3',botRolled:'{name}: Wurf {n} von 3',botKeeps:'{name} hält {dice}',botWrites:'{name} schreibt {s}: {row}'}};
 for(const l in BOT1519)if(D[l])Object.assign(D[l],BOT1519[l]);
+/* v15.20: two settings for games against the computer, and what the others wrote (gender neutral) */
+const COPY1520={
+en:{wrote:'{name} wrote {s}: {row}',peekOwn:'Back to my sheet',sBotFast:'Fast computer players',sOwn:'Keep my sheet on screen',sOwnD:'It stays up while the others play. Tap a name to see their sheet.'},
+hr:{wrote:'{name}: upisano {s} ({row})',peekOwn:'Natrag na moj listić',sBotFast:'Brzi računalni igrači',sOwn:'Moj listić uvijek na ekranu',sOwnD:'Ostaje i dok drugi igraju. Dodirni nečije ime za njihov listić.'},
+sr:{wrote:'{name}: upisano {s} ({row})',peekOwn:'Nazad na moj listić',sBotFast:'Brzi računarski igrači',sOwn:'Moj listić uvek na ekranu',sOwnD:'Ostaje i dok drugi igraju. Dodirni nečije ime za njihov listić.'},
+bs:{wrote:'{name}: upisano {s} ({row})',peekOwn:'Nazad na moj listić',sBotFast:'Brzi računarski igrači',sOwn:'Moj listić uvijek na ekranu',sOwnD:'Ostaje i dok drugi igraju. Dodirni nečije ime za njihov listić.'},
+sl:{wrote:'{name}: vpisano {s} ({row})',peekOwn:'Nazaj na moj listek',sBotFast:'Hitri računalniški igralci',sOwn:'Moj listek vedno na zaslonu',sOwnD:'Ostane tudi, ko igrajo drugi. Tapni ime za njihov listek.'},
+de:{wrote:'{name}: {s} eingetragen ({row})',peekOwn:'Zurück zu meinem Zettel',sBotFast:'Schnelle Computerspieler',sOwn:'Meinen Zettel immer zeigen',sOwnD:'Er bleibt da, während die anderen spielen. Tippe auf einen Namen, um den anderen Zettel zu sehen.'}};
+for(const l in COPY1520)if(D[l])Object.assign(D[l],COPY1520[l]);
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},

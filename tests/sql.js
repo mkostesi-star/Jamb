@@ -499,6 +499,12 @@ function professorMoves(seed){
   r=await S.as(adm,'select public.errors_list(100) as l');const l=r.rows[0].l,u=l.find(x=>x.msg==='x is undefined');
   ok(u&&u.n===2&&u.phones===2&&u.ver==='v12.0','the same error from two phones is one line ('+(u&&u.n)+' times, '+(u&&u.phones)+' phones)');
   ok(l.some(x=>x.kind==='net'),'connection failures are listed too');
+  const isDone=async()=>(await S.as(adm,'select public.errors_list(100) as l')).rows[0].l.find(x=>x.msg==='x is undefined').done;
+  ok(u.done===false&&/^e:[0-9a-f]{32}$/.test(u.key),'an error starts open');
+  await S.as(adm,'select public.numbers_done($1,true)',[u.key]);ok(await isDone()===true,'marked done, it goes to the archive');
+  await S.admin(`insert into yamb.errors (kind,msg,at) values ('error','x is undefined',now()+interval '1 minute')`);ok(await isDone()===false,'the same error again opens it again');
+  const other=await S.addUser('nodone@example.com','No');let no=false;try{await S.as(other,'select public.numbers_done($1,true)',[u.key]);}catch(e){no=/YC_ADMIN/.test(e.message);}ok(no,'only the owner marks things done');
+  no=false;try{await S.as(adm,'select public.numbers_done($1,true)',['nonsense']);}catch(e){no=/YC_BAD/.test(e.message);}ok(no,'an odd key is refused');
   }
   // ---- 11. feedback from players, read only on the Numbers page
   {
@@ -515,6 +521,8 @@ function professorMoves(seed){
   await S.admin('insert into yamb.admins (user_id) values ($1) on conflict do nothing',[u]);
   r=await S.as(u,'select public.feedback_list(50) as l');
   ok(r.rows[0].l.length===2&&r.rows[0].l[0].body==='Lovely game'&&r.rows[0].l[1].name==='Fran'&&!('user_id' in r.rows[0].l[0]),'an admin reads it newest first, with names but no account ids');
+  {const f=r.rows[0].l[1],get=async()=>(await S.as(u,'select public.feedback_list(50) as l')).rows[0].l[1].done;
+    await S.as(u,'select public.numbers_done($1,true)',[f.key]);const a=await get();await S.as(u,'select public.numbers_done($1,false)',[f.key]);ok(f.done===false&&a===true&&await get()===false,'a message is marked done and put back');}
   for(let k=0;k<19;k++)await S.as(u,'select public.send_feedback($1::jsonb)',[JSON.stringify({body:'again '+k})]);
   ok(await fail(u,'select public.send_feedback($1::jsonb)',[JSON.stringify({body:'one too many'})],/YC_LIMIT/),'twenty a day from one account is the limit');
   await S.admin('delete from yamb.admins where user_id = $1',[u]);

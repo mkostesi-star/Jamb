@@ -49,6 +49,20 @@ h3{font:700 17px/1.3 Alegreya,Georgia,serif;margin:20px 0 6px;color:var(--coffee
 .jump{font-size:15px;line-height:1.9}
 td.ok{color:var(--ok);font-weight:700}td.no{color:var(--no);font-weight:700}
 a{color:var(--red)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:16px 0 14px;border-bottom:2px solid var(--brass)}
+.tabs button{font:700 16px 'Alegreya Sans',sans-serif;border:0;background:none;color:#6B5A45;padding:9px 12px;border-radius:6px 6px 0 0;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--brass);color:var(--espresso)}
+.tabs i{font-style:normal;background:var(--red);color:#fff;border-radius:999px;font-size:13px;padding:1px 7px;margin-left:5px}
+.pane[hidden],.more[hidden],[hidden]{display:none}
+.pane>h2.big:first-child{margin-top:18px}
+.btn{font:700 15px 'Alegreya Sans',sans-serif;border:0;border-radius:999px;padding:7px 14px;background:#EFE3CC;color:var(--espresso);cursor:pointer}
+.all{margin:8px 0 0}
+.cols td:first-child{white-space:normal;overflow-wrap:anywhere}
+.note{background:#F3EAD8;border-left:4px solid var(--brass);border-radius:4px;padding:12px 14px;margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:start}
+.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note small{color:#6B5A45;grid-column:1/-1;overflow-wrap:anywhere}
+.note.old{opacity:.75}
+details{margin:18px 0}summary{cursor:pointer;font-weight:700;color:var(--coffee);padding:6px 0}
 </style>
 </head>
 <body>
@@ -59,7 +73,7 @@ a{color:var(--red)}
 <div id="out"><p class="msg">Loading…</p></div>
 </main>
 <script src="../vendor/supabase.js"></script>
-<script src="../cloud.js?v=1310"></script>
+<script src="../cloud.js?v=1520"></script>
 <script>
 (function(){
 'use strict';
@@ -97,7 +111,13 @@ function tile(label,value,shown,goal,goalText,note){
 }
 function plain(label,shown,note){return `<div class="tile"><span>${esc(label)}</span><b>${shown}</b><small>${esc(note||'')}</small></div>`;}
 const sec=(id,title,intro)=>`<h2 class="big" id="${id}">${title}</h2>${intro?`<p class="sub">${intro}</p>`:''}`;
-const tbl=(head,rows,empty)=>`<div class="wrap"><table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.length?rows.join(''):`<tr><td colspan="${head.length}">${empty||'None yet.'}</td></tr>`}</table></div>`;
+/* a long list shows its first rows; the button under it opens the rest */
+const tbl=(head,rows,empty,cap)=>{
+  const over=cap&&rows.length>cap+1;
+  return table(head,over?rows.map((x,i)=>i<cap?x:x.replace('<tr>','<tr class="more" hidden>')):rows,empty)+(over?`<button type="button" class="btn all" data-all>Show all ${rows.length}</button>`:'');
+};
+const TOP=5;
+const table=(head,rows,empty)=>`<div class="wrap"><table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.length?rows.join(''):`<tr><td colspan="${head.length}">${empty||'None yet.'}</td></tr>`}</table></div>`;
 const tr=cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
 const MODES=[['cpu','The computer'],['story','Stories'],['puzzle','Puzzle of the week'],['daily','Daily Yamb'],['dailyp','Daily practice'],['pp','Hot seat'],['online','Multiplayer'],['duel','Friend duel'],['corr','Yamb by post'],['table','Real dice']];
 const modeName=m=>(MODES.find(x=>x[0]===m)||[0,m])[1];
@@ -106,9 +126,54 @@ function srcName(s){
   const L={direct:'Typed in or a bookmark',push:'A notification','link:table':'Game link (several devices)','link:duel':'Duel link','link:rules':'House rules link','link:daily':'Shared Daily result',
            'link:stol':'Friends\' table link','link:friend':'Friend invite link','link:dar':'Tester gift link',other:'Other'};
   if(L[s])return L[s];
+  if(s==='com.google.android.googlequicksearchbox')return 'Google app (Android)';
+  if(/^((l|lm|m|www)\.)?facebook\.com$/.test(s))return 'Facebook';
   if(/^ref:rules/.test(s))return 'The rules page'+(s.length>9?' ('+s.slice(10)+')':'');
   if(/^ref:/.test(s))return 'Tag: '+s.slice(4);
   return s;
+}
+
+/* the page in tabs; the open one is kept in the address (numbers/#games), so a reload stays on it */
+const TABS=[['overview','Overview'],['visitors','Visitors'],['games','Games'],['friends','Friends'],['inbox','Feedback and errors'],['days','Day by day']];
+let tab=TABS.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'overview';
+function showTab(k){
+  tab=k;
+  out.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));
+  out.querySelectorAll('[data-pane]').forEach(p=>{p.hidden=p.dataset.pane!==k;});
+  const n=document.getElementById('testnote');if(n)n.hidden=k==='inbox';
+  rangeEl.hidden=k==='inbox';   /* messages and errors are listed whatever the period */
+}
+const inbox={fb:null,errs:null};   /* what is loaded: messages and errors, each with its key and whether it is done */
+function badge(){const b=out.querySelector('[data-tab=inbox]');if(!b)return;const n=[].concat(inbox.fb||[],inbox.errs||[]).filter(x=>!x.done).length;b.innerHTML='Feedback and errors'+(n?`<i>${n}</i>`:'');}
+out.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab){showTab(b.dataset.tab);try{history.replaceState(null,'','#'+tab);}catch(x){}return;}
+  if(b.hasAttribute('data-all')){b.previousElementSibling.querySelectorAll('.more').forEach(x=>{x.hidden=false;});b.remove();return;}
+  if(b.dataset.key){
+    const on=b.dataset.on==='1';b.disabled=true;
+    try{await C.rpc('numbers_done',{p_key:b.dataset.key,p_on:on});[].concat(inbox.fb||[],inbox.errs||[]).forEach(x=>{if(x.key===b.dataset.key)x.done=on;});drawFeedback();drawErrors();}
+    catch(x){b.disabled=false;b.textContent='Not saved, try again';}
+  }
+});
+/* open ones first; the ones marked done fold away in the archive */
+function noteList(id,title,intro,L,card,none){
+  const box=document.getElementById(id);if(!box)return;
+  const open=L.filter(x=>!x.done),old=L.filter(x=>x.done);
+  const btn=x=>x.key?`<button type="button" class="btn" data-key="${esc(x.key)}" data-on="${x.done?0:1}">${x.done?'Put back':'Done'}</button>`:'<span></span>';
+  const was=box.querySelector('details'),isOpen=was&&was.open;
+  box.innerHTML=`<h2>${title} (${open.length})</h2>${intro}`+(open.length?open.map(x=>card(x,btn(x),'')).join(''):`<p class="msg">${none}</p>`)+
+    (old.length?`<details${isOpen?' open':''}><summary>Archive (${old.length})</summary>${old.map(x=>card(x,btn(x),' old')).join('')}</details>`:'')+
+    (L.length&&!L[0].key?'<p class="sub">To mark things as done, run the script numbers-archive.sql in the Supabase SQL editor once.</p>':'');
+  badge();
+}
+const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toTimeString().slice(0,5);};
+const KIND={bug:'Something\'s wrong',idea:'An idea',like:'I like it',other:'Other'};
+function drawFeedback(){
+  noteList('fb','Feedback','',inbox.fb||[],(x,b,c)=>`<div class="note${c}"><p>${esc(x.body)}</p>${b}<small>${esc([when(x.at),x.signed?(x.name||'(no name)')+(x.tester?', tester':''):'signed out',KIND[x.kind]||x.kind,x.stars?'★'.repeat(x.stars):'',x.version,x.lang,x.device,x.screen].filter(Boolean).join(' · '))}</small></div>`,'Nothing new.');
+}
+function drawErrors(){
+  noteList('errs','Errors on phones','<p class="sub">The same error from several phones is one line. One marked done opens again if it comes back. "net" means a phone lost its line to the game\'s server; "bg" at the end means it was in the background then, which is normal and mends itself. "relay still down" means a phone on screen could not get back for half a minute.</p>',
+    inbox.errs||[],(x,b,c)=>`<div class="note${c}"><p>${esc(x.msg)}</p>${b}<small>${esc([when(x.last),x.n+(x.n===1?' time':' times')+' on '+x.phones+(x.phones===1?' phone':' phones'),x.kind,x.ver,x.dev,x.src].filter(Boolean).join(' · '))}</small></div>`,'None open.');
 }
 
 function render(N,P){
@@ -147,7 +212,8 @@ function render(N,P){
 
   let h='';
   if(P.from<LAUNCH)h+=`<p class="msg test"><b>Test phase.</b> These days are before the launch on ${nice(LAUNCH)}: mostly you and the testers, not real players. The count for the April review starts at the launch. Coming back and first steps are counted only from ${nice(COMEBACK_FROM)}.</p>`;
-  h+=`<p class="jump">Jump to: <a href="#reach">Reach</a> · <a href="#finish">Finishing</a> · <a href="#back">Coming back</a> · <a href="#spread">Bringing others</a> · <a href="#choices">In the game</a> · <a href="#fb">Feedback</a> · <a href="#errs">Errors</a> · <a href="#days">Day by day</a></p>`;
+  const top=h;h='';const panes={};
+  const pane=k=>{panes[k]=(panes[k]||'')+h;h='';};
 
   // 1. the go signs from the plan
   h+=sec('goals','April goals',`${nice(P.from)} to ${nice(last)}. Green means the go sign from the plan is met.`)+`<div class="tiles">`+
@@ -175,6 +241,8 @@ function render(N,P){
   const steps=[['First visit','visit'],['Started a game','start'],['Finished a game','finish'],['Played another game','again'],['Came back another day','day2'],['Came back the next week','week2']];
   h+=`<h2>New players: first steps</h2><p class="sub">Devices that opened the game for the first time in this period, and how far they got. The last steps fill in over the following days.</p><div class="funnel">${steps.map(([l,k])=>{const n=sv('first',k);return `<div><span>${l}</span><span class="bar" style="width:${fv?Math.max(0.3,100*n/fv):0}%"></span><b>${n} · ${pct(fv?n/fv:null)}</b></div>`;}).join('')}</div>`;
 
+  pane('overview');
+
   // 4. reach
   const newSum=sum(rows,r=>r.wk.new),fullWeeks=weeks.filter(w=>w.full);
   h+=sec('reach','Reach','How many people find the game, and from where.')+`<div class="tiles">`+
@@ -191,23 +259,27 @@ function render(N,P){
     const launchMark=li>0?`<line x1="${x(li).toFixed(1)}" x2="${x(li).toFixed(1)}" y1="${Pd-8}" y2="${H-Pd}" stroke="#C33426" stroke-dasharray="4 4"/><text x="${x(li)+4}" y="${Pd}" font-size="12" fill="#C33426">Launch</text>`:'';
     h+=`<h3>Visitors and players a day</h3><svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Visitors and players a day"><text x="6" y="${Pd+4}" font-size="12" fill="#6B5A45">${mx}</text><text x="6" y="${H-Pd+4}" font-size="12" fill="#6B5A45">0</text><text x="${Pd}" y="${H-8}" font-size="12" fill="#6B5A45">${nice(asc[0].day)}</text><text x="${Wd-Pd}" y="${H-8}" font-size="12" fill="#6B5A45" text-anchor="end">${nice(asc[asc.length-1].day)}</text>${launchMark}<polyline fill="none" stroke="#C9A24B" stroke-width="2.5" points="${pt(r=>r.visitors)}"/><polyline fill="none" stroke="#522E16" stroke-width="2.5" points="${pt(r=>r.players)}"/></svg><p class="legend"><i style="background:#C9A24B;margin-left:0"></i>Visitors<i style="background:#522E16"></i>Players</p>`;
   }
-  const srcRows=(arr)=>arr.map(x=>tr([esc(srcName(x.src)),x.people,x.views]));
+  /* the same name from two addresses (facebook.com, lm.facebook.com) is one line */
+  const srcRows=arr=>{const m={};arr.forEach(x=>{const n=srcName(x.src),o=m[n]||(m[n]={n,people:0,views:0});o.people+=x.people;o.views+=x.views;});
+    return Object.values(m).sort((a,b)=>b.people-a.people).map(x=>tr([esc(x.n),x.people,x.views]));};
   const isPost=x=>/^ref:/.test(x.src)&&!/^ref:rules/.test(x.src),tagged=N.sources.filter(isPost),rest=N.sources.filter(x=>!isPost(x));
-  const simple=(title,k,head,name)=>{const a=(st[k]||[]).slice().sort((x,y)=>y.n-x.n),tot=a.reduce((q,x)=>q+x.n,0);return `<div><h3>${title}</h3>${tbl(['',head,'Share'],a.map(x=>tr([esc(name?name(x.v):x.v),x.n,pct(tot?x.n/tot:null)])))}</div>`;};
+  const simple=(title,k,head,name)=>{const a=(st[k]||[]).slice().sort((x,y)=>y.n-x.n),tot=a.reduce((q,x)=>q+x.n,0);return `<div><h3>${title}</h3>${tbl(['',head,'Share'],a.map(x=>tr([esc(name?name(x.v):x.v),x.n,pct(tot?x.n/tot:null)])),'',TOP)}</div>`;};
   let cn=null;try{cn=new Intl.DisplayNames(['en'],{type:'region'});}catch(e){}
   const country=c=>{if(c==='xx')return 'Unknown';try{return cn?cn.of(c.toUpperCase()):c;}catch(e){return c;}};
   const langs=Object.entries(N.langs||{}).sort((a,b)=>b[1]-a[1]),lt=langs.reduce((q,x)=>q+x[1],0);
   const LN={en:'English',hr:'Croatian',sr:'Serbian',bs:'Bosnian',sl:'Slovenian',de:'German',xx:'Unknown'};
   const hrs=Array.from({length:24},(_,i)=>((st.hour||[]).find(x=>+x.v===i)||{}).n||0),hmx=Math.max(1,...hrs);
-  h+=`<div class="cols"><div><h3>Launch posts (tagged links)</h3>${tbl(['','Visitors','Views'],srcRows(tagged),'No tagged links used yet.')}</div><div><h3>Where else visitors came from</h3>${tbl(['','Visitors','Views'],srcRows(rest))}</div>`+
+  h+=`<div class="cols"><div><h3>Launch posts (tagged links)</h3>${tbl(['','Visitors','Views'],srcRows(tagged),'No tagged links used yet.',10)}</div><div><h3>Where else visitors came from</h3>${tbl(['','Visitors','Views'],srcRows(rest),'',TOP)}</div>`+
     simple('Countries','country','Visitors',country)+
     `<div><h3>Game language</h3>${tbl(['','Visitors','Share'],langs.map(([l,n])=>tr([esc(LN[l]||l),n,pct(lt?n/lt:null)])))}</div>`+
     simple('Devices','device','Visitors')+
-    `<div><h3>Pages</h3>${tbl(['','Visitors','Views'],N.pages.map(x=>tr([esc(x.page),x.people,x.views])))}</div></div>`+
+    `<div><h3>Pages</h3>${tbl(['','Visitors','Views'],N.pages.map(x=>tr([esc(x.page),x.people,x.views])),'',TOP)}</div></div>`+
     `<h3>Hour of the day (visitors' own time)</h3><div class="hours">${hrs.map((n,i)=>`<i style="height:${100*n/hmx}%" title="${i}:00 · ${n}"></i>`).join('')}</div><div class="hl"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>`;
 
+  pane('visitors');
+
   // 5. finishing
-  const modeRows=MODES.map(([m,l])=>{const s=evs['start:'+m]||{},f=evs['finish:'+m]||{};return tr([l,s.n||0,f.n||0,pct(s.n?(f.n||0)/s.n:null),s.people||0]);});
+  const modeRows=MODES.filter(([m])=>evs['start:'+m]||evs['finish:'+m]).map(([m,l])=>{const s=evs['start:'+m]||{},f=evs['finish:'+m]||{};return tr([l,s.n||0,f.n||0,pct(s.n?(f.n||0)/s.n:null),s.people||0]);});
   const lenRows=(st.len||[]).map(x=>tr([esc(modeName(x.v)),x.n,fmt(x.sum/x.n)+' min']));
   const quit={};(st.quit||[]).forEach(x=>{const [m,q]=x.v.split('-');(quit[m]=quit[m]||{})[q]=x.n;});
   const QS=['none','q1','q2','q3','q4'];
@@ -218,14 +290,18 @@ function render(N,P){
     tbl(['Sheet filled','None','to ¼','to ½','to ¾','more'],quitRows,`None yet (counted from ${nice(COMEBACK_FROM)}).`)+
     `<p class="sub">Stories counted on their own from v15.1 (before that they are in "The computer"). For the puzzle, Started = opened, Done = answered; it is one move, so it is left out of the games and players totals.</p>`;
 
+  pane('games');
+
   // 6. coming back
   const AGE=[['0','First week'],['1','Second week'],['2','Third week'],['3','Fourth week'],['4to7','5 to 8 weeks'],['8plus','More than 8 weeks'],['pre','Played before 13 Dec']];
   const at=AGE.reduce((q,[k])=>q+sv('age',k),0);
   const swk=(N.weeks||[]).slice().reverse().map(w=>tr([nice(w.week),w.players,`${w.back} (${pct(w.players?w.back/w.players:null)})`]));
   h+=sec('back','Coming back','Do players return? These count devices, so one person on a phone and a computer counts twice.')+
     `<div class="tiles">`+plain('Installed the game',fmt((evs['install:-']||{}).n||0),'times')+plain('Signed in',fmt((evs['signin:-']||{}).n||0),'times')+plain('Daily Yamb entries',fmt(sum(rows,r=>r.daily)),'in this period')+`</div>`+
-    `<div class="cols"><div><h3>Players by how long they've played</h3><p class="sub">Each player once a week, by the weeks since their first game.</p>${tbl(['','Players','Share'],at?AGE.map(([k,l])=>tr([l,sv('age',k),pct(sv('age',k)/at)])):[])}</div>`+
+    `<div class="cols"><div><h3>Players by how long they've played</h3><p class="sub">Each player once a week, by the weeks since their first game.</p>${tbl(['','Players','Share'],at?AGE.filter(([k])=>sv('age',k)).map(([k,l])=>tr([l,sv('age',k),pct(sv('age',k)/at)])):[])}</div>`+
     `<div><h3>Signed-in players, week by week</h3><p class="sub">From the games their accounts keep.</p>${tbl(['Week of','Played','Back next week'],swk)}</div></div>`;
+
+  pane('visitors');
 
   // 7. bringing others
   const sh=st.share||[],shN=k=>(sh.find(x=>x.v===k)||{}).n||0,shared=sh.reduce((q,x)=>q+x.n,0);
@@ -234,7 +310,7 @@ function render(N,P){
     tile('Games with other people',started?others/started:null,pct(started?others/started:null),0.2,'20% or more','')+
     plain('Links shared',fmt(shared),'from the game')+
     plain('Visitors through a shared link',fmt(viaLinks),shared?fmt(viaLinks/shared)+' for each link shared':'')+`</div>`+
-    `<div class="cols"><div><h3>Links shared</h3>${tbl(['','Times'],[['table','A game on several devices'],['duel','A duel'],['daily','A Daily result'],['rules','House rules'],['friend','Friend invite link'],['stol','Friends\' table link'],['invite','Friend asked into a live game'],['inv-game','Sent to a friend: a live game'],['inv-duel','Sent to a friend: a duel'],['inv-daily','Sent to a friend: a Daily result'],['inv-table','Sent to a friend: a Friends\' table']].map(([k,l])=>tr([l,shN(k)])))}</div>`+
+    `<div class="cols"><div><h3>Links shared</h3>${tbl(['','Times'],[['table','A game on several devices'],['duel','A duel'],['daily','A Daily result'],['rules','House rules'],['friend','Friend invite link'],['stol','Friends\' table link'],['invite','Friend asked into a live game'],['inv-game','Sent to a friend: a live game'],['inv-duel','Sent to a friend: a duel'],['inv-daily','Sent to a friend: a Daily result'],['inv-table','Sent to a friend: a Friends\' table']].filter(([k])=>shN(k)).sort((a,b)=>shN(b[0])-shN(a[0])).map(([k,l])=>tr([l,shN(k)])),'',TOP)}</div>`+
     simple('Seats in a game (computer players count)','players','Games',v=>v==='1'?'1 (alone: Daily, duel, practice)':v)+`</div>`;
   // games by post, counted by the server as they start and end
   const cs=k=>(st.corr||[]).find(x=>x.v===k)||{n:0,sum:0},cNew=cs('new'),cEnd=['done','stale','left'].map(cs),cAll=cEnd.reduce((q,x)=>q+x.n,0);
@@ -243,46 +319,38 @@ function render(N,P){
     plain('Games started',fmt(cNew.n),'')+plain('Players a game',cNew.n?fmt(cNew.sum/cNew.n):'–','on average, 2 to 4')+`</div>`+
     tbl(['How it ended','Games','Share','Average length'],cAll?[cRow('Played to the end',cEnd[0]),cRow('Closed after 7 days without a move',cEnd[1]),cRow('Players left',cEnd[2])]:[],'No game by post has ended yet.');
 
+  pane('friends');
+
   // 8. in the game
   const CH={ema:'Mala Ema',nono:'Nono Bepi',mira:'Teta Mira',joza:'Kum Ante',profesor:'Profesor'};
   const ST={first:'First game',jamb:'Jamb!',bonus:'Bonus',clean:'Clean sheet',daily:'The Daily',streak7:'Seven days',friends:'In company',student:'Student',puzzle:'Puzzler',prof:'Beat the Professor',ladder:'Top of the ladder',regular:'Regular',campaign:'Emma\'s exam',g10:'Ten games',g100:'A hundred',g250:'Part of the furniture',night:'Night owl',morning:'Morning coffee',jamb1:'Jamb from the first roll',jamb2:'Double Jamb',bonusall:'Bonus everywhere',k1000:'1000 in Classic','b-ema':'Beat Mala Ema','b-nono':'Beat Nono Bepi','b-mira':'Beat Teta Mira','b-joza':'Beat Kum Ante',prof5:'Professor beaten 5 times',duelwin:'Duel won',online:'Several devices',table:'Real dice',daily20:'Twenty Dailies',streak30:'30-day streak',dailyprof:'Ahead of the Professor on the Daily',puzzle4:'4 puzzles solved',campclean:'Story without a loss',corr:'Yamb by post',corr5:'5 wins by post'};
   const featName=v=>v==='puzzle'?'Opened the puzzle of the week':v==='puzzle-best'?'Puzzle: best move':v==='puzzle-off'?'Puzzle: another move':v==='guided'?'First game with the Professor':
     /^camp-ema\d$/.test(v)?'Emma\'s homework: played chapter '+v.slice(8):v==='camp-ema-end'?'Emma\'s homework: story finished':/^beat-/.test(v)?'First win against '+(CH[v.slice(5)]||v.slice(5)):/^st-/.test(v)?'Stamp: '+(ST[v.slice(3)]||v.slice(3)):v;
   const used=(k,l)=>{const a=st[k]||[];return tr([l,a.reduce((q,x)=>q+x.n,0),a.reduce((q,x)=>q+Number(x.sum),0)]);};
-  const otherEv=[['plus_view','Looked at Plus'],['plus_buy','Bought Plus'],['tip_buy','Gave a tip']].filter(([k])=>(evs[k+':-']||{}).n);
   h+=sec('choices','In the game','What players choose and use.')+`<div class="cols">`+
     simple('Rules chosen','rules','Games')+simple('Computer opponents','opp','Games',v=>CH[v]||v)+
     `<div><h3>Used in games</h3>${tbl(['','Games','Times'],[used('hint','Hints'),used('emo','Reactions')])}</div>`+
     simple('Café extras (v14)','feat','Times',featName)+
     simple('Taps on the home screen (v15.1)','tap','Times',v=>({daily:'Today\'s special: Daily Yamb',puzzle:'Today\'s special: Puzzle',stories:'Today\'s special: Stories',news:'What\'s new button'})[v]||v)+
-    (otherEv.length?`<div><h3>Plus (hidden)</h3>${tbl(['','Times'],otherEv.map(([k,l])=>tr([l,evs[k+':-'].n])))}</div>`:'')+`</div>`;
+    `</div>`;
+  pane('games');
 
-  h+=`<div id="fb"></div><div id="errs"></div>`;
   h+=`<h2 class="big" id="days">Day by day</h2>`+tbl(['Day','Visitors','Views','Players','New players','Started','Finished','In the app','Daily Yamb'],
-    rows.map(r=>tr([r.day,r.visitors,r.views,r.players,r.wk.new,r.started,r.finished,r.app,r.daily])),'No visits counted yet.');
-  out.innerHTML=h;
+    rows.map(r=>tr([r.day,r.visitors,r.views,r.players,r.wk.new,r.started,r.finished,r.app,r.daily])),'No visits counted yet.',14);
+  pane('days');
+  /* the test-phase note goes with the counts, not with what players wrote */
+  out.innerHTML=`<div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-tab="${k}">${l}</button>`).join('')}</div><div id="testnote">${top}</div>`+
+    TABS.map(([k])=>`<div class="pane" role="tabpanel" data-pane="${k}" hidden>${k==='inbox'?'<div id="fb"></div><div id="errs"></div>':panes[k]}</div>`).join('');
+  showTab(tab);badge();
 }
-/* what players wrote from the game's "Send feedback" page, newest first */
-async function feedback(){
-  let box=document.getElementById('fb');
-  if(!box){box=document.createElement('div');box.id='fb';out.prepend(box);}
-  box.innerHTML='<h2>Feedback</h2><p class="msg">Loading…</p>';
-  try{
-    const L=await C.rpc('feedback_list',{p_limit:200});
-    const KIND={bug:'Something\'s wrong',idea:'An idea',like:'I like it',other:'Other'};
-    const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toTimeString().slice(0,5);};
-    box.innerHTML=`<h2>Feedback (${L.length})</h2>`+(L.length?`<div class="wrap"><table class="fbt"><tr><th>When</th><th>From</th><th>Kind</th><th>Stars</th><th>Message</th><th>Version · device</th></tr>${L.map(x=>`<tr><td>${when(x.at)}</td><td>${x.signed?esc(x.name||'(no name)')+(x.tester?' · tester':''):'signed out'}</td><td>${KIND[x.kind]||x.kind}</td><td>${x.stars?'★'.repeat(x.stars):''}</td><td style="white-space:pre-wrap;min-width:16em">${esc(x.body)}</td><td>${esc([x.version,x.lang,x.device,x.screen].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table></div>`:'<p class="msg">Nothing yet.</p>');
-  }catch(e){box.innerHTML='<h2>Feedback</h2><p class="msg">Could not load: '+esc(String(e&&e.message||e))+'</p>';}
-}
-async function errors(){
-  let box=document.getElementById('errs');
-  if(!box){box=document.createElement('div');box.id='errs';const fb=document.getElementById('fb');if(fb)fb.after(box);else out.prepend(box);}
-  box.innerHTML='<h2>Errors on phones</h2><p class="msg">Loading…</p>';
-  try{
-    const L=await C.rpc('errors_list',{p_limit:100});
-    const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toTimeString().slice(0,5);};
-    box.innerHTML=`<h2>Errors on phones (${L.length})</h2><p class="msg">The same error from several phones is one line. "net" means a phone lost its line to the game's server; "bg" at the end means it was in the background then (another app, a locked screen), which is normal and mends itself. "relay still down" means a phone on screen could not get back for half a minute.</p>`+(L.length?`<div class="wrap"><table class="fbt"><tr><th>Last</th><th>Times · phones</th><th>Kind</th><th>What</th><th>Where</th><th>Version · device</th></tr>${L.map(x=>`<tr><td>${when(x.last)}</td><td>${x.n} · ${x.phones}</td><td>${esc(x.kind)}</td><td style="white-space:pre-wrap;min-width:14em">${esc(x.msg)}</td><td style="white-space:pre-wrap;font-size:12px;max-width:22em;word-break:break-all">${esc(x.src)}</td><td>${esc([x.ver,x.dev].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table></div>`:'<p class="msg">None so far.</p>');
-  }catch(e){box.innerHTML='<h2>Errors on phones</h2><p class="msg">Could not load: '+esc(String(e&&e.message||e))+(/PGRST202|Could not find/.test(String(e&&e.message||e))?' (run the latest server/schema.sql)':'')+'</p>';}
+/* what players wrote from the game's "Send feedback" page, and the errors, newest first */
+async function loadInbox(){
+  const one=async(k,id,title,fn,draw)=>{
+    const box=document.getElementById(id);if(box&&!inbox[k])box.innerHTML=`<h2>${title}</h2><p class="msg">Loading…</p>`;
+    try{inbox[k]=await C.rpc(fn[0],{p_limit:fn[1]});draw();}
+    catch(e){const b=document.getElementById(id);if(b)b.innerHTML=`<h2>${title}</h2><p class="msg">Could not load: ${esc(String(e&&e.message||e))}</p>`;}
+  };
+  await Promise.all([one('fb','fb','Feedback',['feedback_list',200],drawFeedback),one('errs','errs','Errors on phones',['errors_list',100],drawErrors)]);
 }
 async function load(){
   if(!C||!C.available()){msg('The account library did not load. Check the connection and reload.');return;}
@@ -290,7 +358,7 @@ async function load(){
   if(range==='launch'&&!launched()){msg(`The launch is on ${nice(LAUNCH)}. The count for the April review starts then; until then, look under Test phase.`);return;}
   msg('Loading…');
   const P=period();
-  try{const N=await C.rpc('numbers',{p_from:P.from,p_to:P.to});if(C.markMine)C.markMine();render(N,P);await feedback();errors();}
+  try{const N=await C.rpc('numbers',{p_from:P.from,p_to:P.to});if(C.markMine)C.markMine();render(N,P);await loadInbox();}
   catch(e){
     const m=String(e&&e.message||e);
     if(/YC_ADMIN/.test(m))msg('This page is only for the café\'s owner.');
