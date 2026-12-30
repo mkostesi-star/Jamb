@@ -4,7 +4,12 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.20';
+const VERSION='v15.21';
+/* What players see. VERSION is the internal number: it goes up with every release and phones, the lobby, feedback and
+   the error log use it. PUBLIC_VERSION is the number shown to people: v15.21 becomes 1.0 on 1 January 2027 (Zagreb
+   time), and later releases count up from there (1.1, 1.2...). The plan doc's Log says which is which. */
+const PUBLIC_VERSION='1.0',PUBLIC_FROM=Date.UTC(2026,11,31,23);
+const shownVersion=()=>Date.now()>=PUBLIC_FROM?PUBLIC_VERSION:VERSION;
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
 const PCOL_LITE=['#EDA9AE','#A9D3A4','#EAC870','#D2A9CD','#98C7C9','#EDA683'];
@@ -576,7 +581,7 @@ function say(i,ev,vars,fromNet){
 }
 function sayText(i,s,ms){
   if(!G||!isBot(i))return;
-  ui.bubble={i,text:s};clearTimeout(ui.bubbleT);
+  ui.bubble={i,text:s,at:Date.now()};clearTimeout(ui.bubbleT);
   ui.bubbleT=setTimeout(()=>{ui.bubble=null;if(screen==='game')renderBubble();},ms||4200);
   if(screen==='game')renderBubble();
 }
@@ -1781,6 +1786,9 @@ function lobbyRules(){
   G.rules=E.normRules(prefs.rules);G.players.forEach(p=>{p.sheet=E.newSheet(G.rules);});G.turn=freshTurn(G);saveGame(true);render();
 }
 function hasBots(){return !!(G&&G.players.some((p,i)=>isBot(i)));}
+/* The tray is drawn again at every step of a computer's turn. The bubble must not pop up again each time: its little
+   entrance carries on from where it was (a negative delay; long past, it simply stands there). */
+const bubbleAge=()=>`style="animation-delay:-${Math.max(0,Date.now()-ui.bubble.at)}ms"`;
 function bubbleHTML(){
   if(!G||!hasBots())return '';
   /* the computer player who is talking or playing; between turns the last one stays at the table */
@@ -1788,12 +1796,12 @@ function bubbleHTML(){
   if(botI<0)botI=ui.lastBot!=null&&isBot(ui.lastBot)?ui.lastBot:G.players.findIndex((p,i)=>isBot(i));
   ui.lastBot=botI;
   const ck=CHARS[G.players[botI].char]?G.players[botI].char:'profesor',c=CHARS[ck],b=ui.bubble&&ui.bubble.i===botI?ui.bubble.text:'';
-  return `<span class="cmini big" style="--ring:${c.ring}" aria-hidden="true">${avatar(ck)}</span>${b?`<span class="bubble" role="status">${esc(b)}</span>`:''}`;
+  return `<span class="cmini big" style="--ring:${c.ring}" aria-hidden="true">${avatar(ck)}</span>${b?`<span class="bubble" role="status" ${bubbleAge()}>${esc(b)}</span>`:''}`;
 }
 function bubbleTop(){
   const b=ui.bubble;if(!G||!b||!b.text||!isBot(b.i))return '';
   const ck=CHARS[G.players[b.i].char]?G.players[b.i].char:'profesor';
-  return `<span class="bubble" role="status" data-p="${b.i}"><span class="cmini bface" style="--ring:${CHARS[ck].ring}" aria-hidden="true">${avatar(ck)}</span>${esc(b.text)}</span>`;
+  return `<span class="bubble" role="status" data-p="${b.i}" ${bubbleAge()}><span class="cmini bface" style="--ring:${CHARS[ck].ring}" aria-hidden="true">${avatar(ck)}</span>${esc(b.text)}</span>`;
 }
 /* under the seat of the one speaking, kept on screen */
 function placeBubble(){
@@ -1803,7 +1811,7 @@ function placeBubble(){
   b.style.left=x+'px';b.style.setProperty('--tail',Math.max(14,Math.min(w-14,r.left+r.width/2-box.left-x))+'px');
 }
 function renderBubble(){
-  const el=$('bubbleRow');if(!el||!G)return;
+  const el=$('bubbleRow');if(!el||!G)return;el.said=ui.bubble;
   if(el.classList.contains('over')){el.innerHTML=bubbleTop();fitBubble();placeBubble();return;}
   el.innerHTML=bubbleHTML();fitBubble();
 }
@@ -1996,8 +2004,11 @@ function renderTray(){
   /* desktop: the computer player sits across the table, at the top of the tray panel */
   /* phones (13 Dec): the computer speaks from the top of the tray, so the bubble no longer covers the column names */
   const side=sideLayout()?(hasBots()?`<div class="bubbleRow fixed side" id="bubbleRow">${bubbleHTML()}</div>`:''):`<div class="bubbleRow over intray" id="bubbleRow">${bubbleTop()}</div>`;
-  const before=trayPlaces();
+  const before=trayPlaces(),oldRow=$('bubbleRow');
   $('tray').innerHTML=side+`<div class="trayIn${bare?' bare':''}${rr?' rr':''}${rr&&!acts?' noacts':''}${rail?' hasrail':''}">${clockOn?`<div class="clockline"><i id="clockbar" style="transform:scaleX(${clockFrac()})"></i></div>`:''}${bare?'':`<div class="status">${st}<span class="sright">${clockHTML}${emo}</span></div>`}${g.mode==='online'&&g.status==='waiting'?seatsHTML(g):`<div class="dice${g.rules.dice===6?' six':''}${ui.cup?' shaking':''}" id="dice">${dice}</div>`}${rail?`<div class="rrail${rail.split('rbtn').length>3?' r3':''}">${rail}</div>`:''}<p class="hint" aria-live="polite">${hint}</p><div class="acts">${acts}</div>${keysHTML(g)}</div>${tipHTML()}`;
+  /* the same words are still being said: keep the bubble that is already on screen, so its portrait can't blink either */
+  const row=$('bubbleRow');
+  if(row&&ui.bubble){if(oldRow&&oldRow.said===ui.bubble&&oldRow.className===row.className){const b=oldRow.querySelector('.bubble');if(b){b.style.animationDelay=`-${Date.now()-ui.bubble.at}ms`;row.replaceWith(oldRow);}}$('bubbleRow').said=ui.bubble;}
   landKeep();cupSync();
   if(!side.includes('fixed side')&&$('bubbleRow')&&$('bubbleRow').firstChild){fitBubble();placeBubble();}
   stabTray();
@@ -2089,9 +2100,9 @@ function applyZoom(){
   if(wrap){
     const tight=!side&&z==='fit'&&top+tb.offsetHeight+padY>window.innerHeight-trayH-4;   /* measured: the rows don't shrink exactly with --z */
     wrap.classList.toggle('tight',tight);
-    if(tight){
+    if(tight){   /* with others at the table, the tab on the mat's edge gets room below the Total row */
       const wt=wrap.getBoundingClientRect().top+window.scrollY;
-      wrap.style.setProperty('--sheet-h',Math.max(140,Math.floor(window.innerHeight-wt-trayH-6))+'px');
+      wrap.style.setProperty('--sheet-h',Math.max(140,Math.floor(window.innerHeight-wt-trayH-(G&&G.players.length>1?20:6)))+'px');
       if(window.scrollY)window.scrollTo(0,0);
     }else wrap.style.removeProperty('--sheet-h');
   }
@@ -2245,7 +2256,7 @@ function renderModal(){
         `<h3>${esc(t('sSoundG'))}</h3>`+sw('sound',t('sSound'))+sw('music',t('sMusic'),t('sMusicD'))+sw('ambience',t('sAmb'),t('sAmbD'))+
         `<h3>${esc(t('sPlayG'))}</h3>`+sw('haptics',t('sHap'))+sw('shake',t('sShake'),t('sShakeD'))+sw('hints',t('sHints'),t('sHintsD'))+sw('botFast',t('sBotFast'))+sw('ownSheet',t('sOwn'),t('sOwnD'))+sw('emotes',t('sEmotes'),t('sEmotesD'))+
         (isStandalone()?'':`<button type="button" class="btnInk" data-act="install">${esc(t('installT'))}</button>`)+
-        `<button type="button" class="btnInk" data-act="open" data-k="howto">${esc(t('howTo'))}</button><button type="button" class="btnInk" data-act="open" data-k="dojam">${esc(t('fbTitle'))}</button><p class="fine" style="margin-top:14px">Yamb Café ${VERSION}<br>${siteLinks()}</p>`;
+        `<button type="button" class="btnInk" data-act="open" data-k="howto">${esc(t('howTo'))}</button><button type="button" class="btnInk" data-act="open" data-k="dojam">${esc(t('fbTitle'))}</button><p class="fine" style="margin-top:14px">Yamb Café ${shownVersion()}<br>${siteLinks()}</p>`;
       break;
     case 'lang':
       h=head(t('language'))+`<div class="langlist">${I.list().map(l=>`<button type="button" data-act="setlang" data-v="${l.code}" aria-pressed="${l.code===prefs.lang}"><span>${esc(l.name)}</span><span>${esc(l.short)}</span></button>`).join('')}</div>`;
@@ -4942,5 +4953,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||ui.fresh)return;ui.fresh=true;if(screen==='home'&&!ui.modal)location.reload();});
 });
-window.__jamb={lobbyForTest:()=>({joined:lobby.joined,list:lobby.list.slice(),want:lobby.want,code:lobby.code}),mergeExtrasForTest:r=>mergeExtras(r),writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
+window.__jamb={lobbyForTest:()=>({joined:lobby.joined,list:lobby.list.slice(),want:lobby.want,code:lobby.code}),mergeExtrasForTest:r=>mergeExtras(r),writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),sayForTest:(i,s,ms)=>sayText(i,s,ms),shownVersion,closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
 })();

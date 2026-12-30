@@ -42,6 +42,20 @@ let bad=0;const ok=(c,m,seen)=>{if(c)console.log('  ok    '+m);else{bad++;consol
     const slow=Date.now()-t0;ok(labels.length===1&&labels[0]===first,'own sheet: it never leaves the screen during the computer\'s turn',labels);
     await o.click('.chip[data-p="1"]');ok((await G(o)).label!==first&&!!(await o.$('.peekbar')),'own sheet: a tapped name shows that sheet');
     await o.click('[data-act=peekoff]');ok((await G(o)).label===first&&!(await o.$('.peekbar')),'own sheet: and back');
+    // v15.21: the tab with Undo ends above the cups, and what the computer says pops up once and then stays
+    for(const [w,h] of [[320,568],[393,735],[430,850]]){
+      const q=await T.phone('tab'+w,{viewport:{width:w,height:h}});await start(q,{botFast:false});await q.waitForTimeout(700);await L.turn(q,1);
+      const m=await q.evaluate(()=>new Promise(res=>{
+        let pops=0,over=-99,gaps=0,seen=false,n=0;document.addEventListener('animationstart',e=>{if(e.animationName==='pop'&&e.target.classList.contains('bubble')&&e.elapsedTime<.2)pops++;},true);
+        window.__jamb.ui.bubble=null;const say=window.__jamb.sayForTest,t0=performance.now();say(1,'Still here, one long line',2600);
+        const h=setInterval(()=>{const j=window.__jamb,b=document.querySelector('#bubbleRow .bubble'),s=document.querySelector('.trayIn>.status'),kept=[...document.querySelectorAll('.drow.back .die')],t=performance.now()-t0;
+          if(t<2300&&t>350){n++;if(!b||+getComputedStyle(b).opacity<1)gaps++;}
+          if(s&&kept.length&&j.G.current===1){seen=true;over=Math.max(over,s.getBoundingClientRect().bottom-Math.min(...kept.map(k=>k.getBoundingClientRect().top)));}
+          if(j.G.current===0||t>15000){clearInterval(h);res({pops,over:Math.round(over),gaps,seen,n});}},15);}));
+      ok(m.pops<=1&&m.gaps===0&&m.n>20,w+' wide: the bubble pops up once and stays',m);
+      ok(!m.seen||m.over<=1,w+' wide: the tab does not cover the kept cups',m);
+      if(process.env.SHOTS)await q.screenshot({path:process.env.SHOTS+'/tab'+w+'.png'});
+    }
     // settings and the bonus
     await o.click('.gtop [data-k=settings]');await o.waitForSelector('[data-act=pref][data-k=botFast]');
     await o.click('[data-act=pref][data-k=botFast]');await o.click('[data-act=pref][data-k=ownSheet]');

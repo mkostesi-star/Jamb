@@ -1616,7 +1616,17 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   .v16 .trayIn>.status:has(.sright:empty){padding-right:12px}
   .v16 .trayIn>.status :is(.who,.st,.lnk,button){font-size:13px!important;line-height:1.3}
   .v16 .trayIn>.status .rpill{font-size:11px;padding:1px 7px}
-  .v16 .trayIn>.status{top:-22px;z-index:31}
+  /* v15.21: with a button in it (Undo, reactions, pause) the tab grew to 40px and hid the kept cups. It is always 28px
+     now and ends where the felt begins; its buttons keep a bigger invisible area for the finger */
+  .v16 .trayIn>.status{top:-27px;z-index:31;height:28px;padding-block:0}
+  .v16 .trayIn>.status :is(.lnk,.emobtn,.pzbtn){position:relative;min-height:0}
+  .v16 .trayIn>.status :is(.lnk,.emobtn,.pzbtn)::after{content:"";position:absolute;inset:-9px -5px}
+  .v16 .trayIn>.status :is(.emobtn,.pzbtn,.lnk.minus){width:24px;height:24px;min-width:24px;min-height:0}
+  .v16 .trayIn>.status .emobtn svg{width:15px;height:15px}.v16 .trayIn>.status .pzbtn svg{width:11px;height:11px}
+  .v16 .trayIn>.dice{padding-top:7px}
+  /* the reactions open centred over the tab, so they never run off the side of the screen */
+  .v16 .trayIn>.status .sright{position:static}
+  .v16 .trayIn>.status .emopop{right:auto;left:50%;translate:-50% 0}
   .v16 .tray:has(.trayIn>.status) .bubbleRow.over.intray{top:22px}
 }
 /* v15.11 phones: Roll is a round button with a dice-toss sign; the Roll row is gone, so the felt is shorter and the
@@ -1721,15 +1731,15 @@ body:has(.frfab:not([hidden])) .modal.page .panel{padding-bottom:calc(84px + env
   window.addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
-<script src="engine.js?v=1520"></script>
-<script src="ai.js?v=1520"></script>
-<script src="i18n.js?v=1520"></script>
-<script src="audio.js?v=1520"></script>
-<script src="music.js?v=1520"></script>
-<script src="fx.js?v=1520"></script>
-<script src="scan.js?v=1520"></script>
-<script src="vendor/supabase.js?v=1520" async onload="window.JambCloud&&JambCloud.boot()"></script>
-<script src="cloud.js?v=1520"></script>
-<script src="app.js?v=1520"></script>
+<script src="engine.js?v=1521"></script>
+<script src="ai.js?v=1521"></script>
+<script src="i18n.js?v=1521"></script>
+<script src="audio.js?v=1521"></script>
+<script src="music.js?v=1521"></script>
+<script src="fx.js?v=1521"></script>
+<script src="scan.js?v=1521"></script>
+<script src="vendor/supabase.js?v=1521" async onload="window.JambCloud&&JambCloud.boot()"></script>
+<script src="cloud.js?v=1521"></script>
+<script src="app.js?v=1521"></script>
 </body>
 </html>
