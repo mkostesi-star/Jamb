@@ -65,6 +65,27 @@ let bad=0;const ok=(c,m,seen)=>{if(c)console.log('  ok    '+m);else{bad++;consol
     if(!await r.$('[data-act=step][data-k=bonusAt]'))await r.click('[data-act=rulesown]');
     for(let k=0;k<3;k++)await r.click('[data-act=step][data-k=bonusAt][data-d="1"]');
     await r.click('[data-act=saverules]');await r.waitForTimeout(400);ok(await r.evaluate(()=>window.__jamb.prefs.rules.bonusAt===63),'the bonus can start at 63');
+    // the weekly maintenance strip: Sunday 6:00 to 6:30 in Zagreb, announced from 5:30, in winter and summer time
+    const mt=await r.evaluate(()=>['2027-01-02T17:00Z','2027-01-03T04:29Z','2027-01-03T04:30Z','2027-01-03T04:59Z','2027-01-03T05:00Z','2027-01-03T05:29Z','2027-01-03T05:30Z','2027-03-28T04:00Z','2027-03-28T04:30Z','2027-07-04T03:29Z','2027-07-04T03:59Z','2027-07-04T04:10Z','2027-10-31T05:10Z','2027-01-06T05:10Z'].map(s=>{const w=window.__jamb.maintForTest(Date.parse(s));return w?w.on?'on':'soon':'-';}).join(' '));
+    ok(mt==='- - soon soon on on - on - - soon on on -','the maintenance strip shows on Sundays from 5:30 to 6:30',mt);
+    // v15.22: lower rows a house plays without: in the rules, on the sheet, for the computer and in the result
+    await r.click('.panel [data-act=editrules]').catch(()=>{});await r.waitForSelector('.presets');
+    if(!await r.$('[data-act=togrow]'))await r.click('[data-act=rulesown]');
+    for(const k of ['kenta','triling','ful','poker','jamb'])await r.click('[data-act=togrow][data-v='+k+']');
+    ok(await r.evaluate(()=>window.__jamb.ui.draft.off.join()==='kenta,triling,ful,poker'),'one lower row always stays',await r.evaluate(()=>window.__jamb.ui.draft.off));
+    for(const k of ['kenta','ful','poker'])await r.click('[data-act=togrow][data-v='+k+']');
+    if(process.env.SHOTS){await r.waitForTimeout(3500);await r.$eval('.rowgrid',e=>e.scrollIntoView({block:'center'}));await r.waitForTimeout(200);await r.screenshot({path:process.env.SHOTS+'/rows-rules.png'});}
+    await r.click('[data-act=saverules]');await r.waitForTimeout(400);
+    ok(/without: /.test(await r.$eval('#panel',e=>e.innerText)),'the rules line says what is left out');
+    await r.evaluate(()=>{window.__jamb.prefs.botFast=true;});await r.click('.panel [data-act=startcpu]');await r.waitForFunction(()=>window.__jamb.G&&window.__jamb.G.mode==='cpu');
+    const rs=await r.evaluate(()=>{const g=window.__jamb.G;return{keys:g.players.map(p=>Object.values(p.sheet).every(c=>!('triling' in c)&&Object.keys(c).length===12)),html:document.querySelector('#game .paper').innerText,trs:document.querySelectorAll('#game .paper tbody tr').length};});
+    ok(rs.keys.every(x=>x)&&!/NaN|undefined/.test(rs.html)&&rs.trs===16,'the row is not on the sheet',rs);
+    await L.turn(r,1);await myRoll0(r);
+    if(process.env.SHOTS)await r.screenshot({path:process.env.SHOTS+'/rows-sheet.png'});
+    // all but the last box filled, then the last turns of both and the result
+    await r.evaluate(()=>{const j=window.__jamb,g=j.G;g.players.forEach(p=>{const cs=Object.keys(p.sheet);cs.forEach(c=>Object.keys(p.sheet[c]).forEach(k=>{if(p.sheet[c][k]===null)p.sheet[c][k]=k==='max'?25:5;}));p.sheet.free['1']=null;});});
+    await L.turn(r,1);await r.waitForFunction(()=>window.__jamb.G.over,null,{timeout:20000});await r.waitForTimeout(1200);
+    ok(!/NaN|undefined/.test(await r.evaluate(()=>document.body.innerText)),'the game ends after twelve boxes a column, with a proper result');
     ok(T.errs.length===0,'no errors on the pages',T.errs);
   }catch(e){bad++;console.log('  FAIL  '+(e.stack||e));}
   await T.close();await browser.close();srv.close();console.log(bad?bad+' failed':'all passed');process.exit(bad?1:0);

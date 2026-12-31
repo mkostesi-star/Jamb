@@ -489,6 +489,17 @@ test('lobby: add, swap and remove computers; a guest sees them',async T=>{
   s=await agree(pages);assert(/^Ivan,cpu:\w+,Ana$/.test(s.who),'after remove: '+s.who);
   assert((await pages[1].$$('[data-act=onaddbot]')).length===0,'guest can add computers');
 });
+test('house rules without two lower rows reach the other phone, and the game ends after eleven boxes a column',async T=>{
+  const h=await T.phone('Ivan'),g=await T.phone('Ana');
+  await h.evaluate(()=>{const j=window.__jamb;j.prefs.rulesF=Object.assign({},j.prefs.rulesF,{cols:['free'],off:['triling','poker']});});
+  const code=await L.host(h,'Ivan',{});await L.join(g,code,'Ana');
+  await h.waitForFunction(()=>window.__jamb.G.players.length===2,null,{timeout:20000});
+  await h.evaluate(()=>window.__jamb.G.players.forEach(p=>{for(const r of Object.keys(p.sheet.free))p.sheet.free[r]=r==='jamb'||r==='6'?null:0;}));
+  await h.click('.bigbtn[data-act=startonline]');
+  for(const p of [h,g])await p.waitForFunction(()=>window.__jamb.G.status==='playing',null,{timeout:15000});
+  assert(await g.evaluate(()=>{const G=window.__jamb.G;return G.rules.off.join()==='triling,poker'&&G.players.every(p=>Object.keys(p.sheet.free).length===11);}),'the rows are still on the other phone');
+  await playUntil([h,g],s=>s.over);const s=await agree([h,g]);assert(s.over&&s.filled==='11/11','over '+s.over+' filled '+s.filled);
+});
 
 (async()=>{
   const only=process.argv.slice(2);

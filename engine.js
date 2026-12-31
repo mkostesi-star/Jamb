@@ -19,7 +19,7 @@ const COLS={
 };
 const COL_ORDER=['down','up','free','mid','tomid','ann','hand'];
 
-const DEFAULT_RULES={cols:['down','up','free','ann'],dice:5,kenta:'roll',k1:66,k2:56,k3:46,ks:45,kb:50,tri:10,ful:30,poker:40,jamb:50,bonusAt:60,bonus:30,mid:'ones'};
+const DEFAULT_RULES={cols:['down','up','free','ann'],dice:5,kenta:'roll',k1:66,k2:56,k3:46,ks:45,kb:50,tri:10,ful:30,poker:40,jamb:50,bonusAt:60,bonus:30,mid:'ones',off:[]};   /* off: lower rows the house plays without */
 const PRESETS={
   classic:{},
   quick:{cols:['free']},
@@ -43,6 +43,7 @@ function normRules(r){
   o.tri=num(r.tri,d.tri,0,200);o.ful=num(r.ful,d.ful,0,200);o.poker=num(r.poker,d.poker,0,200);o.jamb=num(r.jamb,d.jamb,0,300);
   o.bonusAt=num(r.bonusAt,d.bonusAt,0,150);o.bonus=num(r.bonus,d.bonus,0,200);
   o.mid=r.mid==='plain'?'plain':'ones';
+  o.off=Array.isArray(r.off)?LOWER.filter(x=>r.off.includes(x)).slice(0,LOWER.length-1):[];   /* one lower row always stays */
   return o;
 }
 function presetRules(name){return normRules(Object.assign({},DEFAULT_RULES,PRESETS[name]||{}));}
@@ -89,23 +90,26 @@ function scoreC(rules,ri,c,roll){
 }
 function score(rules,row,dice,roll){return scoreC(rules,ROWS.indexOf(row),counts(dice),roll);}
 
-function newSheet(rules){const o={};for(const c of rules.cols){o[c]={};for(const r of ROWS)o[c][r]=null;}return o;}
+/* the rows in play. A row the house leaves out is missing from the sheet: null is an open box, undefined is no box. */
+const isOff=(rules,r)=>!!(rules.off&&rules.off.includes(r));
+const rowsOf=rules=>ROWS.filter(r=>!isOff(rules,r));
+function newSheet(rules){const o={},rows=rowsOf(rules);for(const c of rules.cols){o[c]={};for(const r of rows)o[c][r]=null;}return o;}
 function colTotals(rules,col){
   let up=0,upAny=false,low=0,lowAny=false;
-  for(const r of UPPER)if(col[r]!==null){up+=col[r];upAny=true;}
-  for(const r of LOWER)if(col[r]!==null){low+=col[r];lowAny=true;}
+  for(const r of UPPER)if(col[r]!=null){up+=col[r];upAny=true;}
+  for(const r of LOWER)if(col[r]!=null){low+=col[r];lowAny=true;}
   const bonus=up>=rules.bonusAt?rules.bonus:0;
   let mid=null;
   if(col.max!==null&&col.min!==null){
     if(rules.mid==='plain')mid=col.max-col.min;
     else if(col['1']!==null)mid=(col.max-col.min)*col['1'];
   }
-  const any=ROWS.some(r=>col[r]!==null);
+  const any=ROWS.some(r=>col[r]!=null);
   return{up,upAny,bonus,mid,low,lowAny,any,total:up+bonus+(mid||0)+low};
 }
 function total(rules,sheet){let t=0;for(const c of rules.cols)t+=colTotals(rules,sheet[c]).total;return t;}
-function filled(rules,sheet){let n=0;for(const c of rules.cols)for(const r of ROWS)if(sheet[c][r]!==null)n++;return n;}
-const boxes=rules=>rules.cols.length*ROWS.length;
+function filled(rules,sheet){let n=0;for(const c of rules.cols)for(const r of ROWS)if(sheet[c][r]!=null)n++;return n;}
+const boxes=rules=>rules.cols.length*rowsOf(rules).length;
 function full(rules,sheet){return filled(rules,sheet)>=boxes(rules);}
 
 function nextBoxes(cid,col){
@@ -193,7 +197,7 @@ function localDay(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMont
 function dailyNumber(day){const [y,m,dd]=day.split('-').map(Number);return Math.round((Date.UTC(y,m-1,dd)-EPOCH)/864e5)+1;}
 
 const API={ROWS,UPPER,LOWER,COLS,COL_ORDER,DEFAULT_RULES,PRESETS,DAILY_RULES,normRules,presetRules,sameRules,encodeRules,decodeRules,encodeObj,decodeObj,
-  counts,scoreC,score,newSheet,colTotals,total,filled,boxes,full,nextBoxes,canWrite,legalList,hasLater,canRollAgain,canAnnounce,freshTurn,
+  counts,scoreC,score,rowsOf,newSheet,colTotals,total,filled,boxes,full,nextBoxes,canWrite,legalList,hasLater,canRollAgain,canAnnounce,freshTurn,
   hashStr,streamAt,rollDice,cryptoDie,replayMoves,localDay,dailyNumber};
 root.JambEngine=API;
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
