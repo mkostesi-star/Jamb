@@ -4,11 +4,11 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.22';
+const VERSION='v15.23';
 /* What players see. VERSION is the internal number: it goes up with every release and phones, the lobby, feedback and
    the error log use it. PUBLIC_VERSION is the number shown to people: v15.21 becomes 1.0 on 1 January 2027 (Zagreb
    time), and later releases count up from there (1.1, 1.2...). The plan doc's Log says which is which. */
-const PUBLIC_VERSION='1.1',PUBLIC_FROM=Date.UTC(2026,11,31,23);
+const PUBLIC_VERSION='1.2',PUBLIC_FROM=Date.UTC(2026,11,31,23);
 const shownVersion=()=>Date.now()>=PUBLIC_FROM?PUBLIC_VERSION:VERSION;
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
@@ -18,7 +18,10 @@ const LOOK16=true;try{localStorage.removeItem('jamb-look');}catch(e){}
 document.documentElement.classList.toggle('v16',LOOK16);
 const tk=k=>LOOK16?k+'P':k;   /* the tips that talk about the old yellow boxes */
 const CHAR_ORDER=['ema','nono','mira','joza','profesor'];
-const CHARS={ema:{ring:'#5E8A5A'},nono:{ring:'#4A6E86'},mira:{ring:'#A8505A'},joza:{ring:'#A5532E'},profesor:{ring:'#4A3A2E'}};
+/* the people from Café Gigant (story The Offer): opponents in ordinary games once that story is finished */
+const GIGANT=['leo','nika','boris','vesna','viktor'],ALL_CHARS=CHAR_ORDER.concat(GIGANT);
+const CHARS={ema:{ring:'#5E8A5A'},nono:{ring:'#4A6E86'},mira:{ring:'#A8505A'},joza:{ring:'#A5532E'},profesor:{ring:'#4A3A2E'},
+  leo:{ring:'#8A62B8'},nika:{ring:'#A8548C'},boris:{ring:'#8C7748'},vesna:{ring:'#34507E'},viktor:{ring:'#3B3442'}};
 /* Character names and initials follow the interface language. */
 /* A character's painted portrait inside its coloured ring; the initials show if the picture can't load. */
 const avatar=k=>`<span class="mono">${esc(CHARS[k].mono)}</span><img class="face" src="art/cast/${k}.webp" alt="" decoding="async" onerror="this.remove()">`;
@@ -77,7 +80,7 @@ const colName=c=>t('col.'+c);
 function savePrefs(){if(rulesSlot)prefs[rulesSlot]=E.normRules(prefs.rules);store.set(PKEY,JSON.stringify(prefs));}
 function saveStats(){store.set(SKEY,JSON.stringify(stats));}
 /* 13 Dec: the music comes in with the first game (the menus stay light on a first visit); after that it stays */
-function applyAudio(){if(screen==='game')ui.musicOn=true;A.set({sound:prefs.sound,ambience:prefs.ambience&&screen==='game',haptics:prefs.haptics,music:prefs.music!==false&&(screen==='game'||!!ui.musicOn),musicLevel:screen==='game'?0.085:0.17,musicMood:screen==='game'&&G&&(G.mode==='daily'||G.mode==='dailyp')?'daily':'main'});}
+function applyAudio(){if(screen==='game')ui.musicOn=true;A.set({sound:prefs.sound,ambience:prefs.ambience&&screen==='game',haptics:prefs.haptics,music:prefs.music!==false&&(screen==='game'||!!ui.musicOn),musicLevel:screen==='game'?0.085:0.17,musicMood:screen==='game'&&G&&(G.mode==='daily'||G.mode==='dailyp')?'daily':screen==='game'&&G&&G.camp&&CAMPS[G.camp.id]?'story-'+G.camp.id:'main'});}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')A.sleep();else applyAudio();});
 
 /* ---------- games ---------- */
@@ -642,7 +645,7 @@ function finishGame(){
   const g=G,gid=G.id;
   setTimeout(()=>{if(G===g&&G.id===gid&&G.over&&screen==='game')openModal('result');},1300);
   /* on the bill: a finished story chapter, then a stamp thumped on */
-  if(g.campRes&&g.campRes.adv)setTimeout(()=>{if(ui.modal&&ui.modal.kind==='result')A.chapter();},1700);
+  if(g.campRes&&g.campRes.adv)setTimeout(()=>{if(ui.modal&&ui.modal.kind==='result')A.chapter(g.camp&&g.camp.id);},1700);
   if((g.newStamps||[]).length)setTimeout(()=>{if(ui.modal&&ui.modal.kind==='result')A.stamp();},g.campRes&&g.campRes.adv?2700:1900);
   startReview(g);
 }
@@ -1204,7 +1207,7 @@ const STAMP_GROUPS=[
   ['cpu',['b-ema','b-nono','b-mira','b-joza','prof','prof5']],
   ['friends',['friends','duelwin','online','table','corr','corr5']],
   ['daily',['daily','streak7','daily20','streak30','dailyprof']],
-  ['stories',['student','puzzle','puzzle4','campaign','campclean']]];
+  ['stories',['student','puzzle','puzzle4','campaign','gigant','gigant5','campclean']]];
 const STAMPS=STAMP_GROUPS.flatMap(g=>g[1]);
 /* the "here from the start" stamp, for a game finished in January 2027. It is on the card during that month, and
    afterwards only for those who earned it. */
@@ -1217,7 +1220,7 @@ const STAMP_MARK={opening:'❀',first:'1',g10:'10',regular:'50',g100:'100',g250:
   jamb:'J',jamb1:'J¹',jamb2:'JJ',bonus:'+30',bonusall:'+30⁴',clean:'0̸',k1000:'1000',
   prof:'Pr',prof5:'Pr⁵',friends:'2+',duelwin:'⚔',online:'⇄',table:'⚂',corr:'✉',corr5:'✉⁵',
   daily:'D',streak7:'7',daily20:'20',streak30:'30',dailyprof:'D>Pr',
-  student:'P',puzzle:'?',puzzle4:'4?',campaign:'A',campclean:'A✓'};
+  student:'P',puzzle:'?',puzzle4:'4?',campaign:'A',gigant:'G',gigant5:'G5',campclean:'A✓'};
 const stampChar=id=>id.startsWith('b-')&&CHARS[id.slice(2)]?id.slice(2):null;
 const stampOf=id=>!!(stats.stamps&&stats.stamps[id]);
 function giveStamp(id,g,day,quiet){
@@ -1248,6 +1251,7 @@ function backfillStamps(){
   const bt=stats.beat||{};
   for(const k of ['ema','nono','mira','joza'])if(bt[k])giveStamp('b-'+k,0,bt[k],1);
   if(bt.profesor)giveStamp('prof',0,bt.profesor,1);
+  if(GIGANT.every(k=>bt[k]))giveStamp('gigant5',0,GIGANT.map(k=>bt[k]).sort().pop(),1);
   if(bt.profesor&&!(stats.profW>=1))stats.profW=1;
   if(Math.max(dl.maxStreak||0,dl.streak||0)>=30)giveStamp('streak30',0,0,1);
   if(Math.max(dl.maxStreak||0,dl.streak||0)>=7)giveStamp('streak7',0,0,1);
@@ -1300,7 +1304,8 @@ function stampsAfter(g,me){
     g.players.forEach(p=>{
       if(p.kind!=='cpu'||!CHARS[p.char]||my<=E.total(rules,p.sheet))return;
       if(p.char==='profesor')stats.profW=(stats.profW||0)+1;
-      if(stats.beat[p.char])return;
+      /* the five from Café Gigant count as beaten in ordinary games only, after their story */
+      if(stats.beat[p.char]||(g.camp&&GIGANT.includes(p.char)))return;
       stats.beat[p.char]=E.localDay();
       if(C)C.stats([['feat','beat-'+p.char,1]]);
     });
@@ -1308,23 +1313,38 @@ function stampsAfter(g,me){
     if(stats.beat.profesor)giveStamp('prof',g);
     if((stats.profW||0)>=5)giveStamp('prof5',g);
     campAfter(g,my);
-    const cp=stats.camp&&stats.camp.ema;
-    if(cp&&cp.done)giveStamp('campaign',g);
-    if(g.campRes&&g.campRes.end&&cp&&!cp.lost)giveStamp('campclean',g);
+    if(campDone('ema'))giveStamp('campaign',g);
+    if(campDone('gigant'))giveStamp('gigant',g);
+    if(GIGANT.every(k=>stats.beat[k]))giveStamp('gigant5',g);
+    if(g.campRes&&g.campRes.end&&!campState(g.camp.id).lost)giveStamp('campclean',g);
   }
 }
-/* Stories (v14): a light story told in five games, one chapter at a time, each against one of the five at the café, with
+/* Stories (v14): a light story told in five games, one chapter at a time, each against one of five people, with
    its own rules and the wins it takes. The first story is Ema's homework, ending with the Professor's exam. Later stories
    can bring new people at the same five levels. Progress lives with the player's stats: stats.camp[id]={ch,w,done}. */
-const CAMPS={ema:{title:'cpTitle',theme:'notebook',cover:'art/book-ema.webp',ch:[
+/* k: where the story's own words are in i18n.js (kTitle, kIntro, k1t, k1 ... kEnd). A story opens when the one before it is
+   finished (v15.23). */
+const CAMPS={ema:{k:'cp',title:'cpTitle',theme:'notebook',cover:'art/book-ema.webp',ch:[
   {who:'ema',wins:1,rules:{cols:['free']}},
   {who:'nono',wins:2,rules:{cols:['down','free']}},
   {who:'mira',wins:2,rules:{cols:['free']}},
   {who:'joza',wins:1,rules:{cols:['free','ann']}},
-  {who:'profesor',wins:1,rules:{}}]}};
+  {who:'profesor',wins:1,rules:{}}]},
+gigant:{k:'of',title:'ofTitle',theme:'contract',cover:'art/book-gigant.webp',ch:[
+  {who:'leo',wins:1,rules:{cols:['free']}},
+  {who:'nika',wins:1,rules:{cols:['up','free']}},
+  {who:'boris',wins:2,rules:{cols:['down','up']}},
+  {who:'vesna',wins:2,rules:{cols:['free','ann']}},
+  {who:'viktor',wins:2,rules:{}}]}};
+const campDone=id=>!!(stats.camp&&stats.camp[id]&&stats.camp[id].done);
+/* the story that has to be finished first, or null when this one is open */
+function campBefore(id){const ids=Object.keys(CAMPS),i=ids.indexOf(id);return i>0&&!campDone(ids[i-1])&&!campDone(id)?ids[i-1]:null;}
+const campT=(id,s,v)=>t(CAMPS[id].k+s,v);
+/* the story to show on the menu: the one being played, or the next one waiting */
+const campNow=()=>Object.keys(CAMPS).find(id=>!campDone(id))||Object.keys(CAMPS).pop();
 function campState(id){stats.camp=stats.camp||{};return stats.camp[id]||(stats.camp[id]={ch:0,w:0,done:null});}
 function startCamp(id,ci){
-  const c=CAMPS[id],st=campState(id);if(!c)return;
+  const c=CAMPS[id];if(!c||campBefore(id))return;const st=campState(id);
   ci=Math.min(ci==null?st.ch:ci,st.done?c.ch.length-1:st.ch);
   const ch=c.ch[ci];
   const g=makeGame('cpu',ch.rules,[{name:myName()||null,kind:'human'},{kind:'cpu',char:ch.who}],{camp:{id,ch:ci},slot:'camp'});
@@ -1349,52 +1369,50 @@ function campAfter(g,my){
    with the face of the one waiting in the next chapter */
 const PZPIC=`<svg class="pzpic" viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="0" width="56" height="44" rx="1" fill="#EEEADF"/><rect x="2" y="0" width="56" height="3" fill="#B76859"/><g fill="#F7F4EC" stroke="rgba(43,54,70,.28)" stroke-width="1">${[0,1,2,3].map(r=>[0,1,2].map(c=>`<rect x="${4+c*18}" y="${3+r*10}" width="16" height="8" rx="1.5"/>`).join('')).join('')}</g><g fill="#173A4A" font-size="8" font-family="Caveat,cursive" font-weight="700" text-anchor="middle"><text x="12" y="9.6">3</text><text x="30" y="9.6">8</text><text x="12" y="19.6">12</text><text x="48" y="19.6">5</text><text x="30" y="29.6">24</text></g><rect x="40" y="23" width="16" height="8" rx="1.5" fill="#F7F4EC" stroke="#B76859" stroke-width="1.6" stroke-dasharray="2 1.5"/><text x="48" y="29.8" fill="#B76859" font-size="9" font-weight="700" font-family="Caveat,cursive" text-anchor="middle">?</text></svg>`;
 function storyPic(){
-  const c=CAMPS.ema,st=campState('ema'),who=c.ch[Math.min(st.ch,c.ch.length-1)].who;
-  return `<span class="book" aria-hidden="true"><span class="cmini" style="--ring:${CHARS[who].ring}">${avatar(who)}</span></span>`;
+  const id=campNow(),c=CAMPS[id],st=campState(id),who=c.ch[Math.min(st.ch,c.ch.length-1)].who;
+  return `<span class="book" aria-hidden="true" style="background-image:url(${c.cover})"><span class="cmini" style="--ring:${CHARS[who].ring}">${avatar(who)}</span></span>`;
 }
 /* the story shelf: each story is a book on the shelf; the next one waits face down until it comes */
 function storiesHTML(){
-  let h=head(t('storyT'))+`<p class="cpintro">${esc(t('storyIntro'))}</p><div class="shelf">`;
+  let h=head(t('storyT'))+`<p class="cpintro">${esc(t('storyIntro'))}</p>`,books=[];
   for(const id in CAMPS){
+    const before=campBefore(id);
+    if(before){books.push(`<div class="cover soon next" aria-disabled="true"><span class="ctitle">${esc(t(CAMPS[id].title))}</span><span class="ribbon">${esc(t('storyAfter',{title:t(CAMPS[before].title)}))}</span></div>`);continue;}
     const c=CAMPS[id],st=campState(id),n=st.done?c.ch.length:st.ch;
-    h+=`<button type="button" class="cover" data-act="open" data-k="camp" data-id="${id}" style="--cv:url(${c.cover})"><span class="ctitle">${esc(t(c.title))}</span>
+    books.push(`<button type="button" class="cover" data-act="open" data-k="camp" data-id="${id}" style="--cv:url(${c.cover})"><span class="ctitle">${esc(t(c.title))}</span>
       <span class="faces">${c.ch.map((x,i)=>`<span class="cmini${i<n?' on':''}" style="--ring:${CHARS[x.who].ring}">${avatar(x.who)}</span>`).join('')}</span>
       <span class="ribbon">${esc(st.done?t('tStDone'):(!st.ch&&!st.w)?t('tStNew'):t('tStCh',{n:st.ch+1}))}</span>
-      <span class="pages">${c.ch.map((x,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></button>`;
+      <span class="pages">${c.ch.map((x,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></button>`);
   }
-  h+=`<div class="cover soon" aria-disabled="true"><span class="ctitle">${esc(t('storySoon'))}</span><span class="faces">${'<span class="cmini q">?</span>'.repeat(5)}</span><span class="ribbon">${esc(t('storySoonD'))}</span></div></div>`;
+  books.push(`<div class="cover soon" aria-disabled="true"><span class="ctitle">${esc(t('storySoon'))}</span><span class="faces">${'<span class="cmini q">?</span>'.repeat(5)}</span><span class="ribbon">${esc(t('storySoonD'))}</span></div>`);
+  /* two books on a shelf */
+  for(let i=0;i<books.length;i+=2)h+=`<div class="shelf">${books.slice(i,i+2).join('')}</div>`;
   return h;
-}
-function campLine(id){
-  const c=CAMPS[id],st=campState(id);
-  if(st.done)return t('cpDoneLine');
-  if(!st.ch&&!st.w)return t('cpLine');
-  return t('cpProg',{n:st.ch+1,title:t('cp'+(st.ch+1)+'t')});
 }
 function campPageHTML(id){
   const c=CAMPS[id],st=campState(id);
-  let h=head(t(c.title))+`<div class="story ${c.theme||''}"><p class="cpintro">${esc(t('cpIntro'))}</p><ol class="chapters">`;
+  let h=head(t(c.title))+`<div class="story ${c.theme||''}"><p class="cpintro">${esc(campT(id,'Intro'))}</p><ol class="chapters">`;
   c.ch.forEach((ch,i)=>{
     const done=!!st.done||i<st.ch,now=!st.done&&i===st.ch,cls=done?'done':now?'now':'later';
     h+=`<li class="chap ${cls}"><span class="cmini" style="--ring:${CHARS[ch.who].ring}" aria-hidden="true">${avatar(ch.who)}</span><div class="ctext">
-      <span class="cnum">${esc(t('cpChapter',{n:i+1}))}${done?` · ${esc(t('cpDone'))} ✓`:''}</span><b>${esc(t('cp'+(i+1)+'t'))}</b>
-      ${done||now?`<p>${esc(t('cp'+(i+1)))}</p><p class="fine">${esc(t('cpGoal',{n:ch.wins}))} · ${esc(rulesBrief(ch.rules))}${now&&ch.wins>1?` · ${esc(t('cpWins',{a:st.w,b:ch.wins}))}`:''}</p>`:`<p class="fine">${esc(t('cpLocked'))}</p>`}
+      <span class="cnum">${esc(t('cpChapter',{n:i+1}))}${done?` · ${esc(t('cpDone'))} ✓`:''}</span><b>${esc(campT(id,(i+1)+'t'))}</b>
+      ${done||now?`<p>${esc(campT(id,i+1))}</p><p class="fine">${esc(t('cpGoal',{n:ch.wins}))} · ${esc(rulesBrief(ch.rules))}${now&&ch.wins>1?` · ${esc(t('cpWins',{a:st.w,b:ch.wins}))}`:''}</p>`:`<p class="fine">${esc(t('cpLocked'))}</p>`}
       ${now?`<button type="button" class="btnRed" data-act="campplay" data-id="${id}" data-ch="${i}">${esc(t('cpPlay'))}</button>`:done?`<button type="button" class="btnInk" data-act="campplay" data-id="${id}" data-ch="${i}">${esc(t('playAgain'))}</button>`:''}</div></li>`;
   });
   h+='</ol>';
-  if(st.done)h+=`<div class="slip cpend"><h3>${esc(t('cpEndT'))}</h3><p>${esc(t('cpEnd'))}</p></div>`;
+  if(st.done)h+=`<div class="slip cpend"><h3>${esc(t('cpEndT'))}</h3><p>${esc(campT(id,'End'))}</p></div>`;
   return h+'</div>';
 }
 function campSlip(g){
   const k=g.camp,r=g.campRes;if(!k||!r)return '';
   const c=CAMPS[k.id],st=campState(k.id),ch=c.ch[k.ch];
   let p;
-  if(r.end)p=`<b>${esc(t('cpAdv'))}</b></p><p>${esc(t('cpEnd'))}`;
-  else if(r.adv)p=`<b>${esc(t('cpAdv'))}</b></p><p>${esc(t('cpChapter',{n:st.ch+1}))}: ${esc(t('cp'+(st.ch+1)+'t'))}`;
+  if(r.end)p=`<b>${esc(t('cpAdv'))}</b></p><p>${esc(campT(k.id,'End'))}`;
+  else if(r.adv)p=`<b>${esc(t('cpAdv'))}</b></p><p>${esc(t('cpChapter',{n:st.ch+1}))}: ${esc(campT(k.id,(st.ch+1)+'t'))}`;
   else if(r.won&&!st.done&&k.ch===st.ch)p=esc(t('cpOneMore'));
   else if(!r.won)p=esc(t('cpAgain',{name:CHARS[ch.who].name}));
   else p=esc(t('cpWins',{a:ch.wins,b:ch.wins}));
-  return `<div class="slip camp"><span class="cnum">${esc(t(c.title))} · ${esc(t('cpChapter',{n:k.ch+1}))}</span><p>${p}</p><button type="button" class="btnRed" data-act="open" data-k="camp">${esc(t('cpNext'))}</button></div>`;
+  return `<div class="slip camp"><span class="cnum">${esc(t(c.title))} · ${esc(t('cpChapter',{n:k.ch+1}))}</span><p>${p}</p><button type="button" class="btnRed" data-act="open" ${r.end?`data-k="stories">${esc(t('storyT'))}`:`data-k="camp" data-id="${k.id}">${esc(t('cpNext'))}`}</button></div>`;
 }
 function stampsSlip(g){
   const n=g.newStamps||[];if(!n.length)return '';
@@ -1569,7 +1587,7 @@ const fmt1=n=>(Math.round(n*10)/10).toLocaleString(I.locale(prefs.lang),{maximum
 /* "What's new": a small button in the corner of the menu that opens the list (strings newPill, newT, newD). Shown to
    players who were here before NEWS_ID, until NEWS_UNTIL; the dot stays until they open it. For the next update change
    NEWS_ID and NEWS_UNTIL here and the newD lines in i18n.js. */
-const NEWS_ID='v15.0',NEWS_UNTIL='2027-01-24';
+const NEWS_ID='v15.23',NEWS_UNTIL='2027-02-07';
 /* a new player finds everything in its place: no "New" tags, and no list for the update they arrived with */
 function newsFirstVisit(){if(!(stats.played>0)&&prefs.news0!==NEWS_ID&&!prefs.newsSeen){prefs.newcomer=true;prefs.news0=NEWS_ID;savePrefs();}}
 const newsOn=()=>(stats.played||0)>0&&prefs.news0!==NEWS_ID&&E.localDay()<=NEWS_UNTIL;
@@ -1662,12 +1680,12 @@ function renderHome(){
   const dPic=`<span class="minidice${first?'':' wait'}" aria-hidden="true">${(first?first.map(mdie):Array(5).fill('<span class="mdie q">?</span>')).map((d,i)=>(i===0?'<span class="dr">':i===2?'</span><span class="dr">':'')+d).join('')+'</span>'}</span>`;
   const pr=(stats.puzzle||{})[mondayOf()];
   const pStat=pr?(pr.loss?t('tPzOff',{n:fmt1(pr.loss)}):t('tPzBest')):t('tPzNew');
-  const ids=Object.keys(CAMPS),nDone=ids.filter(id=>campState(id).done).length,cs=campState('ema'),cStat=nDone+'/'+ids.length;
+  const ids=Object.keys(CAMPS),nDone=ids.filter(id=>campState(id).done).length,cStat=nDone+'/'+ids.length;
   const tile=(cls,act,k,pic,name,stat,done,tag)=>`<button type="button" class="tile ${cls}${done?' done':''}" data-act="${act}"${k?` data-k="${k}"`:''}><span class="tpic">${pic}</span><span class="tn">${esc(name)}</span><span class="tst">${esc(stat)}</span>${tag||''}</button>`;
   const daily=`<h2 class="sec">${esc(t('menuSpecial'))}</h2><div class="trio">
       ${tile('tdaily','dailypage','',dPic,t('daily'),dStat,res&&res.done)}
       ${tile('tpuzzle','open','puzzle',PZPIC,t('pzTitle'),pStat,!!pr,newTag('puzzle'))}
-      ${tile('tstory','open','stories',storyPic(),t('storyT'),cStat,nDone===ids.length,newTag('camp'))}
+      ${tile('tstory','open','stories',storyPic(),t('storyT'),cStat,nDone===ids.length,newTag('camp2'))}
     </div><div class="tlinks">${!acctOn()&&C&&C.available()?`<button type="button" class="lnk dsign" data-act="open" data-k="account">${esc(t('homeSignIn'))}</button>`:''}</div>`;
   const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
   loadDuels();const news=duelNewsHTML(),sv=shopVariant();
@@ -2225,9 +2243,9 @@ function renderModal(){
       m.chars=(m.chars||(Array.isArray(prefs.chars)&&prefs.chars.length?prefs.chars.filter(k=>CHARS[k]).slice(0,5):[m.ch||prefs.char])).filter(k=>!charLocked(k));
       if(!m.chars.length)m.chars=['ema'];
       const ch=m.focus||m.chars[m.chars.length-1],c=CHARS[ch];
-      h=head(t('playChar'))+`<p class="fine">${esc(t('pickOpp'))}</p><div class="charpick">${CHAR_ORDER.map(k=>`<button type="button" data-act="setchar" data-ch="${k}" style="--ring:${CHARS[k].ring}" aria-pressed="${m.chars.includes(k)}"${charLocked(k)?' class="locked"':''} aria-label="${esc(CHARS[k].name)}${charLocked(k)?' · Plus':''}">${avatar(k)}${charLocked(k)?'<i class="pmark xs" aria-hidden="true">Plus</i>':''}</button>`).join('')}</div>
+      h=head(t('playChar'))+`<p class="fine">${esc(t('pickOpp'))}</p>${[CHAR_ORDER,GIGANT].map(row=>`<div class="charpick">${row.map(k=>`<button type="button" data-act="setchar" data-ch="${k}" style="--ring:${CHARS[k].ring}" aria-pressed="${m.chars.includes(k)}"${charLocked(k)?` class="locked${storyLocked(k)?' story':''}"`:''} aria-label="${esc(CHARS[k].name)}${storyLocked(k)?' · '+esc(t('charAfter',{title:t('ofTitle')})):charLocked(k)?' · Plus':''}">${avatar(k)}${charLocked(k)&&!storyLocked(k)?'<i class="pmark xs" aria-hidden="true">Plus</i>':''}</button>`).join('')}</div>`).join('')}
         <p class="fine" style="margin:2px 0 8px">${esc(t('oppCount',{n:m.chars.length,names:m.chars.map(k=>CHARS[k].name).join(', ')}))}</p>
-        <div class="charcard" style="--ring:${c.ring}"><span class="cdisc">${avatar(ch)}</span><span><b>${esc(c.name)}</b><span class="cbio">${esc(t('ch.'+ch+'.bio'))}</span><q>${esc(t('ch.'+ch+'.quote'))}</q><span style="display:block;margin-top:4px">${dots(AI.CHARACTERS[ch].level).replace(/rgba\(246,238,220,.25\)/g,'')}</span></span></div>
+        <div class="charcard" style="--ring:${c.ring}"><span class="cdisc">${avatar(ch)}</span><span><b>${esc(c.name)}</b><span class="cbio">${esc(storyLocked(ch)?t('charAfter',{title:t('ofTitle')}):t('ch.'+ch+'.bio'))}</span>${storyLocked(ch)?'':`<q>${esc(t('ch.'+ch+'.quote'))}</q>`}<span style="display:block;margin-top:4px">${dots(AI.CHARACTERS[ch].level).replace(/rgba\(246,238,220,.25\)/g,'')}</span></span></div>
         ${nameField(nameVal)}
         ${rulesRow()}
         ${loadSlot('cpu')&&!loadSlot('cpu').over?`<p class="fine" style="margin-top:12px">${esc(t('replaces'))}</p>`:''}
@@ -3264,7 +3282,7 @@ async function askMotion(){
   if(r==='granted')setupMotion();else if(r==='later')ui.motionAsked=false;
 }
 function syncPlayers(m){(m.players||[]).forEach((p,i)=>{if(p.kind!=='cpu'){const el=$('pl'+i);if(el)p.name=el.value.trim().slice(0,16);}});return m.players;}
-function nextChar(list,from){const used=list.filter(p=>p.kind==='cpu').map(p=>p.char);let i=from?CHAR_ORDER.indexOf(from):-1;for(let k=0;k<CHAR_ORDER.length;k++){i=(i+1)%CHAR_ORDER.length;if(!charLocked(CHAR_ORDER[i])&&!used.includes(CHAR_ORDER[i])||CHAR_ORDER[i]===from)return CHAR_ORDER[i];}return CHAR_ORDER[(i+1)%CHAR_ORDER.length];}
+function nextChar(list,from){const used=list.filter(p=>p.kind==='cpu').map(p=>p.char);let i=from?ALL_CHARS.indexOf(from):-1;for(let k=0;k<ALL_CHARS.length;k++){i=(i+1)%ALL_CHARS.length;if(!charLocked(ALL_CHARS[i])&&!used.includes(ALL_CHARS[i])||ALL_CHARS[i]===from)return ALL_CHARS[i];}return ALL_CHARS[(i+1)%ALL_CHARS.length];}
 
 /* ---------- events ---------- */
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{A.unlock();if(ev!=='keydown'&&screen==='game')askMotion();},{capture:true,passive:true}));
@@ -3357,7 +3375,7 @@ function act(el,d){
     case 'endno':ui.endAsk=null;renderHome();break;
     case 'endsaved':endSaved(d.m);break;
     case 'pickchar':openModal('cpu',{chars:[d.ch],focus:d.ch});break;
-    case 'setchar':{const m=ui.modal,ch=d.ch;if(charLocked(ch)){pushBack();openModal('plus');break;}m.chars=m.chars||[];const i=m.chars.indexOf(ch);
+    case 'setchar':{const m=ui.modal,ch=d.ch;if(storyLocked(ch)){m.focus=ch;renderModal();break;}if(charLocked(ch)){pushBack();openModal('plus');break;}m.chars=m.chars||[];const i=m.chars.indexOf(ch);
       if(i>=0){if(m.chars.length>1)m.chars.splice(i,1);}else if(m.chars.length<5)m.chars.push(ch);
       m.focus=m.chars.includes(ch)?ch:m.chars[m.chars.length-1];prefs.char=m.chars[0];prefs.chars=m.chars.slice();savePrefs();renderModal();break;}
     case 'open':{
@@ -3369,7 +3387,7 @@ function act(el,d){
       else if(k==='puzzle'){prefs.seenNew=Object.assign({},prefs.seenNew,{puzzle:1});savePrefs();if(!ui.pzBusy){const tl=document.querySelector('#home .tile.tpuzzle');if(tl)tl.classList.add('busy');startPuzzle();}}
       else if(k==='guided')startGuided();
       else if(k==='camp')openModal('camp',{id:d.id||'ema'});
-      else if(k==='stories'){prefs.seenNew=Object.assign({},prefs.seenNew,{camp:1});savePrefs();openModal('stories');}
+      else if(k==='stories'){prefs.seenNew=Object.assign({},prefs.seenNew,{camp2:1});savePrefs();openModal('stories');}
       else{
         openModal(k);
         if((k==='records'||k==='account')&&cloud.uid&&(!cloud.state||Date.now()-cloud.state.at>60000))syncCloud();
@@ -4677,7 +4695,8 @@ const plusOpen=()=>PLUS_ON;
 const plusBuy=()=>PLUS_LIVE||!!prefs.plusTest;
 const plusPending=()=>{const p=plusOf();return !!(p&&!p.plus&&p.gift&&p.from);};
 const plusLocked=()=>plusOpen()&&!hasPlus();
-const charLocked=k=>k==='profesor'&&plusLocked();
+const storyLocked=k=>GIGANT.includes(k)&&!campDone('gigant');
+const charLocked=k=>storyLocked(k)||(k==='profesor'&&plusLocked());
 const pinOnPrint=on=>on&&PLUS_ON?`<i class="ppin onprint" title="${esc(t('whoHeart'))}"></i>`:'';
 const plusOnPrint=on=>on&&PLUS_ON?'<i class="pmark xs onprint" title="Yamb Café Plus">Plus</i>':'';
 const myPin=()=>PLUS_ON&&hasPlus()&&!!plusOf().pin;

@@ -75,10 +75,10 @@ function rattleBurst(len){
 const SFX={};
 /* Café sounds from Pixabay and CC0 Freesound recordings, cut, levelled and shortened (audio/sfx). Each has its own level;
    until a file has loaded (or if it cannot), the synthesized sound below stands in. */
-const SFX_GAIN={clink:.5,saucer:.55,write:.26,tap:.2,page:.42,bell:.28,stir:.42,dishes:.26,cheer:.3,'cheer-short':.3,drop:.3,tick:.3,tock:.3,cash:.45,woodtap:.22,cross:.34,applause:.3,chair:.26};
+const SFX_GAIN={clink:.5,saucer:.55,write:.26,tap:.2,page:.42,bell:.28,stir:.42,dishes:.26,cheer:.3,'cheer-short':.3,drop:.3,tick:.3,tock:.3,cash:.45,woodtap:.22,cross:.34,applause:.3,chair:.26,schoolbell:.24,rip:.34};
 function loadSfx(){
   if(SFX.started||!ctx)return;SFX.started=true;
-  ['spin-loop','spin-end','clink','saucer','write','tap','page','bell','stir','dishes','cheer','cheer-short','drop','tick','tock','cash','woodtap','cross','applause','chair'].forEach(n=>{
+  ['spin-loop','spin-end','clink','saucer','write','tap','page','bell','stir','dishes','cheer','cheer-short','drop','tick','tock','cash','woodtap','cross','applause','chair','schoolbell','rip'].forEach(n=>{
     fetch('audio/sfx/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
       .then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).then(buf=>{SFX[n]=buf;}).catch(()=>{});
   });
@@ -340,7 +340,9 @@ function motionStop(){
 /* v15.8 (rebrand step 5): a lost game, a stamp on the bill, a story chapter done, a chair pulled up for a new game */
 function lose(){haptic(10);if(!ready())return;sfx('saucer',{rate:0.78,gain:0.8});sfx('clink',{rate:0.72,gain:0.25,delay:0.32});}
 function stamp(){haptic([25]);if(!ready())return;const t=ctx.currentTime;knock(t,150,70,0.12,0.32);burst(t,{freq:420,q:0.9,dur:0.05,gain:0.16});sfx('drop',{rate:0.55,gain:0.6});}
-function chapter(){if(!ready())return;sfx('page',{rate:0.95});setTimeout(()=>sfx('bell',{gain:0.8}),380);}
+/* each story has its own sound for a chapter won: the school bell for Ema's homework, a contract torn for The Offer */
+const CHAPTER={ema:'schoolbell',gigant:'rip'};
+function chapter(id){if(!ready())return;if(CHAPTER[id]&&sfx(CHAPTER[id]))return;sfx('page',{rate:0.95});setTimeout(()=>sfx('bell',{gain:0.8}),380);}
 function start(){if(!ready())return;sfx('chair',{rate:rnd(0.96,1.04)});}
 function stir(){if(!ready())return;if(!sfx('stir',{rate:rnd(0.97,1.05)}))tap();}
 function cash(){haptic([15,40,25]);if(!ready())return;if(!sfx('cash'))bonus();}

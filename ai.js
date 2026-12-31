@@ -190,7 +190,13 @@ const CHARACTERS={
   nono:{temp:2.4,level:1,colBias:{down:2.5,up:-1},annBias:-4},
   mira:{temp:1.6,level:2,mult:{jamb:1.6,poker:1.25}},
   joza:{temp:0.5,level:3,annBias:2.5},
-  profesor:{temp:0,level:4,chain:30}
+  profesor:{temp:0,level:4,chain:30},
+  /* Café Gigant, the story The Offer: the same five levels, other habits (tests/ai-bench.js --who leo,nika,...) */
+  leo:{temp:4,level:0},
+  nika:{temp:2.5,level:1,mult:{jamb:1.6,poker:1.5}},
+  boris:{temp:1.5,level:2,mult:{'4':1.08,'5':1.08,'6':1.08}},
+  vesna:{temp:0.4,level:3,annBias:2.2},
+  viktor:{temp:0,level:4,chain:30}
 };
 const LEVELS={easy:{temp:3},medium:{temp:1.2},hard:{temp:0}};
 function profileOf(p){if(!p)return CHARACTERS.profesor;if(typeof p==='string')return CHARACTERS[p]||LEVELS[p]||CHARACTERS.profesor;return p;}

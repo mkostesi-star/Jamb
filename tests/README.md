@@ -45,7 +45,11 @@ and the reference library http_ece when it is installed), the VAPID signature, t
 guests see, the timer line keeping its length, looking at another player's sheet until your own turn, portraits at
 the seats.
 
+`stories.js` plays the stories (v15.23): The Offer opens after Ema's homework, all its chapters, the new opponents and
+stamps at the end, the words in six languages and each story's own tune.
+
     node sql.js            # about 10 seconds
+    node stories.js        # under a minute
     node table.js          # about 20 seconds
     node cloud.js          # about 2 minutes
     node friends.js        # about 2 minutes

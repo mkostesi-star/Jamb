@@ -86,6 +86,8 @@ function wStop(){if(!wOn)return;wOn=false;clearInterval(timer);ramp(out,0.0001,0
    downloaded (not decoded) while it plays, which keeps memory low on phones. */
 const MAIN=['cafe-cafe','italian-cafe','bossa-cafe','cafe-rome','coffee-shop','cafe-corner','cafe-hotel'],DAILY='morning-cafe',TRIM=0.86,GAP=1.6;
 let tOut=null,raw={},cur=null,order=[],pos=0,last=null,mood='main',dailyDone=false,fails=0,gen=0,resumeAt=null,gapT=0,upcoming=null,useWaltz=false;
+/* v15.23: each story has its own tune, which plays on repeat in that story's games: mood 'story-<id>' = audio/music/story-<id>.mp3 */
+const isStory=m=>/^story-/.test(m||'');
 const url=t=>'audio/music/'+t+'.mp3';
 function fetchRaw(t){
   if(!raw[t])raw[t]=fetch(url(t)).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.arrayBuffer();}).catch(e=>{delete raw[t];throw e;});
@@ -94,6 +96,7 @@ function fetchRaw(t){
 function decode(t){return fetchRaw(t).then(a=>{delete raw[t];return new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej));});}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pick(){
+  if(isStory(mood))return mood;
   if(mood==='daily'&&!dailyDone){dailyDone=true;return DAILY;}
   if(pos>=order.length){order=shuffle(MAIN.slice());if(order[0]===last&&order.length>1)order.push(order.shift());pos=0;}
   return order[pos++];
@@ -207,14 +210,22 @@ function stop(){
 function setLevel(v){level=v;if(!ctx)return;if(out&&wOn)ramp(out,v,0.8);if(tOut)ramp(tOut,v*TRIM,0.8);if(el&&!volLocked&&!fadeT)elApply();}
 /* 'daily' while a Daily Jamb is on screen: its theme comes in (unless already playing), then the usual mix follows */
 function setMood(m){
-  m=m==='daily'?'daily':'main';if(m===mood)return;mood=m;
+  m=m==='daily'||isStory(m)?m:'main';if(m===mood)return;const was=mood;mood=m;
   if(m==='daily'){
     dailyDone=false;upcoming=null;
     if(!on){if(resumeAt&&resumeAt.t!==DAILY)resumeAt=null;return;}
     if(useWaltz||(cur&&cur.t===DAILY)){dailyDone=true;return;}
     const my=++gen;clearTimeout(gapT);fadeCur(1.2);
     setTimeout(()=>{if(on&&gen===my)playTrack(nextName(),0);},1300);
-  }else if(upcoming===DAILY)upcoming=null;
+  }else{
+    if(upcoming===DAILY||isStory(upcoming)||isStory(m))upcoming=null;
+    if(!isStory(m)&&!isStory(was))return;
+    /* into a story's games, or out of them: the other music comes in at once */
+    if(!on){resumeAt=null;return;}
+    if(useWaltz||(cur&&cur.t===m))return;
+    const my=++gen;clearTimeout(gapT);fadeCur(1.2);
+    setTimeout(()=>{if(on&&gen===my)playTrack(nextName(),0);},1300);
+  }
 }
 /* render the whole loop into an offline context (used to preview and check the mix) */
 function renderTo(off){const prev=[ctx,out];ctx=off;cache={};out=off.createGain();out.gain.value=level;out.connect(off.destination);for(let i=0;i<PROG.length;i++)scheduleBar(i,0.05+i*BAR);[ctx,out]=prev;cache={};return PROG.length*BAR+0.05;}
