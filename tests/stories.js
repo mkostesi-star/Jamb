@@ -34,13 +34,19 @@ let bad=0;const ok=(c,m,seen)=>{if(c)console.log('  ok    '+m);else{bad++;consol
     // 2. the whole story, with one loss on the way
     const b=await T.phone('story');await setup(b,{stats:{camp:{ema:{ch:4,w:0,done:'2026-12-20'}}}});await shelf(b);await shot(b,'3-shelf-open');
     await b.click('[data-k=camp][data-id=gigant]');await b.waitForSelector('.story.contract');await shot(b,'4-story');
+    // what is heard at the end of a game, and when
+    await b.evaluate(()=>{const A=window.JambAudio;window.HEARD=[];for(const k of ['chapter','win','stamp','lose']){const f=A[k];A[k]=(...a)=>{window.HEARD.push([k,Date.now()]);return f(...a);};}});
     const met=[],want=['leo','nika','boris','boris','vesna','vesna','viktor','viktor'];
     await chapter(b,false);
     ok(await b.evaluate(()=>window.__jamb.stats.camp.gigant.ch===0),'a lost game does not move the story on');
     for(let i=0;i<want.length;i++){
       await b.click('.slip.camp button');await b.waitForSelector('.story.contract');
       met.push(await chapter(b,true));
-      if(i===0){await shot(b,'5-chapter-won');await b.evaluate(()=>window.__jamb.ui.modal);}
+      if(i===0){
+        await shot(b,'5-chapter-won');await b.waitForFunction(()=>window.HEARD.some(x=>x[0]==='win'),null,{timeout:8000});
+        const h=(await b.evaluate(()=>window.HEARD)).filter(x=>x[0]!=='lose'),c=h.find(x=>x[0]==='chapter'),w=h.find(x=>x[0]==='win');
+        ok(h[0]===c&&w[1]-c[1]>=1200,'the story\'s own sound is over before the applause starts',h);
+      }
     }
     ok(met.join()===want.join(),'the five come in order, with the wins each one takes',met);
     s=await b.evaluate(()=>{const j=window.__jamb;return{done:!!j.stats.camp.gigant.done,st:Object.keys(j.stats.stamps||{}),beat:Object.keys(j.stats.beat||{}),btn:document.querySelector('.slip.camp button').dataset.k};});
