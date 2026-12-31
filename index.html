@@ -1307,6 +1307,11 @@ input,textarea,[contenteditable],.ftcode b,.linkbox{-webkit-user-select:text;use
 #homeInv[hidden]{display:none}
 .invnote .tm{white-space:normal;line-height:1.25}
 .invnote .ts2{font:500 13.5px var(--f-ui);color:var(--muted)}
+.mtape{position:absolute;inset:0 0 auto;z-index:3;width:100%;height:calc(28px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 0 0;border:0;display:flex;align-items:stretch;justify-content:center;
+  background:repeating-linear-gradient(-45deg,#F2C230 0 12px,#2B2420 12px 24px);box-shadow:0 2px 6px rgba(40,25,10,.35)}
+.mtape span{display:flex;align-items:center;max-width:calc(100% - 48px);padding:0 12px;background:#F2C230;color:#2B2420;font:700 13px/1.1 var(--f-ui);white-space:nowrap}
+.mtape::after{content:"";position:absolute;inset:0 0 -10px}
+.mtape~.wrap .top{padding-top:calc(42px + env(safe-area-inset-top,0px))}
 .rowgrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .rowgrid .colbtn{min-height:44px;padding:6px 14px}
 .rowgrid .colbtn[aria-pressed="false"] span{text-decoration:line-through;opacity:.65}

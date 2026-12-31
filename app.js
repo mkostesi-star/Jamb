@@ -1582,6 +1582,31 @@ function whatsNewHTML(){
   if(prefs.newsSeen!==NEWS_ID){prefs.newsSeen=NEWS_ID;savePrefs();if(screen==='home')setTimeout(renderHome,0);}
   return head(t('newT'))+`<ul class="newslist">${t('newD').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="btnRed" data-act="close">${esc(t('gotIt'))}</button>`;
 }
+/* ---------- weekly maintenance (v15.22) ----------
+   New versions go out on Sundays between 6:00 and 6:30 Zagreb time, when the fewest people play. A slim strip of tape at
+   the top of the home screen says so from the evening before until it is over, in the player's own time. To move the
+   window change MAINT; nothing else has to be done each week. */
+const MAINT={day:0,hour:6,mins:30,before:12};   /* Sunday, 6:00 in Zagreb, for 30 minutes, announced 12 hours ahead */
+function maintWindow(now){
+  const zg=t=>{try{return +new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zagreb',hour:'2-digit',hourCycle:'h23'}).format(t);}catch(e){return (new Date(t).getUTCHours()+1)%24;}};
+  const d=new Date(now);
+  for(let k=-1;k<=2;k++){
+    const base=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+k);
+    if(new Date(base).getUTCDay()!==MAINT.day)continue;
+    for(const off of [1,2]){   /* winter and summer time */
+      const from=base+(MAINT.hour-off)*36e5,to=from+MAINT.mins*6e4;
+      if(zg(from)===MAINT.hour&&now>=from-MAINT.before*36e5&&now<to)return {from,to,on:now>=from};
+    }
+  }
+  return null;
+}
+function maintLine(now){
+  const w=maintWindow(now);if(!w)return '';
+  const wd={sr:'sr-Latn',bs:'hr'}[prefs.lang]||prefs.lang,loc=prefs.lang==='en'?undefined:wd,tm=x=>new Date(x).toLocaleTimeString(loc,{hour:'numeric',minute:'2-digit'});
+  return w.on?t('mtNow',{b:tm(w.to)}):t('mtSoon',{d:new Date(w.from).toLocaleDateString(wd,{weekday:'short'}).replace(/\.$/,''),a:tm(w.from),b:tm(w.to)});
+}
+function tapeHTML(){const s=ui.tape=maintLine(Date.now());return s?`<button type="button" class="mtape" data-act="maint"><span>${esc(s)}</span></button>`:'';}
+setInterval(()=>{if(screen==='home'&&!ui.modal&&maintLine(Date.now())!==(ui.tape||''))renderHome();},30000);
 /* ---------- home ---------- */
 /* after the second finished game, one gentle suggestion to keep Jamb on the home screen (Install also lives in Settings) */
 function nudgeHTML(){
@@ -1647,7 +1672,7 @@ function renderHome(){
   const faces=CHAR_ORDER.map(k=>`<span class="cmini" style="--ring:${CHARS[k].ring}">${avatar(k)}</span>`).join('');
   loadDuels();const news=duelNewsHTML(),sv=shopVariant();
   $('home').innerHTML=`
-    <div class="hero">
+    <div class="hero">${tapeHTML()}
       <div class="shop" aria-hidden="true"><picture><source media="(min-width:600px)" srcset="art/shop/wide-900${sv}.webp 900w, art/shop/wide-1376${sv}.webp 1376w" sizes="100vw"><img class="pic" src="art/shop/phone-768${sv}.webp" srcset="art/shop/phone-480${sv}.webp 480w, art/shop/phone-768${sv}.webp 768w" sizes="100vw" alt="" decoding="async"></picture><span class="sign">Yamb Café</span><img class="cupSign" src="art/cup/1.webp" alt="" width="192" height="169" decoding="async"></div>
       <div class="wrap"><header class="top">
         <h1 class="sr">Yamb Café</h1>
@@ -3434,6 +3459,7 @@ function act(el,d){
       if(ui.backs.length)back();else if(screen==='game')closeModal();else{renderModal();if(screen==='home')renderHome();}break;}
     case 'rulesown':ui.rulesOwn=!(ui.rulesOwn||!Object.keys(E.PRESETS).some(k=>E.sameRules(prefs.rules,E.presetRules(k))));renderModal();break;
     case 'togcol':{const c=d.v,cols=ui.draft.cols.slice();const i=cols.indexOf(c);if(i>=0){if(cols.length>1)cols.splice(i,1);}else cols.push(c);ui.draft.cols=cols;renderModal();break;}
+    case 'maint':toast(t('mtD'));break;
     case 'togrow':{const off=(ui.draft.off||[]).filter(r=>r!==d.v);if(off.length===(ui.draft.off||[]).length)off.push(d.v);if(off.length>=LOWER.length){toast(t('rowsOne'),true);break;}ui.draft.off=off;renderModal();break;}
     case 'rdice':ui.draft.dice=+d.v;renderModal();break;
     case 'rkenta':ui.draft.kenta=d.v;renderModal();break;
@@ -4984,5 +5010,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||ui.fresh)return;ui.fresh=true;if(screen==='home'&&!ui.modal)location.reload();});
 });
-window.__jamb={lobbyForTest:()=>({joined:lobby.joined,list:lobby.list.slice(),want:lobby.want,code:lobby.code}),mergeExtrasForTest:r=>mergeExtras(r),writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),sayForTest:(i,s,ms)=>sayText(i,s,ms),shownVersion,closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
+window.__jamb={maintForTest:n=>maintWindow(n),lobbyForTest:()=>({joined:lobby.joined,list:lobby.list.slice(),want:lobby.want,code:lobby.code}),mergeExtrasForTest:r=>mergeExtras(r),writeForTest:(c,r)=>writeCore(c,r),rollForTest:()=>rollCore(),sayForTest:(i,s,ms)=>sayText(i,s,ms),shownVersion,closeForTest:()=>closeModal(),frNow:()=>frLoad(true),takeOverForTest:()=>becomeReferee(),duelLinkForTest:()=>duelLink(),readDuelForTest:c=>readDuel(c),rulesCodeForTest:r=>rulesCode(r),get G(){return G;},get online(){return online;},net,ui,prefs,stats,get cloud(){return cloud;},boards};
 })();
