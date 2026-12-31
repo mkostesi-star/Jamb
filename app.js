@@ -4,11 +4,11 @@
 const E=window.JambEngine,AI=window.JambAI,A=window.JambAudio,SC=window.JambScan,I=window.JambI18n;
 const FX=window.JambFX,LAND_STEP=55;
 const ROWS=E.ROWS,UPPER=E.UPPER,LOWER=E.LOWER;
-const VERSION='v15.21';
+const VERSION='v15.22';
 /* What players see. VERSION is the internal number: it goes up with every release and phones, the lobby, feedback and
    the error log use it. PUBLIC_VERSION is the number shown to people: v15.21 becomes 1.0 on 1 January 2027 (Zagreb
    time), and later releases count up from there (1.1, 1.2...). The plan doc's Log says which is which. */
-const PUBLIC_VERSION='1.0',PUBLIC_FROM=Date.UTC(2026,11,31,23);
+const PUBLIC_VERSION='1.1',PUBLIC_FROM=Date.UTC(2026,11,31,23);
 const shownVersion=()=>Date.now()>=PUBLIC_FROM?PUBLIC_VERSION:VERSION;
 const FACE={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const PCOL=['#A8505A','#4E7A55','#A07A1E','#75466F','#3F6E72','#A5532E'];
@@ -733,7 +733,7 @@ function startDaily(){
 function qualityGrid(rules,sheet){
   const par=AI.parsFor(rules).S,out=[];
   for(const c of rules.cols)ROWS.forEach((r,ri)=>{
-    const v=sheet[c][r];if(v===null){out.push(0);return;}
+    const v=sheet[c][r];if(v==null){out.push(0);return;}
     if(ri===7){out.push(v<=par[7]?2:1);return;}
     out.push(v===0?0:(v>=par[ri]*1.25?2:1));
   });
@@ -1167,18 +1167,20 @@ const ICON={
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"></path><path d="M4 19V5"></path></svg>'
 };
 function dots(level){let s='<span class="dots" aria-hidden="true">';for(let i=0;i<5;i++)s+=`<i class="${i<=level?'on':''}"></i>`;return s+'</span>';}
+const offLine=r=>t('rowsNo',{l:r.off.map(rowName).join(', ')});
 function rulesSummary(r){
   r=E.normRules(r);
   const parts=[r.cols.map(c=>E.COLS[c].sym).join(' '),t('nDice',{n:r.dice})];
-  parts.push(r.kenta==='roll'?`${rowName('kenta')} ${r.k1}/${r.k2}/${r.k3}`:`${rowName('kenta')} ${r.ks}/${r.kb}`);
+  if(!r.off.includes('kenta'))parts.push(r.kenta==='roll'?`${rowName('kenta')} ${r.k1}/${r.k2}/${r.k3}`:`${rowName('kenta')} ${r.ks}/${r.kb}`);
   if(r.bonus)parts.push(t('bonusShort',{a:r.bonusAt,b:r.bonus}));
+  if(r.off.length)parts.push(offLine(r));
   return parts.join(' · ');
 }
 /* rules by name: the preset's name, or "Your rules", with the column and dice count. The full detail lives in House rules. */
 function rulesBrief(r){
   r=E.normRules(r);let name=t('rulesCustom');
   for(const k of Object.keys(E.PRESETS))if(E.sameRules(r,E.presetRules(k))){name=t('p_'+k);break;}
-  return [name,t('nCols',{n:r.cols.length}),t('nDice',{n:r.dice})].join(' · ');
+  return [name,t('nCols',{n:r.cols.length}),t('nDice',{n:r.dice})].concat(r.off.length?[offLine(r)]:[]).join(' · ');
 }
 function modeLabel(g,code){
   if(!g)return t('mOnline',{code:code||''});
@@ -1274,7 +1276,7 @@ function stampsAfter(g,me){
   if(rules.cols.filter(c=>sh[c].jamb>0).length>=2)giveStamp('jamb2',g);
   if(rules.cols.some(c=>E.colTotals(rules,sh[c]).bonus>0))giveStamp('bonus',g);
   if(rules.cols.length>=4&&rules.cols.every(c=>E.colTotals(rules,sh[c]).bonus>0))giveStamp('bonusall',g);
-  if(rules.cols.every(c=>E.ROWS.every(r=>sh[c][r]!==0)))giveStamp('clean',g);
+  if(!(rules.off||[]).length&&rules.cols.every(c=>E.ROWS.every(r=>sh[c][r]!==0)))giveStamp('clean',g);
   if(my>=1000&&E.sameRules(rules,E.presetRules('classic')))giveStamp('k1000',g);
   if(g.mode==='daily'){
     giveStamp('daily',g);
@@ -1653,6 +1655,7 @@ function renderHome(){
       </header></div>
     </div>
     <div class="wrap"><main class="homeIn">
+      <div class="modes" id="homeInv" hidden></div>
       ${resumes||news?`<div class="modes">${news}${resumes}</div>`:''}
       <section class="menu"><div class="menuIn">
         <div class="special">${daily}
@@ -1673,6 +1676,7 @@ function renderHome(){
       <p class="homeabout">${esc(t('homeAbout'))}</p>
       <p class="homefoot">Yamb Café · ${siteLinks()}</p>
     </main></div>`;
+  frFab();
   fitSign();
 }
 
@@ -1701,7 +1705,7 @@ if(document.fonts)document.fonts.ready.then(()=>{if(!$('home').hidden)fitSign();
 
 /* ---------- game screen ---------- */
 function cellHTML(p,c,r){
-  const v=G.players[p].sheet[c][r],tn=G.turn;
+  const v=G.players[p].sheet[c][r],tn=G.turn;if(v===undefined)return '';
   if(v!==null){
     const j=ui.just,just=j&&j.p===p&&j.c===c&&j.r===r;
     const rot=((c.charCodeAt(0)*7+r.charCodeAt(0)*3+r.length*11)%7)-3;
@@ -1733,7 +1737,7 @@ function sheetHTML(p){
   h+=sum('sum',`Σ<span class="sr"> ${esc(t('sumUp'))}</span>`,k=>k.upAny?`${k.up}${k.bonus?`<sup>+${k.bonus}</sup>`:''}`:'');
   h+=row('max')+row('min');
   h+=sum('sum',`<span class="midl">${esc(g.rules.mid==='plain'?'Max − Min':t('midOnes'))}</span>`,k=>k.mid===null?'':k.mid);
-  LOWER.forEach(r=>{h+=row(r);});
+  LOWER.filter(r=>E.rowsOf(g.rules).includes(r)).forEach(r=>{h+=row(r);});
   h+=sum('sum',`Σ<span class="sr"> ${esc(t('sumLow'))}</span>`,k=>k.lowAny?k.low:'');
   h+=sum('tot',esc(t('total')),k=>k.any?k.total:'');
   const labw=cols.length>=6?'17%':cols.length===5?'19%':'22%';
@@ -2178,8 +2182,8 @@ const head=title=>ui.modal&&isPage(ui.modal.kind)
   :`<div class="phead"><h2>${esc(title)}</h2><button type="button" class="x" data-act="close" aria-label="${esc(t('close'))}">×</button></div>`;
 const seg=(act,items,cur,n)=>`<div class="seg" style="--n:${n||items.length}">${items.map(([v,l])=>`<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${esc(l)}</button>`).join('')}</div>`;
 const sw=(k,label,sub)=>`<div class="toggle"><span>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</span><button type="button" class="sw" role="switch" data-act="pref" data-k="${k}" aria-checked="${!!prefs[k]}" aria-label="${esc(label)}"></button></div>`;
-/* about how long a game takes for one player: 13 boxes a column, some 22 seconds a turn, rounded to 5 minutes */
-const gameMin=r=>{r=E.normRules(r);return Math.max(5,Math.round(r.cols.length*13*22/60/5)*5);};
+/* about how long a game takes for one player: 13 boxes a column (fewer when rows are left out), some 22 seconds a turn, rounded to 5 minutes */
+const gameMin=r=>{r=E.normRules(r);return Math.max(5,Math.round(E.boxes(r)*22/60/5)*5);};
 const lenLine=r=>t('lenPer',{n:gameMin(r)});
 function rulesRow(){return `<h3>${esc(t('rulesLabel'))}</h3><div class="toggle"><span>${esc(rulesBrief(prefs.rules))}<small>${esc(lenLine(prefs.rules))}</small></span><button type="button" class="sbtn ink" data-act="editrules">${esc(t('change'))}</button></div>`;}
 function renderModal(){
@@ -2311,7 +2315,8 @@ function rulesModalHTML(){
   const cols=E.COL_ORDER.map(c=>`<button type="button" class="colbtn" data-act="togcol" data-v="${c}" aria-pressed="${d.cols.includes(c)}"><b>${colIcon(c)}</b><span>${esc(colName(c))}</span></button>`).join('');
   const step=(k,label,dl)=>`<div class="stepper"><span>${esc(label)}</span><span class="sv"><button type="button" data-act="step" data-k="${k}" data-d="${-dl}" aria-label="−">−</button><output>${d[k]}</output><button type="button" data-act="step" data-k="${k}" data-d="${dl}" aria-label="+">+</button></span></div>`;
   const sets=(prefs.sets||[]).map((s,i)=>`<div class="toggle"><span>${esc(s.name)}<small>${esc(rulesBrief(s.rules))}</small></span><span style="display:flex;gap:6px"><button type="button" class="sbtn ink" data-act="loadset" data-i="${i}">${esc(t('load'))}</button><button type="button" class="sbtn ghost" style="color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line-strong)" data-act="delset" data-i="${i}" aria-label="${esc(t('remove'))}">×</button></span></div>`).join('');
-  const changed=!E.sameRules(d,cur);
+  const changed=!E.sameRules(d,cur),on=r=>!d.off.includes(r);
+  const combos=[['tri','triling'],['ful','ful'],['poker','poker'],['jamb','jamb']].filter(x=>on(x[1])).map(([k,r])=>step(k,rowName(r)+' +',5)).join('');
   let h=head(t('modeRules'))+`<p class="fine">${esc(t('rulesNow'))} <b>${esc(rulesBrief(cur))}</b> · ${esc(lenLine(cur))}</p>
     <h3>${esc(t('presets'))}</h3><div class="presets">${presets}</div>
     <button type="button" class="ownhead" data-act="rulesown" aria-expanded="${own}">${esc(t('ownRules'))}<span aria-hidden="true">${own?'−':'+'}</span></button>`;
@@ -2319,9 +2324,10 @@ function rulesModalHTML(){
   return h+`<div class="ownrules"><p class="fine">${esc(rulesSummary(d))}</p>
     <h3>${esc(t('columns'))}</h3><div class="colgrid">${cols}</div>
     <h3>${esc(t('dice'))}</h3>${seg('rdice',[[5,t('nDice',{n:5})],[6,t('nDice',{n:6})]],d.dice)}
-    <h3>${esc(rowName('kenta'))}</h3>${seg('rkenta',[['roll',t('kRoll')],['flat',t('kFlat')]],d.kenta)}
-    <div class="steps" style="margin-top:6px">${d.kenta==='roll'?step('k1',t('tRoll1'),2)+step('k2',t('tRoll2'),2)+step('k3',t('tRoll3'),2):step('ks','1–5',5)+step('kb','2–6',5)}</div>
-    <h3>${esc(t('combos'))}</h3><div class="steps">${step('tri',rowName('triling')+' +',5)+step('ful',rowName('ful')+' +',5)+step('poker',rowName('poker')+' +',5)+step('jamb',rowName('jamb')+' +',5)}</div>
+    <h3>${esc(t('rowsTitle'))}</h3><p class="fine">${esc(t('rowsD'))}</p><div class="rowgrid">${LOWER.map(r=>`<button type="button" class="colbtn" data-act="togrow" data-v="${r}" aria-pressed="${on(r)}"><span>${esc(rowName(r))}</span></button>`).join('')}</div>
+    ${on('kenta')?`<h3>${esc(rowName('kenta'))}</h3>${seg('rkenta',[['roll',t('kRoll')],['flat',t('kFlat')]],d.kenta)}
+    <div class="steps" style="margin-top:6px">${d.kenta==='roll'?step('k1',t('tRoll1'),2)+step('k2',t('tRoll2'),2)+step('k3',t('tRoll3'),2):step('ks','1–5',5)+step('kb','2–6',5)}</div>`:''}
+    ${combos?`<h3>${esc(t('combos'))}</h3><div class="steps">${combos}</div>`:''}
     <h3>${esc(t('bonusTitle'))}</h3><div class="steps">${step('bonusAt',t('bonusAt'),1)+step('bonus',t('bonusAmt'),5)}</div>
     <h3>${esc(t('midTitle'))}</h3>${seg('rmid',[['ones',t('midOnes')],['plain','Max − Min']],d.mid)}
     <div class="savebar${changed?' on':''}"><button type="button" class="btnRed" data-act="saverules"${changed?'':' disabled'}>${esc(t('useRules'))}</button></div>
@@ -2340,7 +2346,7 @@ function howtoHTML(r){
   const cols=r.cols.map(c=>`<dt>${colIcon(c)}</dt><dd><b>${esc(colName(c))}.</b> ${esc(t('colD.'+c))}</dd>`).join('');
   const kenta=r.kenta==='roll'?t('kentaRoll',{a:r.k1,b:r.k2,c:r.k3}):t('kentaFlat',{a:r.ks,b:r.kb});
   const rows=[['1 – 6',t('sc.upper')],[t('bonusTitle'),r.bonus?t('sc.bonus',{a:r.bonusAt,b:r.bonus}):'–'],['Max, Min',t('sc.maxmin',{n:r.dice===6?t('sc.best5'):''})],[r.mid==='plain'?'Max − Min':t('midOnes'),r.mid==='plain'?t('sc.midPlain'):t('sc.midOnes')],
-    [rowName('kenta'),kenta],[rowName('triling'),t('sc.tri',{b:r.tri})],[rowName('ful'),t('sc.ful',{b:r.ful})],[rowName('poker'),t('sc.poker',{b:r.poker})],[rowName('jamb'),t('sc.jamb',{b:r.jamb})]];
+    [rowName('kenta'),kenta,'kenta'],[rowName('triling'),t('sc.tri',{b:r.tri}),'triling'],[rowName('ful'),t('sc.ful',{b:r.ful}),'ful'],[rowName('poker'),t('sc.poker',{b:r.poker}),'poker'],[rowName('jamb'),t('sc.jamb',{b:r.jamb}),'jamb']].filter(x=>!r.off.includes(x[2]));
   return `<div class="howto"><p>${esc(t('howIntro',{n:r.dice}))}</p><h3>${esc(t('columns'))}</h3><dl>${cols}</dl><h3>${esc(t('scoring'))}</h3><table>${rows.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table><p class="fine" style="margin-top:12px">${esc(t('howNote'))}</p></div>`;
 }
 function reviewHTML(p){
@@ -2440,6 +2446,7 @@ function resultHTML(){
 
 /* The result is the café bill on a small silver tray, written by hand: everyone's score, or for one player the
    parts of the sheet, and the total. */
+const lowLabel=r=>{const l=LOWER.filter(x=>E.rowsOf(r).includes(x));return l.length>2?rowName(l[0])+'\u2013'+rowName(l[l.length-1]):l.map(rowName).join(', ');};
 function billHTML(g,st,win){
   let items=[],total=null;
   if(g.players.length>1)items=st.map(s=>({l:name(s.i),v:s.score,star:s.i===win}));
@@ -2447,7 +2454,7 @@ function billHTML(g,st,win){
     const sh=g.players[0].sheet;
     if(g.rules.cols.length===1){
       const k=E.colTotals(g.rules,sh[g.rules.cols[0]]);
-      items=[{l:'1\u20136'+(k.bonus?` (+${k.bonus})`:''),v:k.up+k.bonus},{l:'Max\u2212Min',v:k.mid||0},{l:rowName('kenta')+'\u2013'+rowName('jamb'),v:k.low}];
+      items=[{l:'1\u20136'+(k.bonus?` (+${k.bonus})`:''),v:k.up+k.bonus},{l:'Max\u2212Min',v:k.mid||0},{l:lowLabel(g.rules),v:k.low}];
     }else items=g.rules.cols.map(c=>({l:colName(c),v:E.colTotals(g.rules,sh[c]).total}));
     total=st[0].score;
   }
@@ -2612,7 +2619,7 @@ function tableRoll(n){
 let online=null;
 const MAX_PLAYERS=6;
 const net={ch:null,conn:null,conns:[],state:'idle',retryT:0,away:null,skip:new Set(),me:'',joined:false,hostHere:false,downAt:0,kc:{},lastPing:0,lastCur:-1,curSince:0,refEp:0,refKey:'',goneAt:0,told:{}};
-const PV=3;   /* how the phones talk to each other; phones on another version are asked to reopen the game */
+const PV=4;   /* how the phones talk to each other; phones on another version are asked to reopen the game */
 const RELAY_TOPIC='yamb-game-',CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const RELAY=Object.assign({url:'https://ovyoybgtoaahkrcylrkw.supabase.co',key:'sb_publishable_KGd1nYui7gP1uP4-RQPcyw_49D9no_F'},window.JAMB_RELAY||{});
 let relaySb=null;
@@ -3427,6 +3434,7 @@ function act(el,d){
       if(ui.backs.length)back();else if(screen==='game')closeModal();else{renderModal();if(screen==='home')renderHome();}break;}
     case 'rulesown':ui.rulesOwn=!(ui.rulesOwn||!Object.keys(E.PRESETS).some(k=>E.sameRules(prefs.rules,E.presetRules(k))));renderModal();break;
     case 'togcol':{const c=d.v,cols=ui.draft.cols.slice();const i=cols.indexOf(c);if(i>=0){if(cols.length>1)cols.splice(i,1);}else cols.push(c);ui.draft.cols=cols;renderModal();break;}
+    case 'togrow':{const off=(ui.draft.off||[]).filter(r=>r!==d.v);if(off.length===(ui.draft.off||[]).length)off.push(d.v);if(off.length>=LOWER.length){toast(t('rowsOne'),true);break;}ui.draft.off=off;renderModal();break;}
     case 'rdice':ui.draft.dice=+d.v;renderModal();break;
     case 'rkenta':ui.draft.kenta=d.v;renderModal();break;
     case 'rmid':ui.draft.mid=d.v;renderModal();break;
@@ -3905,7 +3913,7 @@ async function ftAct(d){
    a yes). While the game is open it tells the café about once a minute, so friends see a green dot. A host in the waiting
    room can call a friend to the game: the friend gets a card (and a notification, when they are on), with three fixed
    answers and no free text. */
-const FR_SLOW=60000,FR_FAST=10000;
+const FR_SLOW=60000,FR_HOME=20000,FR_FAST=10000;   /* on the home menu every 20 s, so a call to a game now is not a minute late */
 const frUrl=ref=>location.origin+'/p/?pr='+ref;   /* /p/, /s/, /d/, /g/: each invite link has its own preview picture and line (v12.7) */
 const frErr=e=>{const s=String(e&&e.message||e);return /YC_SELF/.test(s)?t('frSelf'):/YC_TOOMANY/.test(s)?t('frTooMany'):/YC_NOFRIEND/.test(s)?t('frBadCode'):t('acNoNet');};
 const frData=()=>boards.fr&&boards.fr.data;
@@ -3934,13 +3942,19 @@ function frTake(d){
     /* a call to a game now may come over a game on this phone (not an online game in play); the others wait off the table */
     const busy=G&&G.mode==='online'&&G.status==='playing'&&!G.over,atTable=screen==='game'&&G&&!G.over;
     const iv=(d.invites||[]).find(x=>!ui.frSeen[x.id]&&!(ui.frDone||{})[x.id]&&(x.kind&&x.kind!=='game'?!atTable:!(online&&online.code===x.code)&&!busy));
-    if(iv){ui.frSeen[iv.id]=1;ui.frCard=iv;frCardShow();}
+    if(iv){ui.frSeen[iv.id]=1;ui.frCard=iv;frCardShow();frRing(iv);}
+  }
+  /* someone asks to be friends: the bell once, then it waits at the top of the home menu */
+  const rung=prefs.askRung||[],asks=(d.asks||[]).map(x=>x.ref);
+  if(asks.join()!==rung.join()){
+    if(asks.some(r=>!rung.includes(r))&&!ui.frCard&&screen==='home')A.invite();
+    if(screen==='home'||!asks.length){prefs.askRung=asks;savePrefs();}
   }
   /* correspondence Jamb: a game that newly waits for my move is told once; the home menu shows how many wait */
   const cids=d.corr&&Array.isArray(d.corr.mine)?d.corr.mine:[],prevC=ui.corrMine;ui.corrMine=cids.join(',');
   if(prevC!==ui.corrMine){
     const was=prevC?prevC.split(','):[],now=cids.filter(x=>!was.includes(x)&&!(screen==='game'&&G&&G.mode==='corr'&&G.corr&&G.corr.id===x));
-    if(prevC!=null&&now.length)toast(t('corrTurnToast'));
+    if(prevC!=null&&now.length){toast(t('corrTurnToast'));A.turn();}
     if(screen==='home'&&!ui.modal)renderHome();
   }
   if(ui.modal&&['prijatelji','online','prIn','frpanel','corr','friends'].includes(ui.modal.kind)&&!frTyping())renderModal();
@@ -3952,7 +3966,7 @@ function frSchedule(){
   clearTimeout(ui.frT);
   if(!C||!acctOn()||document.visibilityState==='hidden')return;
   const fast=frWaiting()||(ui.modal&&['prijatelji','frpanel'].includes(ui.modal.kind));
-  ui.frT=setTimeout(async()=>{await frLoad(true);frSchedule();},window.JAMB_FR_MS||(fast?FR_FAST:FR_SLOW));
+  ui.frT=setTimeout(async()=>{await frLoad(true);frSchedule();},window.JAMB_FR_MS||(fast?FR_FAST:screen==='home'?FR_HOME:FR_SLOW));
 }
 function frStart(){frLoad(true).then(frSchedule);}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&acctOn())frStart();else clearTimeout(ui.frT);});
@@ -4033,11 +4047,15 @@ function frCardShow(){
   const [l1,l2]=frInvLine(iv),game=!iv.kind||iv.kind==='game';
   el.innerHTML=`<div class="invtop">${av}<p><b>${esc(l1)}</b><small>${esc(l2||'')}</small></p></div>
     <div class="invbtns"><button type="button" class="sbtn go" data-act="invans" data-v="yes">${esc(frGoWord(iv))}</button><button type="button" class="sbtn" data-act="invans" data-v="later">${esc(game?t('frGoLater'):t('frGoLater2'))}</button><button type="button" class="sbtn ghost" data-act="invans" data-v="no">${esc(game?t('frGoNo'):t('frGoNo2'))}</button></div>`;
-  try{A.swish();}catch(e){}
+}
+/* the door bell, and once more if the card is still there a little later */
+function frRing(iv){
+  try{A.invite();}catch(e){}
+  clearTimeout(ui.frRingT);ui.frRingT=setTimeout(()=>{if(ui.frCard===iv&&document.visibilityState!=='hidden')A.invite();},window.JAMB_FR_RING||12000);
 }
 async function frAnswer(v,from){
   const iv=from||ui.frCard;if(!iv)return;
-  if(ui.frCard&&ui.frCard.id===iv.id){ui.frCard=null;frCardShow();}
+  if(ui.frCard&&ui.frCard.id===iv.id){ui.frCard=null;frCardShow();A.inviteOff();}
   const game=!iv.kind||iv.kind==='game';
   if(!game&&v==='later'){frFab();return;}   /* it waits in the friends panel */
   ui.frDone=ui.frDone||{};ui.frDone[iv.id]=1;frFab();if(ui.modal&&ui.modal.kind==='frpanel')renderModal();
@@ -4091,7 +4109,17 @@ async function frAct(d){
 }
 /* ---------- v12.6 the friends panel: a button in the corner of the home screen and the menus, a sheet that slides up
    with who is in the café, and invites from a friend's row: a game now, a duel, today's Daily, a friends' table ---------- */
+/* what waits for an answer (invites put off, people who ask to be friends) stands first on the home menu, above everything */
+function frWaitHTML(){
+  const d=acctOn()&&frData();if(!d)return '';
+  const row=(face,a,b,btns)=>`<div class="tagcard invnote">${face}<span class="tt"><span class="tm"><b>${esc(a)}</b></span>${b?`<span class="ts2">${esc(b)}</span>`:''}</span><span class="tb">${btns}</span></div>`;
+  const face=x=>portraitHTML(faceOf(x.avatar),x.name||'?','inv');
+  return frOpenInvites(d).filter(x=>!(ui.frCard&&ui.frCard.id===x.id)).map(x=>{const [a,b]=frInvLine(x);
+      return row(face(x),a,b,`<button type="button" class="sbtn" data-act="invgo" data-id="${x.id}" data-v="yes">${esc(frGoWord(x))}</button><button type="button" class="sbtn ghost" data-act="invgo" data-id="${x.id}" data-v="no" aria-label="${esc(t('frGoNo2'))}">×</button>`);})
+    .concat((d.asks||[]).map(x=>row(face(x),t('frWants',{name:x.name||t('playerAnon')}).split('. ')[0],'',`<button type="button" class="sbtn" data-act="fryes" data-r="${esc(x.ref)}">${esc(t('frYes'))}</button><button type="button" class="sbtn ghost" data-act="frno" data-r="${esc(x.ref)}" aria-label="${esc(t('frNo'))}">×</button>`))).join('');
+}
 function frFab(){
+  const w=$('homeInv');if(w){const h=frWaitHTML();if(w.innerHTML!==h)w.innerHTML=h;w.hidden=!h;}
   let el=$('frfab');
   /* on the home menu and the pages about playing with others only (13 Dec: on settings, records and the rest it covered switches and text) */
   const show=!!(C&&C.available())&&screen==='home'&&(!ui.modal||['friends','online','stoli','duel','dvoboji'].includes(ui.modal.kind));
@@ -4550,9 +4578,12 @@ async function corrLoad(force){
   catch(e){boards.corr={at:Date.now(),data:b?b.data:null,err:true};}
   if(ui.modal&&(ui.modal.kind==='corr'||(ui.modal.kind==='frpanel'&&!frTyping())))renderModal();
 }
+/* the café's server must know about left-out rows (corr_brief says rows:1); until it does, by post is played with all of them */
+const corrRows=()=>!!(corrBrief()&&corrBrief().rows);
+function corrRules(r){r=E.normRules(r);if(!corrRows())r.off=[];return r;}
 async function corrNew(refs,rules){
   if(ui.corrBusy||!refs.length)return;ui.corrBusy=true;if(ui.modal&&ui.modal.kind==='corr')renderModal();
-  try{const d=await C.rpc('corr_new',{p_refs:refs.slice(0,CORR_FRIENDS),p_rules:E.normRules(rules)});boards.corr=null;ui.corrBusy=false;corrPlay(d);}
+  try{const d=await C.rpc('corr_new',{p_refs:refs.slice(0,CORR_FRIENDS),p_rules:corrRules(rules)});boards.corr=null;ui.corrBusy=false;corrPlay(d);}
   catch(e){const m=String(e.message||'');ui.corrBusy=false;toast(t(/YC_CORRMAX/.test(m)?'corrMax':/YC_CORRFULL/.test(m)?'corrFull':/YC_LIMIT/.test(m)?'corrLimit':/YC_NOFRIEND/.test(m)?'corrNoFriend':'boardOff'),true);if(ui.modal&&ui.modal.kind==='corr')renderModal();}
 }
 async function corrLeave(id){
@@ -4601,7 +4632,7 @@ function corrHTML(m){
   else{
     h+=`<p class="fine">${esc(t('corrPick',{n:CORR_FRIENDS}))}</p><ul class="frlist corrpick">${fr.map(f=>{const on=m.pick.includes(f.ref);
       return `<li class="${on?'on':''}"><button type="button" class="corrsel" data-act="corrpick" data-r="${esc(f.ref)}" aria-pressed="${on}"${!on&&m.pick.length>=CORR_FRIENDS?' disabled':''}>${rowFace(f)}<span class="wn">${esc(f.name||t('playerAnon'))}</span><i class="ck" aria-hidden="true">${on?'✓':''}</i></button></li>`;}).join('')}</ul>`;
-    h+=rulesRow()+`<button type="button" class="btnRed" data-act="corrstart"${m.pick.length&&!ui.corrBusy?'':' disabled'}>${esc(t('corrStart'))}</button>`;
+    h+=rulesRow()+(prefs.rules.off.length&&!corrRows()?`<p class="fine">${esc(t('rowsPost'))}</p>`:'')+`<button type="button" class="btnRed" data-act="corrstart"${m.pick.length&&!ui.corrBusy?'':' disabled'}>${esc(t('corrStart'))}</button>`;
     h+=`<p class="fine">${esc(t('corrHow'))}</p>`;
     if(!(prefs.notif&&prefs.notif.duels))h+=`<button type="button" class="lnk ntask" data-act="open" data-k="obavijesti">${esc(t('corrNotif'))}</button>`;
   }

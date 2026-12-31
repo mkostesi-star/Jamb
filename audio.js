@@ -163,6 +163,21 @@ function turn(){
   const t=ctx.currentTime;
   [[659.25,0],[987.77,0.11]].forEach(([fq,d])=>{ping(t+d,fq,0.45,0.07);ping(t+d,fq*4,0.08,0.012);});
 }
+/* An invitation: the café door's bell, two notes going down, so it is not mistaken for the one ring of "your turn".
+   A phone that has not been tapped yet cannot play anything, so the bell waits for the first tap (up to a minute). */
+let invWait=0;
+function invite(){
+  const ua=navigator.userActivation;if(!ua||ua.hasBeenActive)haptic([70,60,70,220,70,60,70]);
+  if(!opt.sound)return;
+  const c=ac();if(!c)return;
+  if(c.state!=='running'){invWait=Date.now();return;}
+  invWait=0;
+  if(sfx('bell',{rate:1.26,gain:1.7})){sfx('bell',{rate:1,gain:1.7,delay:0.3});return;}
+  const t=c.currentTime;
+  [[1318.5,0],[1046.5,0.3]].forEach(([fq,d])=>{ping(t+d,fq,0.7,0.12);ping(t+d,fq*2.7,0.25,0.03);});
+}
+function inviteOff(){invWait=0;}
+const inviteLate=()=>{if(invWait&&Date.now()-invWait<60000)invite();invWait=0;};
 /* a soft clock tick for the last seconds of a turn */
 let tocks=0;
 function tick(){if(!ready())return;if(sfx((tocks++)%2?'tock':'tick'))return;const t=ctx.currentTime;knock(t,1500,1100,0.03,0.05);}
@@ -269,7 +284,7 @@ function unlock(){
   if(!opt.sound)return;
   const c=ac();if(!c)return;
   loadSfx();
-  if(c.state!=='running'){try{c.resume().then(()=>{if(opt.ambience)startAmbience();syncMusic();});}catch(e){}}
+  if(c.state!=='running'){try{c.resume().then(()=>{if(opt.ambience)startAmbience();syncMusic();if(invWait)setTimeout(inviteLate,350);});}catch(e){}}
   else{if(opt.ambience)startAmbience();syncMusic();}
 }
 /* when the app goes to the background: silence, and pick up again on return */
@@ -330,6 +345,6 @@ function start(){if(!ready())return;sfx('chair',{rate:rnd(0.96,1.04)});}
 function stir(){if(!ready())return;if(!sfx('stir',{rate:rnd(0.97,1.05)}))tap();}
 function cash(){haptic([15,40,25]);if(!ready())return;if(!sfx('cash'))bonus();}
 
-root.JambAudio={lose,stamp,chapter,start,set,unlock,sleep,tick,pop,stir,cash,rattleStart,rattleStop,shake,spin,land,hold,tap,press,swish,turn,write,zero,bonus,jamb,win,haptic,
+root.JambAudio={lose,stamp,chapter,start,set,unlock,sleep,tick,pop,stir,cash,rattleStart,rattleStop,shake,spin,land,hold,tap,press,swish,turn,invite,inviteOff,write,zero,bonus,jamb,win,haptic,
   motion:{supported:motionSupported,request:motionRequest,start:motionStart,stop:motionStop}};
 })(typeof self!=='undefined'?self:this);

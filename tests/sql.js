@@ -712,6 +712,16 @@ function professorMoves(seed){
   for(let k=0;k<13;k++)for(const u of [ca,cb]){r=await S.as(u,'select public.corr_move($1,$2,$3,$4,$5) as g',[g2,n,'free',rows[k],k]);n++;}
   g=r.rows[0].g;ok(g.status==='done'&&g.n===26,'26 moves later the game is finished');
   ok(await fail(ca,'select public.corr_move($1,$2,$3,$4,$5)',[g2,26,'free','1',1],/YC_CORRTURN/),'and takes no more moves');
+  // v15.22: a game without some lower rows: fewer boxes, and the left-out row is refused
+  const less=off=>JSON.stringify({...E.presetRules('quick'),off});
+  ok(await fail(ca,'select public.corr_new($1,$2::jsonb)',[[RB],less(['kenta','triling','ful','poker','jamb'])],/YC_CORR/)&&await fail(ca,'select public.corr_new($1,$2::jsonb)',[[RB],less(['ful','ful'])],/YC_CORR/)&&await fail(ca,'select public.corr_new($1,$2::jsonb)',[[RB],less(['max'])],/YC_CORR/)&&await fail(ca,'select public.corr_new($1,$2::jsonb)',[[RB],less('ful')],/YC_CORR/),'all five rows out, one twice, an upper row or no list: refused');
+  r=await S.as(ca,'select public.corr_new($1,$2::jsonb) as g',[[RB],less(['triling','poker'])]);const g4=r.rows[0].g;
+  ok(g4.boxes===11&&await fail(ca,'select public.corr_move($1,$2,$3,$4,$5)',[g4.id,0,'free','triling',19],/YC_MOVES/),'two rows out: eleven boxes, and nothing goes in a left-out row');
+  n=0;for(const k of E.rowsOf({off:['triling','poker']}))for(const u of [ca,cb]){r=await S.as(u,'select public.corr_move($1,$2,$3,$4,$5) as g',[g4.id,n,'free',k,5]);n++;}
+  ok(r.rows[0].g.status==='done'&&n===22,'and it ends after eleven boxes each');
+  await S.admin('delete from yamb.corr_seats where game_id=$1',[g4.id]);await S.admin('delete from yamb.corr_games where id=$1',[g4.id]);
+  await S.admin(`update yamb.stats set n = n - 1, sum = sum - 2 where k = 'corr' and v = 'new'`);
+  await S.admin(`update yamb.stats set n = n - 1 where k = 'corr' and v = 'done'`);
   // ten open games at most, a week without a move closes a game
   for(let k=0;k<10;k++)await S.as(ca,'select public.corr_new($1,$2::jsonb)',[[RC],quick]);
   ok(await fail(ca,'select public.corr_new($1,$2::jsonb)',[[RC],quick],/YC_CORRMAX/),'ten open games at most');

@@ -1823,6 +1823,15 @@ bs:{wrote:'{name}: upisano {s} ({row})',peekOwn:'Nazad na moj listić',sBotFast:
 sl:{wrote:'{name}: vpisano {s} ({row})',peekOwn:'Nazaj na moj listek',sBotFast:'Hitri računalniški igralci',sOwn:'Moj listek vedno na zaslonu',sOwnD:'Ostane tudi, ko igrajo drugi. Tapni ime za njihov listek.'},
 de:{wrote:'{name}: {s} eingetragen ({row})',peekOwn:'Zurück zu meinem Zettel',sBotFast:'Schnelle Computerspieler',sOwn:'Meinen Zettel immer zeigen',sOwnD:'Er bleibt da, während die anderen spielen. Tippe auf einen Namen, um den anderen Zettel zu sehen.'}};
 for(const l in COPY1520)if(D[l])Object.assign(D[l],COPY1520[l]);
+/* v15.22: lower rows a house can leave out */
+const COPY1522={
+en:{rowsTitle:'Lower rows',rowsD:'Tap a row to play without it.',rowsOne:'At least one lower row has to stay',rowsNo:'without: {l}',rowsPost:'Yamb by post is played with all the rows for now.'},
+hr:{rowsTitle:'Donji redovi',rowsD:'Dodirni red ako želiš igrati bez njega.',rowsOne:'Barem jedan donji red mora ostati',rowsNo:'bez: {l}',rowsPost:'Dopisni jamb se zasad igra sa svim redovima.'},
+sr:{rowsTitle:'Donji redovi',rowsD:'Dodirni red ako želiš da igraš bez njega.',rowsOne:'Bar jedan donji red mora da ostane',rowsNo:'bez: {l}',rowsPost:'Dopisni jamb se zasad igra sa svim redovima.'},
+bs:{rowsTitle:'Donji redovi',rowsD:'Dodirni red ako želiš igrati bez njega.',rowsOne:'Bar jedan donji red mora ostati',rowsNo:'bez: {l}',rowsPost:'Dopisni jamb se zasad igra sa svim redovima.'},
+sl:{rowsTitle:'Spodnje vrstice',rowsD:'Tapni vrstico, če želiš igrati brez nje.',rowsOne:'Vsaj ena spodnja vrstica mora ostati',rowsNo:'brez: {l}',rowsPost:'Dopisni jamb se zaenkrat igra z vsemi vrsticami.'},
+de:{rowsTitle:'Untere Zeilen',rowsD:'Tippe auf eine Zeile, um ohne sie zu spielen.',rowsOne:'Mindestens eine untere Zeile muss bleiben',rowsNo:'ohne: {l}',rowsPost:'Yamb per Post wird vorerst mit allen Zeilen gespielt.'}};
+for(const l in COPY1522)if(D[l])Object.assign(D[l],COPY1522[l]);
 const LANGS=[
   {code:'en',name:'English',short:'EN',locale:'en'},
   {code:'hr',name:'Hrvatski',short:'HR',locale:'hr'},

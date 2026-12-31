@@ -1505,7 +1505,7 @@ grant execute on function public.friend_peek(text) to anon, authenticated;
 create table if not exists yamb.corr_games (
   id          text primary key check (id ~ '^[a-z0-9]{10}$'),
   rules       jsonb not null check (jsonb_typeof(rules) = 'object' and length(rules::text) <= 600),
-  boxes       smallint not null check (boxes between 13 and 91),
+  boxes       smallint not null,
   moves       jsonb not null default '[]'::jsonb,   -- [{s: seat, c: column, r: row, v: score, t: unix seconds}]
   turn        smallint not null default 0,
   status      text not null default 'play' check (status in ('play', 'done', 'stale', 'left')),
@@ -1515,6 +1515,9 @@ create table if not exists yamb.corr_games (
   told        boolean not null default false,        -- those invited have been told about the new game
   reminded    boolean not null default false
 );
+-- one column without four of its lower rows is 9 boxes, all seven columns are 91 (v15.22)
+alter table yamb.corr_games drop constraint if exists corr_games_boxes_check;
+alter table yamb.corr_games add constraint corr_games_boxes_check check (boxes between 9 and 91);
 create index if not exists corr_games_open on yamb.corr_games (moved_at) where status = 'play';
 create table if not exists yamb.corr_seats (
   game_id     text not null references yamb.corr_games (id) on delete cascade,
@@ -1574,7 +1577,7 @@ $$;
 -- a new game with friends (1 to 3 of them, by their codes); the one who starts it plays first
 create or replace function public.corr_new(p_refs text[], p_rules jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); ids uuid[] := '{}'; u uuid; r text; ncol integer; nd integer; gid text; a text := 'abcdefghijkmnpqrstuvwxyz23456789';
+declare me uuid := auth.uid(); ids uuid[] := '{}'; u uuid; r text; ncol integer; nd integer; noff integer := 0; gid text; a text := 'abcdefghijkmnpqrstuvwxyz23456789';
 begin
   if me is null then raise exception 'YC_SIGNIN'; end if;
   if p_refs is null or cardinality(p_refs) < 1 or cardinality(p_refs) > 3 then raise exception 'YC_CORR'; end if;
@@ -1587,6 +1590,13 @@ begin
   select count(*), count(distinct c) filter (where c in ('down', 'up', 'free', 'mid', 'tomid', 'ann', 'hand')) into ncol, nd
   from jsonb_array_elements_text(p_rules -> 'cols') c;
   if ncol < 1 or ncol > 7 or nd <> ncol then raise exception 'YC_CORR'; end if;
+  -- lower rows the house plays without (v15.22): at most four of the five, each named once
+  if p_rules ? 'off' then
+    if jsonb_typeof(p_rules -> 'off') <> 'array' then raise exception 'YC_CORR'; end if;
+    select count(*), count(distinct x) filter (where x in ('kenta', 'triling', 'ful', 'poker', 'jamb')) into noff, nd
+    from jsonb_array_elements_text(p_rules -> 'off') x;
+    if noff > 4 or nd <> noff then raise exception 'YC_CORR'; end if;
+  end if;
   perform yamb.corr_tidy();
   if (select count(*) from yamb.corr_seats s join yamb.corr_games g on g.id = s.game_id where s.user_id = me and s.left_at is null and g.status = 'play') >= 10
     then raise exception 'YC_CORRMAX'; end if;
@@ -1599,7 +1609,7 @@ begin
     for i in 1..10 loop gid := gid || substr(a, 1 + floor(random() * 32)::integer, 1); end loop;
     exit when not exists (select 1 from yamb.corr_games g where g.id = gid);
   end loop;
-  insert into yamb.corr_games (id, rules, boxes) values (gid, p_rules, ncol * 13);
+  insert into yamb.corr_games (id, rules, boxes) values (gid, p_rules, ncol * (13 - noff));
   insert into yamb.corr_seats (game_id, seat, user_id, seen) values (gid, 0, me, 0);
   insert into yamb.corr_seats (game_id, seat, user_id) select gid, x.n::smallint, x.uid from unnest(ids) with ordinality x(uid, n);
   perform yamb.bump('corr', 'new', cardinality(ids) + 1);
@@ -1631,6 +1641,7 @@ begin
   if g.status <> 'play' or g.turn <> s or jsonb_array_length(g.moves) <> coalesce(p_n, -1) then raise exception 'YC_CORRTURN'; end if;
   if not (g.rules -> 'cols') ? coalesce(p_c, '')
      or coalesce(p_r, '') not in ('1', '2', '3', '4', '5', '6', 'max', 'min', 'kenta', 'triling', 'ful', 'poker', 'jamb')
+     or coalesce(g.rules -> 'off', '[]'::jsonb) ? p_r
      or p_v is null or p_v < 0 or p_v > 400
      or exists (select 1 from jsonb_array_elements(g.moves) m where (m ->> 's')::integer = s and m ->> 'c' = p_c and m ->> 'r' = p_r)
     then raise exception 'YC_MOVES'; end if;
@@ -1676,7 +1687,7 @@ end $$;
 -- for the friends' state the game asks for every minute: how many games wait for my move, and which
 create or replace function yamb.corr_brief(p_me uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('open', count(*), 'mine', coalesce(jsonb_agg(g.id) filter (where g.turn = s.seat), '[]'::jsonb),
+  select jsonb_build_object('rows', 1, 'open', count(*), 'mine', coalesce(jsonb_agg(g.id) filter (where g.turn = s.seat), '[]'::jsonb),
            'news', count(*) filter (where s.seen < jsonb_array_length(g.moves)))
   from yamb.corr_seats s join yamb.corr_games g on g.id = s.game_id
   where s.user_id = p_me and s.left_at is null and g.status = 'play'
