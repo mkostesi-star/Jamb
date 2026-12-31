@@ -5,7 +5,7 @@ let playwright;try{playwright=require('playwright');}catch(e){playwright=require
 const {chromium,devices}=playwright;
 const ROOT=path.join(__dirname,'..');
 const WEB=+process.env.WEB_PORT||8771,PEERPORT=+process.env.PEER_PORT||9011;
-const TYPES={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json','.json':'application/json'};
+const TYPES={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json','.json':'application/json'};
 async function servers(){
   const web=http.createServer((req,res)=>{
     let p=decodeURIComponent(req.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';
