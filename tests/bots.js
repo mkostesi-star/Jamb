@@ -65,9 +65,9 @@ let bad=0;const ok=(c,m,seen)=>{if(c)console.log('  ok    '+m);else{bad++;consol
     if(!await r.$('[data-act=step][data-k=bonusAt]'))await r.click('[data-act=rulesown]');
     for(let k=0;k<3;k++)await r.click('[data-act=step][data-k=bonusAt][data-d="1"]');
     await r.click('[data-act=saverules]');await r.waitForTimeout(400);ok(await r.evaluate(()=>window.__jamb.prefs.rules.bonusAt===63),'the bonus can start at 63');
-    // the weekly maintenance strip: Sunday 6:00 to 6:30 in Zagreb, announced from Saturday evening, in winter and summer time
-    const mt=await r.evaluate(()=>['2027-01-02T16:59Z','2027-01-02T17:00Z','2027-01-03T04:59Z','2027-01-03T05:00Z','2027-01-03T05:29Z','2027-01-03T05:30Z','2027-03-28T04:00Z','2027-03-28T04:30Z','2027-07-04T03:59Z','2027-07-04T04:10Z','2027-10-31T05:10Z','2027-01-06T05:10Z'].map(s=>{const w=window.__jamb.maintForTest(Date.parse(s));return w?w.on?'on':'soon':'-';}).join(' '));
-    ok(mt==='- soon soon on on - on - soon on on -','the maintenance strip shows from Saturday 18:00 and goes on Sunday at 6:30',mt);
+    // the weekly maintenance strip: Sunday 6:00 to 6:30 in Zagreb, announced from 5:30, in winter and summer time
+    const mt=await r.evaluate(()=>['2027-01-02T17:00Z','2027-01-03T04:29Z','2027-01-03T04:30Z','2027-01-03T04:59Z','2027-01-03T05:00Z','2027-01-03T05:29Z','2027-01-03T05:30Z','2027-03-28T04:00Z','2027-03-28T04:30Z','2027-07-04T03:29Z','2027-07-04T03:59Z','2027-07-04T04:10Z','2027-10-31T05:10Z','2027-01-06T05:10Z'].map(s=>{const w=window.__jamb.maintForTest(Date.parse(s));return w?w.on?'on':'soon':'-';}).join(' '));
+    ok(mt==='- - soon soon on on - on - - soon on on -','the maintenance strip shows on Sundays from 5:30 to 6:30',mt);
     // v15.22: lower rows a house plays without: in the rules, on the sheet, for the computer and in the result
     await r.click('.panel [data-act=editrules]').catch(()=>{});await r.waitForSelector('.presets');
     if(!await r.$('[data-act=togrow]'))await r.click('[data-act=rulesown]');

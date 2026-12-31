@@ -1584,9 +1584,9 @@ function whatsNewHTML(){
 }
 /* ---------- weekly maintenance (v15.22) ----------
    New versions go out on Sundays between 6:00 and 6:30 Zagreb time, when the fewest people play. A slim strip of tape at
-   the top of the home screen says so from the evening before until it is over, in the player's own time. To move the
+   the top of the home screen says so from half an hour before until it is over, in the player's own time. To move the
    window change MAINT; nothing else has to be done each week. */
-const MAINT={day:0,hour:6,mins:30,before:12};   /* Sunday, 6:00 in Zagreb, for 30 minutes, announced 12 hours ahead */
+const MAINT={day:0,hour:6,mins:30,before:30};   /* Sunday, 6:00 in Zagreb, for 30 minutes, announced 30 minutes ahead (Ivan, 31 Dec) */
 function maintWindow(now){
   const zg=t=>{try{return +new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zagreb',hour:'2-digit',hourCycle:'h23'}).format(t);}catch(e){return (new Date(t).getUTCHours()+1)%24;}};
   const d=new Date(now);
@@ -1595,7 +1595,7 @@ function maintWindow(now){
     if(new Date(base).getUTCDay()!==MAINT.day)continue;
     for(const off of [1,2]){   /* winter and summer time */
       const from=base+(MAINT.hour-off)*36e5,to=from+MAINT.mins*6e4;
-      if(zg(from)===MAINT.hour&&now>=from-MAINT.before*36e5&&now<to)return {from,to,on:now>=from};
+      if(zg(from)===MAINT.hour&&now>=from-MAINT.before*6e4&&now<to)return {from,to,on:now>=from};
     }
   }
   return null;
