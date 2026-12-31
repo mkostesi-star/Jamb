@@ -27,3 +27,11 @@ under the Pixabay Content License (free to use in the app, no credit required, n
   applause.mp3  "Small applause" by freesound_community (Pixabay 6695), a won game
   cross.mp3     "Pencil scribbles" by freesound_community (Pixabay 100753), a zero crossed out
   Edited for Jamb: cut to one gesture, faded, levelled, mono 96 kbps MP3.
+
+Story music and sounds (added 31 Dec 2026), from Pixabay (pixabay.com), under the Pixabay Content License
+(free to use in the app, no credit required, not to be sold or handed out on their own):
+  music/story-ema.mp3     "Playful" by vibedepot (Pixabay 383756), Ema's homework
+  music/story-gigant.mp3  "Elevator music" by viacheslavstarostin (Pixabay 647794), The Offer
+  sfx/schoolbell.mp3      "School bell" by emg5991 (Pixabay 310293), a chapter won in Ema's homework
+  sfx/rip.mp3             "Paper rip" by mrstokes302 (Pixabay 432494), a chapter won in The Offer
+  Edited for Jamb: silence trimmed, faded, levelled; music 80 kbps, sounds mono 96 kbps MP3.
