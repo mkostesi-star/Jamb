@@ -1983,17 +1983,21 @@ begin
           left(coalesce(p ->> 'src', ''), 300), left(coalesce(p ->> 'ver', ''), 20), left(coalesce(p ->> 'dev', ''), 80), d);
 end $$;
 
--- the Numbers page: the newest errors, with how often the same one came (owner only)
+-- the Numbers page: the newest errors, with how often the same one came (owner only). A line lost while the game was in
+-- the background (the game writes "bg" at the end of src) is its own entry with bg = true, so it never hides the same
+-- loss on a phone that was on screen; "relay still down" always counts as on screen.
 create or replace function public.errors_list(p_limit integer) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null or not exists (select 1 from yamb.admins x where x.user_id = me) then raise exception 'YC_ADMIN'; end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('key', 'e:' || md5(g.kind || ' ' || g.msg), 'done', exists (select 1 from yamb.numbers_done d where d.key = 'e:' || md5(g.kind || ' ' || g.msg) and d.at >= g.last), 'last', g.last, 'first', g.first, 'n', g.n, 'phones', g.phones, 'kind', g.kind, 'msg', g.msg, 'src', g.src, 'ver', g.ver, 'dev', g.dev) order by g.last desc)
-    from (select max(e.at) as last, min(e.at) as first, count(*) as n, count(distinct e.device) as phones, e.kind, e.msg,
+    select jsonb_agg(jsonb_build_object('key', g.key, 'bg', g.bg, 'done', exists (select 1 from yamb.numbers_done d where d.key = g.key and d.at >= g.last), 'last', g.last, 'first', g.first, 'n', g.n, 'phones', g.phones, 'kind', g.kind, 'msg', g.msg, 'src', g.src, 'ver', g.ver, 'dev', g.dev) order by g.last desc)
+    from (select max(e.at) as last, min(e.at) as first, count(*) as n, count(distinct e.device) as phones, e.kind, e.msg, e.bg,
+                 'e:' || md5(e.kind || ' ' || e.msg || case when e.bg then ' bg' else '' end) as key,
                  (array_agg(e.src order by e.at desc))[1] as src, (array_agg(e.ver order by e.at desc))[1] as ver, (array_agg(e.dev order by e.at desc))[1] as dev
-          from yamb.errors e where e.at > now() - interval '60 days' group by e.kind, e.msg
+          from (select x.*, x.kind = 'net' and x.src ~ '(^| )bg$' and x.msg !~ '^relay still down' as bg
+                from yamb.errors x where x.at > now() - interval '60 days') e group by e.kind, e.msg, e.bg
           order by max(e.at) desc limit least(greatest(coalesce(p_limit, 100), 1), 300)) g), '[]'::jsonb);
 end $$;
 

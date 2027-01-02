@@ -499,6 +499,13 @@ function professorMoves(seed){
   r=await S.as(adm,'select public.errors_list(100) as l');const l=r.rows[0].l,u=l.find(x=>x.msg==='x is undefined');
   ok(u&&u.n===2&&u.phones===2&&u.ver==='v12.0','the same error from two phones is one line ('+(u&&u.n)+' times, '+(u&&u.phones)+' phones)');
   ok(l.some(x=>x.kind==='net'),'connection failures are listed too');
+  // v15.22: the same loss in the background and on screen are two entries, each with its own mark
+  for(const [src,dev] of [['host opening','devG'],['host opening bg','devH'],['guest connected bg','devI']])await S.as(null,'select public.log_error($1::jsonb)',[JSON.stringify({kind:'net',msg:'relay channel_error: transport failure',src,device:dev})]);
+  await S.as(null,'select public.log_error($1::jsonb)',[JSON.stringify({kind:'net',msg:'relay still down after 30 s',src:'host opening bg',device:'devG'})]);
+  {const L=async()=>(await S.as(adm,'select public.errors_list(100) as l')).rows[0].l.filter(x=>/^relay/.test(x.msg));
+    let l=await L();const on=l.find(x=>/transport/.test(x.msg)&&!x.bg),bg=l.find(x=>x.bg);
+    ok(l.length===3&&on.n===1&&on.src==='host opening'&&bg.n===2&&bg.phones===2&&on.key!==bg.key&&!l.find(x=>/still down/.test(x.msg)).bg,'a loss in the background is listed apart from the same one on screen');
+    await S.as(adm,'select public.numbers_done($1,true)',[bg.key]);l=await L();ok(l.find(x=>x.key===bg.key).done&&!l.find(x=>x.key===on.key).done,'marking one does not mark the other');}
   const isDone=async()=>(await S.as(adm,'select public.errors_list(100) as l')).rows[0].l.find(x=>x.msg==='x is undefined').done;
   ok(u.done===false&&/^e:[0-9a-f]{32}$/.test(u.key),'an error starts open');
   await S.as(adm,'select public.numbers_done($1,true)',[u.key]);ok(await isDone()===true,'marked done, it goes to the archive');

@@ -4343,13 +4343,15 @@ function testersHTML(){
 }
 /* ---------- errors on players' phones reach the Numbers page ----------
    What failed and where (trimmed), the game's version, the phone type and the random device code; nothing personal.
-   Each message once per visit, at most eight a visit; the database caps it again (log_error). */
-const errSeen=new Set();let errN=0;
+   Each message once per visit, at most eight a visit (drops in the background apart, so they never use up the place
+   of a real one); the database caps it again (log_error). */
+const errSeen=new Set();let errN=0,errBg=0;
 function reportError(kind,msg,src){
   try{
     const m=String(msg||'').slice(0,300);
-    if(!m||/^Script error\.?$/.test(m)||errN>=8||!C||!C.available())return;
-    const k=kind+'|'+m;if(errSeen.has(k))return;errSeen.add(k);errN++;
+    const bg=kind==='net'&&/(^| )bg$/.test(src||'');
+    if(!m||/^Script error\.?$/.test(m)||(bg?errBg>=4:errN>=8)||!C||!C.available())return;
+    const k=kind+'|'+m+(bg?'|bg':'');if(errSeen.has(k))return;errSeen.add(k);if(bg)errBg++;else errN++;
     Promise.resolve(C.rpc('log_error',{p:{kind,msg:m,src:String(src||'').slice(0,300),ver:VERSION,dev:devLabel(),device:String(prefs.cid||'').slice(0,40)}})).catch(()=>{});
   }catch(e){}
 }

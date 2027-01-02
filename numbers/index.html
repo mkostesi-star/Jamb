@@ -144,7 +144,7 @@ function showTab(k){
   rangeEl.hidden=k==='inbox';   /* messages and errors are listed whatever the period */
 }
 const inbox={fb:null,errs:null};   /* what is loaded: messages and errors, each with its key and whether it is done */
-function badge(){const b=out.querySelector('[data-tab=inbox]');if(!b)return;const n=[].concat(inbox.fb||[],inbox.errs||[]).filter(x=>!x.done).length;b.innerHTML='Feedback and errors'+(n?`<i>${n}</i>`:'');}
+function badge(){const b=out.querySelector('[data-tab=inbox]');if(!b)return;const n=[].concat(inbox.fb||[],inbox.errs||[]).filter(x=>!x.done&&!x.bg).length;b.innerHTML='Feedback and errors'+(n?`<i>${n}</i>`:'');}
 out.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab){showTab(b.dataset.tab);try{history.replaceState(null,'','#'+tab);}catch(x){}return;}
@@ -156,14 +156,14 @@ out.addEventListener('click',async e=>{
   }
 });
 /* open ones first; the ones marked done fold away in the archive */
-function noteList(id,title,intro,L,card,none){
+function noteList(id,title,intro,L,card,none,more){
   const box=document.getElementById(id);if(!box)return;
   const open=L.filter(x=>!x.done),old=L.filter(x=>x.done);
   const btn=x=>x.key?`<button type="button" class="btn" data-key="${esc(x.key)}" data-on="${x.done?0:1}">${x.done?'Put back':'Done'}</button>`:'<span></span>';
-  const was=box.querySelector('details'),isOpen=was&&was.open;
+  const was=box.querySelector('details.old'),isOpen=was&&was.open;
   box.innerHTML=`<h2>${title} (${open.length})</h2>${intro}`+(open.length?open.map(x=>card(x,btn(x),'')).join(''):`<p class="msg">${none}</p>`)+
-    (old.length?`<details${isOpen?' open':''}><summary>Archive (${old.length})</summary>${old.map(x=>card(x,btn(x),' old')).join('')}</details>`:'')+
-    (L.length&&!L[0].key?'<p class="sub">To mark things as done, run the script numbers-archive.sql in the Supabase SQL editor once.</p>':'');
+    (old.length?`<details class="old"${isOpen?' open':''}><summary>Archive (${old.length})</summary>${old.map(x=>card(x,btn(x),' old')).join('')}</details>`:'')+
+    (L.length&&!L[0].key?'<p class="sub">To mark things as done, run the script numbers-archive.sql in the Supabase SQL editor once.</p>':'')+(more||'');
   badge();
 }
 const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toTimeString().slice(0,5);};
@@ -172,8 +172,13 @@ function drawFeedback(){
   noteList('fb','Feedback','',inbox.fb||[],(x,b,c)=>`<div class="note${c}"><p>${esc(x.body)}</p>${b}<small>${esc([when(x.at),x.signed?(x.name||'(no name)')+(x.tester?', tester':''):'signed out',KIND[x.kind]||x.kind,x.stars?'★'.repeat(x.stars):'',x.version,x.lang,x.device,x.screen].filter(Boolean).join(' · '))}</small></div>`,'Nothing new.');
 }
 function drawErrors(){
-  noteList('errs','Errors on phones','<p class="sub">The same error from several phones is one line. One marked done opens again if it comes back. "net" means a phone lost its line to the game\'s server; "bg" at the end means it was in the background then, which is normal and mends itself. "relay still down" means a phone on screen could not get back for half a minute.</p>',
-    inbox.errs||[],(x,b,c)=>`<div class="note${c}"><p>${esc(x.msg)}</p>${b}<small>${esc([when(x.last),x.n+(x.n===1?' time':' times')+' on '+x.phones+(x.phones===1?' phone':' phones'),x.kind,x.ver,x.dev,x.src].filter(Boolean).join(' · '))}</small></div>`,'None open.');
+  /* a line lost in the background mends itself: listed apart, closed, without a Done button and not in the red number */
+  const all=inbox.errs||[],bg=all.filter(x=>x.bg),was=document.querySelector('#errs details.bg'),isOpen=was&&was.open;
+  const line=(x,b,c)=>`<div class="note${c}"><p>${esc(x.msg)}</p>${b}<small>${esc([when(x.last),x.n+(x.n===1?' time':' times')+' on '+x.phones+(x.phones===1?' phone':' phones'),x.kind,x.ver,x.dev,x.src].filter(Boolean).join(' · '))}</small></div>`;
+  const more=(bg.length?`<details class="bg"${isOpen?' open':''}><summary>Lost in the background (${bg.length})</summary><p class="sub">The player had another app open or the screen locked, and the game reconnects by itself when they come back. Nothing to do here.</p>${bg.map(x=>line(x,'',' old')).join('')}</details>`:'')+
+    (all.length&&!('bg' in all[0])?'<p class="sub">To move the ones from the background out of this list, run the script background-drops.sql in the Supabase SQL editor once.</p>':'');
+  noteList('errs','Errors on phones','<p class="sub">The same error from several phones is one line. One marked done opens again if it comes back. "net" means a phone lost its line to the game\'s server while the game was on screen. "relay still down" means a phone on screen could not get back for half a minute.</p>',
+    all.filter(x=>!x.bg),line,'None open.',more);
 }
 
 function render(N,P){
